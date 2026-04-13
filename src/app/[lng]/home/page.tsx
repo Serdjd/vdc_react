@@ -1,9 +1,10 @@
-import Login from "@/component/login/Login";
+"use client"
+
+import DashBoard from "@/component/dashboard/DashBoard";
 
 export default function Home() {
+
   return (
-    <div className="flex min-h-screendark:bg-black">
-        <Login/>
-    </div>
+    <DashBoard/>
   );
 }

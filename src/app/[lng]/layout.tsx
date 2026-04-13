@@ -1,21 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 import I18nProvider from "@/lib/i18n/I18nProvider";
 import { languages } from "@/lib/i18n/setting";
 import { initI18nServer } from "@/lib/i18n/server";
 import {Suspense} from "react";
 import dotenv from 'dotenv';
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -42,8 +31,7 @@ export default async function RootLayout({
     return (
         <html lang={lng}>
             <body
-                className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-            >
+                className="subpixel-antialiased">
                 <Suspense fallback={<div>Loading...</div>}>
                     <I18nProvider lng={lng}>
                         {children}
