@@ -1,16 +1,32 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&family=Manrope:wght@200..800&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&family=Manrope:wght@200..800&display=swap");
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #060c16;
+  --foreground: #e0e8ff;
 }
 
 @layer base {
   html {
     @apply font-manrope;
     font-optical-sizing: auto;
+    color-scheme: dark;
+  }
+  /* Reduce motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+  /* Prevent double-tap zoom on touch */
+  button,
+  a,
+  [role="option"] {
+    touch-action: manipulation;
   }
 }
 
@@ -23,19 +39,41 @@
 }
 
 @theme {
-  --color-yellow: #D4A84E;
+  --color-yellow: #d4a84e;
+  --color-surface: #0b1220;
+  --color-raised: #0f1928;
+  --color-border: #1a2c42;
+  --color-primary: #e0e8ff;
+  --color-muted: #5d7a99;
+  --color-blue: #4b78f0;
+  --color-success: #10b981;
+  --color-danger: #f87171;
+  --color-base: #060c16;
   --font-inter-tight: "Inter Tight", sans-serif;
   --font-manrope: "Manrope", sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Custom select — apply class "sel" on <select> elements */
+.sel {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24'%3e%3cpath stroke='%235D7A99' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 9l6 6 6-6'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 1.15rem 1.15rem;
+  padding-right: 2.25rem !important;
+}
+
+.sel:focus {
+  border-color: #d4a84e;
+  outline: none;
+}
+
+.sel option {
+  background: #0f1928;
+  color: #e0e8ff;
 }

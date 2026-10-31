@@ -1,43 +1,112 @@
-'use server'
+"use server";
 
-interface User {
-    email: string | null,
-    password: string | null
+import { cookies } from "next/headers";
+import { AUTH_COOKIE, type LoginResponse, type User } from "@/lib/auth";
+
+const BACKEND = process.env.BACKEND_URL ?? "http://localhost:8080";
+
+async function setAuthCookie(token: string) {
+  const jar = await cookies();
+  jar.set(AUTH_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
 }
 
-export async function loginSubmit(formData: FormData) {
-    
-    // const response = await fetch(`${process.env.BACKEND_URL}/auth/login`, {
-    //     method: "POST",
-    //     headers: {'Content-Type': 'application/json'},
-    //     body: JSON.stringify({
-    //         email: formData.get('email'),
-    //         password: formData.get('password')
-    //     })
-    // })
-    
-    function sleep(ms: number) {
-        return new Promise(resolve => setTimeout(resolve, ms));
-    }
+// ── Login ─────────────────────────────────────────────────
 
-    await sleep(1000)
+export async function loginSubmit(
+  formData: FormData,
+): Promise<{ user: User; token: string }> {
+  const email = formData.get("email")?.toString() ?? "";
+  const password = formData.get("password")?.toString() ?? "";
 
-    let user: User = {
-        email: formData.get('email')?.toString() || null,
-        password: formData.get('password')?.toString() || null
-    }
+  console.log("email", email);
+  console.log("password", password);
 
-    if (user.email === null || user.password === null) {
-        throw new Error("Email and password are required")
-    }
+  if (!email || !password) throw new Error("Email y contraseña requeridos.");
 
-    if (!/^((?!\.)[\w-_.]*[^.])(@\w+)(\.\w+(\.\w+)?[^.\W])$/gim.test(user.email)) {
-        throw new Error("Invalid email format")
-    }
+  const res = await fetch(`${BACKEND}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+    cache: "no-store",
+  });
 
-    if (!/^(?=.*\d)(?=.*[A-Z])(?=.*[a-z])(?=.*[^\w\d\s:])([^\s]){8,16}$/.test(user.password)) {
-        throw new Error("Invalid password format")
-    }
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(
+      res.status === 401
+        ? "Credenciales incorrectas."
+        : text || `Error ${res.status}`,
+    );
+  }
 
-    console.log(user.email, user.password)
+  const data: LoginResponse = await res.json();
+  const token = data.token;
+
+  console.log('token', token);
+
+  // Set cookie before fetching /users/me so fetchWithAuth can pick it up
+  await setAuthCookie(token);
+
+  let user: User;
+  if (data.user) {
+    user = data.user;
+  } else {
+    // Use the token directly here (cookie just set, but cookies() may not reflect yet)
+    const meRes = await fetch(`${BACKEND}/users/me`, {
+      headers: {
+        method: "GET",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    });
+
+    console.log(meRes);
+
+    if (!meRes.ok) throw new Error("No se pudo obtener el perfil.");
+    user = await meRes.json();
+  }
+
+  return { user, token };
+}
+
+// ── Signup ────────────────────────────────────────────────
+
+export async function signupSubmit(
+  formData: FormData,
+): Promise<{ user: User; token: string }> {
+  const name = formData.get("name")?.toString() ?? "";
+  const email = formData.get("email")?.toString() ?? "";
+  const password = formData.get("password")?.toString() ?? "";
+
+  if (!name || !email || !password)
+    throw new Error("Nombre, email y contraseña requeridos.");
+
+  const res = await fetch(`${BACKEND}/auth/signup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, email, password }),
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(
+      res.status === 409
+        ? "El email ya está registrado."
+        : text || `Error ${res.status}`,
+    );
+  }
+
+  // Signup returns User — now auto-login to get the JWT
+  const loginFd = new FormData();
+  loginFd.set("email", email);
+  loginFd.set("password", password);
+  return loginSubmit(loginFd);
 }

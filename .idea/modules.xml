@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/vdc_react.iml" filepath="$PROJECT_DIR$/vdc_react.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/vdc_react.iml" filepath="$PROJECT_DIR$/.idea/vdc_react.iml" />
     </modules>
   </component>
 </project>

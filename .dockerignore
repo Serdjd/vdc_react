@@ -1,0 +1,8 @@
+.next
+node_modules
+.env
+.env.local
+*.iml
+.git
+.agents
+.idea
