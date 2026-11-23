@@ -41,11 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 # ai
-.agents
-/.atl/.skill-registry.cache.json
 /.idea/copilotDiffState.xml
-/.atl/skill-registry.md
-/skills-lock.json
 /.idea/vcs.xml
 /.idea/vdc_react.iml
 /.idea/workspace.xml
