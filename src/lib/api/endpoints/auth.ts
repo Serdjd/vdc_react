@@ -1,4 +1,4 @@
-import { apiRequest } from "../client";
+import { apiRequest, type SessionOptions } from "../client";
 import type {
   AuthResponse,
   InvitationRequest,
@@ -63,7 +63,7 @@ export function refreshToken(body: RefreshTokenRequest): Promise<AuthResponse> {
  * could not be persisted.
  */
 export function authenticatedUser(
-  options: { mayRotateSession?: boolean } = {},
+  options: SessionOptions = {},
 ): Promise<UserProfileResponse> {
   return apiRequest("/users/me", options);
 }

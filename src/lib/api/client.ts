@@ -41,6 +41,8 @@ export interface ApiRequestOptions {
    * rotation would leave the browser holding an already invalidated refresh token.
    */
   mayRotateSession?: boolean;
+  /** Abort the request after this many milliseconds. */
+  timeoutMs?: number;
   signal?: AbortSignal;
 }
 
@@ -53,6 +55,13 @@ export interface SessionOptions {
    * rotation would leave the browser holding an already invalidated refresh token.
    */
   mayRotateSession?: boolean;
+  /**
+   * Abort the request after this many milliseconds.
+   *
+   * A caller that runs during a render must pass one: a backend that accepts the connection and
+   * never answers would otherwise keep the render pending forever.
+   */
+  timeoutMs?: number;
 }
 
 /** Performs one API call and decodes its JSON body into `T`. */
@@ -142,8 +151,26 @@ async function send(
     headers: requestHeaders,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     cache: "no-store",
-    signal: options.signal,
+    signal: requestSignal(options),
   });
+}
+
+/**
+ * The signal a request is bound to.
+ *
+ * `timeoutMs` bounds a request that would otherwise wait forever on a backend that accepts the
+ * connection and never answers; an explicit signal is kept and both apply.
+ */
+function requestSignal(options: ApiRequestOptions): AbortSignal | undefined {
+  const timeout = options.timeoutMs;
+
+  if (timeout === undefined) return options.signal;
+
+  const deadline = AbortSignal.timeout(timeout);
+
+  return options.signal
+    ? AbortSignal.any([options.signal, deadline])
+    : deadline;
 }
 
 /**
