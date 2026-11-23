@@ -1,18 +1,27 @@
 "use client";
 
-import i18next from "i18next";
+import { createInstance, type i18n as I18nInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { getOptions } from "./setting";
 
-const promiseCache: Record<string, Promise<unknown>> = {};
+/**
+ * One initialized instance per language.
+ *
+ * A single shared instance would have to be switched with `changeLanguage`, which updates every
+ * subscriber and therefore must not happen during a render; and on the server the module is shared
+ * by several requests, so one instance would carry the language of whichever request came last.
+ * Instances are created with their own language and never switched.
+ */
+const instances: Record<string, Promise<I18nInstance>> = {};
 
-export function initI18nClient(lng: string) {
-  if (!promiseCache[lng]) {
-    promiseCache[lng] = i18next
+export function initI18nClient(lng: string): Promise<I18nInstance> {
+  if (!instances[lng]) {
+    const instance = createInstance();
+    instances[lng] = instance
       .use(initReactI18next)
-      .init({ ...getOptions(lng) });
+      .init(getOptions(lng))
+      .then(() => instance);
   }
-  // ⚠️ Do NOT call changeLanguage here — causes setState-during-render warning.
-  // Language switching is handled via useEffect in I18nProvider.
-  return promiseCache[lng];
+
+  return instances[lng] as Promise<I18nInstance>;
 }

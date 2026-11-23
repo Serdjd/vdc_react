@@ -1,7 +1,7 @@
 "use client";
 
-import { ReactNode, use, useEffect } from "react";
-import i18next from "i18next";
+import { type ReactNode, use } from "react";
+import { I18nextProvider } from "react-i18next";
 import { initI18nClient } from "./client";
 
 export default function I18nProvider({
@@ -11,14 +11,9 @@ export default function I18nProvider({
   children: ReactNode;
   lng: string;
 }) {
-  use(initI18nClient(lng));
+  // The instance for this language is handed to the tree, so no global instance is mutated while
+  // rendering and the server render for each language is independent.
+  const instance = use(initI18nClient(lng));
 
-  // Change language outside of render to avoid setState-during-render warning
-  useEffect(() => {
-    if (i18next.language !== lng) {
-      i18next.changeLanguage(lng);
-    }
-  }, [lng]);
-
-  return <>{children}</>;
+  return <I18nextProvider i18n={instance}>{children}</I18nextProvider>;
 }
