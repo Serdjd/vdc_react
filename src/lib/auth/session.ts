@@ -27,6 +27,17 @@ export interface Session {
   expiresAt: number;
 }
 
+/** Next refuses cookie writes outside an action or a route handler. */
+export class SessionPersistenceError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "SessionPersistenceError";
+  }
+}
+
+const PERSISTENCE_FAILURE =
+  "The session cookies can only be written from a server action or a route handler.";
+
 /** Converts the backend `AuthResponse` into a session, `tokenExpiresIn` being relative seconds. */
 export function sessionFromAuthResponse(
   auth: AuthResponse,
@@ -79,9 +90,9 @@ export async function getSession(): Promise<Session | null> {
 /**
  * Persists the session returned by `/auth/login`, `/auth/signup` or `/auth/refresh`.
  *
- * Cookie mutation is only allowed while handling an action or a route handler. When this runs
- * during a render (a token rotated by a page fetch) the write is refused by Next and the current
- * request still uses the refreshed token, so the failure is not propagated.
+ * Cookie mutation is only allowed while handling an action or a route handler. A refusal is raised
+ * as `SessionPersistenceError` rather than swallowed: a rotated refresh token that never reaches
+ * the browser leaves it holding an invalidated one, so the caller has to learn about it.
  */
 export async function saveSession(session: Session): Promise<void> {
   const cookieStore = await cookies();
@@ -112,9 +123,8 @@ export async function saveSession(session: Session): Promise<void> {
       ...common,
       maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
     });
-  } catch {
-    // Next refuses cookie writes outside actions and route handlers; the in-flight request keeps
-    // using the rotated token and the next action persists it.
+  } catch (cause) {
+    throw new SessionPersistenceError(PERSISTENCE_FAILURE, { cause });
   }
 }
 
@@ -122,15 +132,15 @@ export async function saveSession(session: Session): Promise<void> {
 export async function clearSession(): Promise<void> {
   const cookieStore = await cookies();
 
-  for (const name of [
-    ACCESS_TOKEN_COOKIE,
-    REFRESH_TOKEN_COOKIE,
-    SESSION_EXPIRES_AT_COOKIE,
-  ]) {
-    try {
+  try {
+    for (const name of [
+      ACCESS_TOKEN_COOKIE,
+      REFRESH_TOKEN_COOKIE,
+      SESSION_EXPIRES_AT_COOKIE,
+    ]) {
       cookieStore.delete(name);
-    } catch {
-      // Same restriction as `saveSession`: a render cannot mutate cookies.
     }
+  } catch (cause) {
+    throw new SessionPersistenceError(PERSISTENCE_FAILURE, { cause });
   }
 }

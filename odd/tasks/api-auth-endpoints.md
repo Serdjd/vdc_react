@@ -27,7 +27,11 @@ S5. `POST /auth/signup` sends every required field of `RegisterUserRequest`
 S6. `GET /users/me` returns the authenticated `UserProfileResponse` for the current session. A 401
     on any authenticated call triggers exactly one `POST /auth/refresh` (sending `token`,
     `refreshToken`, `userAgent`, `ipAddress`), persists the rotated session and retries the
-    original request once. A failed refresh clears the session.
+    original request once. A failed refresh clears the session. A refresh only runs where the
+    rotated session can be persisted, that is inside a server action or a route handler: during a
+    render an unusable access token is reported as unauthenticated instead of invalidating the
+    refresh token the browser still holds, and a refused cookie write raises
+    `SessionPersistenceError` instead of being swallowed.
 
 S7. `/[lng]/home` requires a session: without a session cookie the request is redirected to
     `/[lng]/login`. Authenticated users that open `/[lng]/login` are redirected to `/[lng]/home`.
@@ -71,3 +75,11 @@ format and `img` findings that already exist at `HEAD`; nothing new is attribute
 L5. Decision (agent, within the authorized scope): the dashboard keeps its placeholder figures.
 `/[lng]/home` only uses `GET /users/me` to show the logged in name and degrades to the plain shell
 when the backend is unreachable, so the page stays usable without a backend.
+
+L6. Native review lineage `review-d8dcb0784e41894b` (risk, resilience, reliability) produced four
+severe candidate-caused findings (R1-001, R3-001, R3-002, R4-001) with one root cause: the refresh
+path could rotate the session during a render, where Next refuses the cookie write, so the browser
+kept an invalidated refresh token and middleware then trapped the user on the dashboard. Correction
+applied: `saveSession` and `clearSession` raise `SessionPersistenceError` instead of swallowing the
+refusal, `apiRequest` gained `mayRotateSession` and `currentUser()` uses it with `false` so a render
+never rotates. S6 was rewritten to state that constraint.

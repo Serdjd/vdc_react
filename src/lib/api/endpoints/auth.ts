@@ -56,9 +56,16 @@ export function refreshToken(body: RefreshTokenRequest): Promise<AuthResponse> {
   });
 }
 
-/** `GET /users/me` (`authenticatedUser`) — profile of the caller of the current session. */
-export function authenticatedUser(): Promise<UserProfileResponse> {
-  return apiRequest("/users/me");
+/**
+ * `GET /users/me` (`authenticatedUser`) — profile of the caller of the current session.
+ *
+ * `mayRotateSession: false` is for callers that run during a render, where a rotated session
+ * could not be persisted.
+ */
+export function authenticatedUser(
+  options: { mayRotateSession?: boolean } = {},
+): Promise<UserProfileResponse> {
+  return apiRequest("/users/me", options);
 }
 
 /** `GET /users/` (`allUsers`) — every user visible to the caller. */
