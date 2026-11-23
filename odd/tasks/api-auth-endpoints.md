@@ -100,3 +100,14 @@ the existing locale file: the Gentle AI safety policy blocks `public/locales/**`
 writes, so it lives in `src/lib/i18n/resources/{en,es}/dashboard.json` and is merged into the `auth`
 bundle. Verified against a mock backend: all four calls carried the session bearer, and the page
 rendered the mocked names, items, counts and both locales.
+
+L8. Native review lineage `review-5d0d13ee183042de` (risk, resilience, reliability) found four
+severe candidate-caused findings on the dashboard work with two root causes: R1-SESSION-ROTATION,
+R3-001 and R4-refresh-rotation, because the three render-time inventory reads used the default
+rotating path and reintroduced the very bug `ed8fdbb` fixed; and R3-002, because sorting ISO
+timestamps with `localeCompare` misorders variable fractional seconds (`.` sorts before `Z`).
+Correction: the three reads accept `SessionOptions` and the page passes `mayRotateSession: false`,
+and the assignment sort compares `Date.parse` instants. Verified with an expired access token: the
+page renders the unavailable state and the backend receives zero `/auth/refresh` calls. This
+lineage hit the same `correction_lines` refusal as `review-d8dcb0784e41894b`, so it is not retried
+until the relay defect is fixed.

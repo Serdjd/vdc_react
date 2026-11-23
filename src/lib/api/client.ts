@@ -44,6 +44,17 @@ export interface ApiRequestOptions {
   signal?: AbortSignal;
 }
 
+/** Options every authenticated read accepts. */
+export interface SessionOptions {
+  /**
+   * Allow the call to persist a rotated session. Defaults to `true`.
+   *
+   * A caller that runs during a render must pass `false`: Next refuses cookie writes there, so a
+   * rotation would leave the browser holding an already invalidated refresh token.
+   */
+  mayRotateSession?: boolean;
+}
+
 /** Performs one API call and decodes its JSON body into `T`. */
 export async function apiRequest<T>(
   path: string,

@@ -1,4 +1,4 @@
-import { apiRequest } from "../client";
+import { apiRequest, type SessionOptions } from "../client";
 import type {
   InstrumentCreationDto,
   InstrumentUpdateRequest,
@@ -15,8 +15,10 @@ import type {
  */
 
 /** `GET /instruments` (`instruments`) — every instrument with its category, status and holder. */
-export function instruments(): Promise<InventoryItemResponse[]> {
-  return apiRequest("/instruments");
+export function instruments(
+  options: SessionOptions = {},
+): Promise<InventoryItemResponse[]> {
+  return apiRequest("/instruments", options);
 }
 
 /** `GET /instruments/{id}` (`instrument`) — one instrument. */
