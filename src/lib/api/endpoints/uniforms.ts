@@ -1,4 +1,4 @@
-import { apiRequest } from "../client";
+import { apiRequest, type SessionOptions } from "../client";
 import type {
   InventoryItemResponse,
   ItemHistoryResponse,
@@ -15,8 +15,10 @@ import type {
  */
 
 /** `GET /uniforms` (`uniforms`) — every uniform with its category, status and holder. */
-export function uniforms(): Promise<InventoryItemResponse[]> {
-  return apiRequest("/uniforms");
+export function uniforms(
+  options: SessionOptions = {},
+): Promise<InventoryItemResponse[]> {
+  return apiRequest("/uniforms", options);
 }
 
 /** `GET /uniforms/{id}` (`uniform`) — one uniform. */

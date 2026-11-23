@@ -12,6 +12,12 @@ export const dynamic = "force-dynamic";
 const RECENT_ASSIGNMENTS = 5;
 
 /**
+ * Every read below runs during a render, where Next refuses cookie writes, so none of them may
+ * rotate the session: a rotation there would invalidate the refresh token the browser keeps.
+ */
+const RENDER_SAFE = { mayRotateSession: false } as const;
+
+/**
  * Dashboard shell fed by the real inventory endpoints.
  *
  * Both readers below degrade instead of failing the render: the backend may be unreachable or
@@ -44,9 +50,9 @@ async function profileName(): Promise<string | undefined> {
 async function dashboardSummary(): Promise<DashboardSummary | null> {
   try {
     const [instrumentList, uniformList, memberList] = await Promise.all([
-      instruments(),
-      uniforms(),
-      people(),
+      instruments(RENDER_SAFE),
+      uniforms(RENDER_SAFE),
+      people(RENDER_SAFE),
     ]);
 
     return buildSummary(instrumentList, uniformList, memberList);
@@ -112,8 +118,20 @@ function recentAssignments(
   }
 
   return rows
-    .sort((left, right) => right.assignedAt.localeCompare(left.assignedAt))
+    .sort(
+      (left, right) => instantOf(right.assignedAt) - instantOf(left.assignedAt),
+    )
     .slice(0, RECENT_ASSIGNMENTS);
+}
+
+/**
+ * ISO timestamps are not safe to sort as text: `2026-11-20T10:00:00.5Z` follows
+ * `2026-11-20T10:00:00Z` in time but precedes it as a string, because `.` sorts before `Z`.
+ */
+function instantOf(value: string): number {
+  const parsed = Date.parse(value);
+
+  return Number.isNaN(parsed) ? 0 : parsed;
 }
 
 function toAssignment(

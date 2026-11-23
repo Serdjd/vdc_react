@@ -1,4 +1,4 @@
-import { apiRequest } from "../client";
+import { apiRequest, type SessionOptions } from "../client";
 import type {
   AssignmentResponse,
   PersonItemAssignmentRequest,
@@ -13,8 +13,10 @@ import type {
  */
 
 /** `GET /people` (`people`) — every member of the organization. */
-export function people(): Promise<PersonResponseDto[]> {
-  return apiRequest("/people");
+export function people(
+  options: SessionOptions = {},
+): Promise<PersonResponseDto[]> {
+  return apiRequest("/people", options);
 }
 
 /** `GET /people/{id}` (`person`) — one member. */
