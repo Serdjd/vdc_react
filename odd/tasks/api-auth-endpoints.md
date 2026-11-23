@@ -41,7 +41,14 @@ S8. Logging out clears the session cookies and returns to `/[lng]/login`.
 S9. The existing visual design is untouched; `Registry` gains the fields S5 requires and every new
     user-facing string exists in both `en` and `es` locales.
 
+S10. The dashboard renders real inventory figures and the recent assignments from the typed client
+    (`GET /instruments`, `GET /uniforms`, `GET /people`), never placeholder values. When the backend
+    cannot answer it shows an explicit unavailable state instead of zeroes, the shell still opens,
+    and every new label exists in `en` and `es`.
+
 ## Tasks
+
+- T8 (S10) dashboard fed by the real inventory endpoints — next commit
 
 - T1 (S1, S2, S3) vendor the spec, add `openapi-typescript` + `api:types`, generate `schema.d.ts` — `74283ac`
 - T2 (S1, S2, S6) core client: base URL, JSON, `ApiError`, one-shot refresh on 401 — `596f0f0`
@@ -83,3 +90,13 @@ kept an invalidated refresh token and middleware then trapped the user on the da
 applied: `saveSession` and `clearSession` raise `SessionPersistenceError` instead of swallowing the
 refusal, `apiRequest` gained `mayRotateSession` and `currentUser()` uses it with `false` so a render
 never rotates. S6 was rewritten to state that constraint.
+
+L7. "ahora, aplica todos estos cambios que hemos hecho al dasboard y reemplaza los datos
+hardcodeados de test con los endpoints de verdad" (human). Requirement S10 added: the dashboard now
+reads `/instruments`, `/uniforms` and `/people` on the server, folds them into a view model and
+renders totals, assigned and federated counts plus the five most recent assignments. A backend that
+cannot answer renders an unavailable state, never invented figures. Dashboard copy could not join
+the existing locale file: the Gentle AI safety policy blocks `public/locales/**` for reads and
+writes, so it lives in `src/lib/i18n/resources/{en,es}/dashboard.json` and is merged into the `auth`
+bundle. Verified against a mock backend: all four calls carried the session bearer, and the page
+rendered the mocked names, items, counts and both locales.
