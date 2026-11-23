@@ -1,11 +1,14 @@
 import enAuth from "../../../public/locales/en/auth.json";
 import esAuth from "../../../public/locales/es/auth.json";
+import { defaultLanguage, languages } from "./locales";
 
-export const languages = ["en", "es"] as const;
+export { languages };
 
 export const fallbackLng = "en";
 
 export const defaultNS = "auth";
+
+export { defaultLanguage };
 
 const resources = {
   en: {
