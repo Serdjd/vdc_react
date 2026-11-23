@@ -1,11 +1,19 @@
-export default function DashBoard() {
+import Logout from "./Logout"
+
+export default function DashBoard({ userName }: { userName?: string }) {
     return (
         <div className="w-screen h-screen flex-col items-center justify-center bg-[#101922]/80">
             <div className="ml-[30%] p-8 gap-8 flex flex-col">
                 {/* title */}
-                <div className="w-full">
-                    <h1 className="text-white text-3xl font-extralight">Inventory Dashboard</h1>
-                    <p className="text-[#94A3B8] text-base font-extralight">Manage and track all assets for the VDC</p>
+                <div className="w-full flex justify-between items-start">
+                    <div>
+                        <h1 className="text-white text-3xl font-extralight">Inventory Dashboard</h1>
+                        <p className="text-[#94A3B8] text-base font-extralight">Manage and track all assets for the VDC</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        { userName && <p className="text-white text-sm font-extralight">{userName}</p> }
+                        <Logout/>
+                    </div>
                 </div>
                 {/* stadistics */}
                 <div className="grid grid-cols-3 gap-6">
