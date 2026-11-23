@@ -1,5 +1,5 @@
-import type { InputHTMLAttributes } from "react";
-import { useState } from "react";
+import Image from "next/image";
+import { type InputHTMLAttributes, useId, useState } from "react";
 
 export default function Input({
   label,
@@ -15,9 +15,12 @@ export default function Input({
   trailingAction?: () => void;
   type?: string;
 } & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+
   return (
     <div className="inline-flex relative w-full h-12">
       <input
+        id={id}
         type={type}
         placeholder={label}
         className={
@@ -27,21 +30,25 @@ export default function Input({
         {...props}
       />
       <label
+        htmlFor={id}
         className="text-gray-500 bg-transparent flex items-center gap-1 absolute h-min -translate-y-3 left-0 ml-1 px-1 text-sm rounded-xl pointer-events-none duration-100 ease-linear peer-placeholder-shown:top-3 peer-placeholder-shown:bottom-2 peer-placeholder-shown:translate-y-0 peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-500 peer-focus:ml-2 peer-focus:-translate-y-3 peer-focus:px-1 peer-focus:text-sm peer-focus:top-0 peer-focus:text-white"
         style={{
           background: "#1a2c2b",
         }}
       >
-        {leadingIcon && <img src={leadingIcon} alt="" />}
+        {leadingIcon && (
+          <Image src={leadingIcon} alt="" width={16} height={16} unoptimized />
+        )}
         {label}
       </label>
       {trailingIcon && (
-        <div
+        <button
+          type="button"
           className="absolute h-full right-0 mr-2 flex items-center cursor-pointer"
           onClick={trailingAction}
         >
-          <img src={trailingIcon} alt="" />
-        </div>
+          <Image src={trailingIcon} alt="" width={24} height={24} unoptimized />
+        </button>
       )}
     </div>
   );
