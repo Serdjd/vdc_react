@@ -111,3 +111,12 @@ and the assignment sort compares `Date.parse` instants. Verified with an expired
 page renders the unavailable state and the backend receives zero `/auth/refresh` calls. This
 lineage hit the same `correction_lines` refusal as `review-d8dcb0784e41894b`, so it is not retried
 until the relay defect is fixed.
+
+L9. On native 5.0.0 the same defect reproduces: lineage `review-d8f32216fff30d10` ran 3 lenses plus a
+refuter over the corrected candidate (681 lines, 15 paths) and produced one severe finding,
+R4-001: the render awaited the inventory reads with no deadline, so a backend that accepted the
+connection and never answered kept the render pending and the unavailable state never rendered.
+Fixed in `5fbaf3f`: `apiRequest` accepts `timeoutMs` and composes it with any caller signal, and the
+render-time readers pass 2500 ms. The subsequent correction-plan capture was rejected with the
+exact binding its own STATUS had just emitted, with the candidate untouched, so #4921 is not fixed
+by 5.0.0 and no further capture is attempted.
