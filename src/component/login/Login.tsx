@@ -45,7 +45,8 @@ export default function Login() {
       )}
       <Button
         label={t(pending ? "login.button.wait" : "login.button.text")}
-        props={{ type: "submit", disabled: pending }}
+        type="submit"
+        disabled={pending}
       />
     </form>
   );

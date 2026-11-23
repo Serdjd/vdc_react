@@ -82,7 +82,8 @@ export default function Registry() {
       )}
       <Button
         label={t(pending ? "registry.button.wait" : "registry.button.text")}
-        props={{ type: "submit", disabled: pending }}
+        type="submit"
+        disabled={pending}
       />
     </form>
   );
