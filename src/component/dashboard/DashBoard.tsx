@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useT } from "@/lib/i18n/useT";
 import Logout from "./Logout";
@@ -32,10 +33,12 @@ function StatCard({
     <div className="p-6 bg-[#0F172A]/50 rounded-lg border-[#1E293B] border-2">
       <div className="w-full flex justify-between items-center">
         <div className="size-12 p-4 rounded-lg bg-[#137fec]/10">
-          <img
+          <Image
             src="/icons/music_note_24dp.svg"
             alt=""
-            className="text-[#137FEC]"
+            width={24}
+            height={24}
+            unoptimized
           />
         </div>
         {badge && (
