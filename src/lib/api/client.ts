@@ -34,6 +34,13 @@ export interface ApiRequestOptions {
   authenticated?: boolean;
   /** Allow one transparent refresh before giving up. Defaults to `true`. */
   allowRefresh?: boolean;
+  /**
+   * Allow the refresh to persist the rotated session cookies. Defaults to `true`.
+   *
+   * Must be `false` when the call runs during a render: Next refuses cookie writes there, so a
+   * rotation would leave the browser holding an already invalidated refresh token.
+   */
+  mayRotateSession?: boolean;
   signal?: AbortSignal;
 }
 
@@ -43,19 +50,14 @@ export async function apiRequest<T>(
   options: ApiRequestOptions = {},
 ): Promise<T> {
   const authenticated = options.authenticated ?? true;
+  const mayRotate = options.mayRotateSession !== false;
   const session = authenticated ? await getSession() : null;
 
   if (authenticated && !session) {
     throw new ApiError("No active session.", 401, null);
   }
 
-  const usableSession =
-    session &&
-    options.allowRefresh !== false &&
-    needsRefresh(session) &&
-    session.refreshToken
-      ? await refreshSession(session)
-      : session;
+  const usableSession = await usableSessionFor(session, options, mayRotate);
 
   if (authenticated && !usableSession) {
     throw new ApiError("The session could not be refreshed.", 401, null);
@@ -69,6 +71,10 @@ export async function apiRequest<T>(
     options.allowRefresh !== false &&
     usableSession
   ) {
+    if (!mayRotate) {
+      return decode<T>(response);
+    }
+
     const refreshed = await refreshSession(usableSession);
 
     if (refreshed) {
@@ -77,6 +83,33 @@ export async function apiRequest<T>(
   }
 
   return decode<T>(response);
+}
+
+/**
+ * The session a request may use.
+ *
+ * A token that is missing or about to expire is rotated first, but only when the rotated session
+ * can be persisted; otherwise the call fails as unauthenticated instead of invalidating the
+ * refresh token the browser still holds.
+ */
+async function usableSessionFor(
+  session: Session | null,
+  options: ApiRequestOptions,
+  mayRotate: boolean,
+): Promise<Session | null> {
+  if (!session || options.allowRefresh === false || !needsRefresh(session)) {
+    return session;
+  }
+
+  if (!mayRotate) {
+    throw new ApiError(
+      "The access token expired and cannot be refreshed outside a server action.",
+      401,
+      null,
+    );
+  }
+
+  return refreshSession(session);
 }
 
 async function send(

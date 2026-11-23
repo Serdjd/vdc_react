@@ -110,14 +110,19 @@ export async function logoutSubmit(formData: FormData): Promise<void> {
   redirect(loginPath(formData));
 }
 
-/** Profile of the current session, or `null` when there is no valid one. */
+/**
+ * Profile of the current session, or `null` when there is no usable one.
+ *
+ * It runs during a render, so it never rotates the session: a refresh there could not persist the
+ * rotated cookies and would leave the browser holding an invalidated refresh token.
+ */
 export async function currentUser(): Promise<UserProfileResponse | null> {
   const session = await getSession();
 
   if (!session) return null;
 
   try {
-    return await authenticatedUser();
+    return await authenticatedUser({ mayRotateSession: false });
   } catch (error) {
     if (isApiError(error) && error.isUnauthorized) return null;
     throw error;
