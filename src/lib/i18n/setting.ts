@@ -1,30 +1,33 @@
 import enAuth from "../../../public/locales/en/auth.json";
 import esAuth from "../../../public/locales/es/auth.json";
+import { defaultLanguage, languages } from "./locales";
 
-export const languages = ['en', 'es'] as const;
+export { languages };
 
-export const fallbackLng = 'en';
+export const fallbackLng = "en";
 
-export const defaultNS = 'auth';
+export const defaultNS = "auth";
+
+export { defaultLanguage };
 
 const resources = {
-    en: {
-        auth: enAuth
-    },
-    es: {
-        auth: esAuth
-    }
+  en: {
+    auth: enAuth,
+  },
+  es: {
+    auth: esAuth,
+  },
 };
 
 export function getOptions(lng = fallbackLng, ns = defaultNS) {
-    return {
-        supportedLngs: languages,
-        fallbackLng,
-        lng,
-        ns,
-        defaultNS,
-        returnNull: false,
-        react: { useSuspense: true },
-        resources
-    };
+  return {
+    supportedLngs: languages,
+    fallbackLng,
+    lng,
+    ns,
+    defaultNS,
+    returnNull: false,
+    react: { useSuspense: true },
+    resources,
+  };
 }
