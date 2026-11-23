@@ -1,35 +1,47 @@
-import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE } from "@/lib/auth";
+import { type NextRequest, NextResponse } from "next/server";
+import { REFRESH_TOKEN_COOKIE } from "@/lib/auth/cookie-names";
+import { languages } from "@/lib/i18n/locales";
+
+/**
+ * Route protection for the localized app.
+ *
+ * The session lives in an httpOnly cookie, so the middleware can only check that it exists: an
+ * expired session is detected by the API client, which clears it on the first rejected refresh.
+ */
+
+const LOGIN_SECTION = "login";
+const DASHBOARD_SECTION = "home";
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const token = request.cookies.get(AUTH_COOKIE)?.value;
+  const [locale, section] = request.nextUrl.pathname.split("/").filter(Boolean);
 
-  const segments = pathname.split("/").filter(Boolean)
-  const lng = ["es", "en"].includes(segments[0]) ? segments[0] : "es";
-
-  if (pathname === "/") {
-    return NextResponse.redirect(
-        new URL(token ? `/${lng}/dashboard` : `/${lng}/login`, request.url),
-    );
+  if (!locale || !languages.some((language) => language === locale)) {
+    return NextResponse.next();
   }
 
-  // Only protect dashboard routes
-  // const isDashboard = pathname.includes("/dashboard");
-  const isLogin = pathname.includes("/login");
+  const hasSession = request.cookies.has(REFRESH_TOKEN_COOKIE);
 
-  // if (isDashboard && !token) {
-  //   return NextResponse.redirect(new URL(`/${lng}/login`, request.url));
-  // }
+  if (section === DASHBOARD_SECTION && !hasSession) {
+    return redirectTo(request, `/${locale}/${LOGIN_SECTION}`);
+  }
 
-  if (isLogin && token) {
-    return NextResponse.redirect(new URL(`/${lng}/dashboard`, request.url));
+  if (section === LOGIN_SECTION && hasSession) {
+    return redirectTo(request, `/${locale}/${DASHBOARD_SECTION}`);
   }
 
   return NextResponse.next();
 }
 
-export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|locales).*)"],
-};
+function redirectTo(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
 
+  return NextResponse.redirect(url);
+}
+
+export const config = {
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icons|locales|.*\\..*).*)",
+  ],
+};

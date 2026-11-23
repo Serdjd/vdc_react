@@ -1,0 +1,73 @@
+# Feature: typed API layer + real auth flow
+
+Goal: replace the mocked auth flow (`src/component/login/action.ts`) with a typed, spec-driven
+client for every operation of `auth-openapi.yaml` (auth, users, rehearsals, inventory, people,
+catalogs, groups) and wire login, signup, refresh, profile, logout and route protection onto it.
+
+## Specs
+
+S1. Every operation of the spec exists as one typed client function named after its `operationId`,
+    using the exact HTTP method and path declared in the spec, JSON request and response bodies.
+
+S2. The client resolves its base URL from the `BACKEND_URL` environment variable; a missing value
+    is a configuration error, never a silent fallback to a relative path.
+
+S3. Response and request types are generated from the vendored spec copy at
+    `docs/api/auth-openapi.yaml` via `npm run api:types` (openapi-typescript) into
+    `src/lib/api/schema.d.ts`; hand-written types duplicate no schema.
+
+S4. `POST /auth/login` stores `token` + `refreshToken` in httpOnly cookies and expires them with
+    `tokenExpiresIn`. A rejected login returns a user-facing message instead of throwing an
+    unhandled server error, and the form stays on screen.
+
+S5. `POST /auth/signup` sends every required field of `RegisterUserRequest`
+    (`email`, `password`, `username`, `surnames`, `invitationToken`, `phone`,
+    `playedInstrumentTypeIds`) and, on success, stores the returned session.
+
+S6. `GET /users/me` returns the authenticated `UserProfileResponse` for the current session. A 401
+    on any authenticated call triggers exactly one `POST /auth/refresh` (sending `token`,
+    `refreshToken`, `userAgent`, `ipAddress`), persists the rotated session and retries the
+    original request once. A failed refresh clears the session.
+
+S7. `/[lng]/home` requires a session: without a session cookie the request is redirected to
+    `/[lng]/login`. Authenticated users that open `/[lng]/login` are redirected to `/[lng]/home`.
+
+S8. Logging out clears the session cookies and returns to `/[lng]/login`.
+
+S9. The existing visual design is untouched; `Registry` gains the fields S5 requires and every new
+    user-facing string exists in both `en` and `es` locales.
+
+## Tasks
+
+- T1 (S1, S2, S3) vendor the spec, add `openapi-typescript` + `api:types`, generate `schema.d.ts` — `74283ac`
+- T2 (S1, S2, S6) core client: base URL, JSON, `ApiError`, one-shot refresh on 401 — `596f0f0`
+- T3 (S1) endpoint modules: auth, users, rehearsals, people, instruments, uniforms, categories, groups, catalogs — `596f0f0`
+- T4 (S4, S5, S8) session cookies + real server actions for login, signup, logout — `2e7e12a`
+- T5 (S5, S9) `Registry` signup form + en/es locale keys — `2e7e12a`
+- T6 (S7) `src/middleware.ts` route protection — next commit
+- T7 (S1-S9) checks: `tsc --noEmit`, `biome check`, `next build` — next commit
+
+Slice boundary: `74283ac` is large because it holds the vendored contract and the generated
+`schema.d.ts`; neither line is authored by hand.
+
+## Log
+
+L1. "en la web ahora mismo hay solo datos prueba, realiza la inplementación de los endpoints que hay
+en el siguiente openApi. /Users/sergiodobladomunoz/Library/Application Support/JetBrains/IntelliJIdea2026.2/openApiExport/auth-openapi.yaml"
+
+L2. Decision (human): scope = full typed API layer + real auth flow (login, signup, refresh,
+users/me, session cookies, middleware protecting /home, Registry signup). The dashboard keeps its
+current placeholder numbers; wiring it to inventory endpoints is a separate feature.
+
+L3. Decision (human): types are generated with `openapi-typescript` (new devDependency) from the
+vendored spec, not hand-written.
+
+L4. Evidence: the repository has no test runner (no vitest/jest in `package.json`), so the checks
+are `npx tsc --noEmit` (clean), `npx biome check` on the authored files (clean), `npm run build`
+(success) and a live `next dev` probe: `/es/home` without a cookie answers 307 to `/es/login`,
+`/es/login` answers 200, and with a session cookie the two flip. `npm run lint` still reports the
+format and `img` findings that already exist at `HEAD`; nothing new is attributed to this change.
+
+L5. Decision (agent, within the authorized scope): the dashboard keeps its placeholder figures.
+`/[lng]/home` only uses `GET /users/me` to show the logged in name and degrades to the plain shell
+when the backend is unreachable, so the page stays usable without a backend.
