@@ -36,7 +36,8 @@
     "tabs": {
       "all": "Todo",
       "instrument": "Instrumentos",
-      "uniform": "Uniformes"
+      "uniform": "Uniformes",
+      "other": "Otro"
     },
     "filters": {
       "all": "Todos los estados",
@@ -187,7 +188,8 @@
       "noPlayed": "El servidor no devolvió instrumentos.",
       "editTitle": "Editar datos",
       "edit": "Guardar cambios"
-    }
+    },
+    "inactive": "Inactiva"
   },
   "settings": {
     "title": "Ajustes",

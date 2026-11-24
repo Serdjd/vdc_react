@@ -188,11 +188,13 @@ export default function Members({
                       ? t("dashboard.forms.member.noGroups")
                       : t("dashboard.forms.member.groupPlaceholder")}
                   </option>
-                  {options.groups.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
+                  {options.groups
+                    .filter((option) => !option.inactive)
+                    .map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
                 </select>
               </div>
 
@@ -227,7 +229,7 @@ export default function Members({
                 </legend>
                 <Checkboxes
                   name="tagIds"
-                  options={options.tags}
+                  options={options.tags.filter((option) => !option.inactive)}
                   emptyLabel={t("dashboard.forms.member.noTags")}
                 />
               </fieldset>
@@ -238,7 +240,9 @@ export default function Members({
                 </legend>
                 <Checkboxes
                   name="playedInstrumentTypeIds"
-                  options={options.playedInstrumentTypes}
+                  options={options.playedInstrumentTypes.filter(
+                    (option) => !option.inactive,
+                  )}
                   emptyLabel={t("dashboard.forms.member.noPlayed")}
                 />
               </fieldset>
@@ -333,21 +337,30 @@ export default function Members({
   );
 }
 
+/** Comparison that ignores blanks and case, so a catalog rename does not drop a current value. */
+function normalizeLabel(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 /** The repeated checkboxes a multi-value member field submits. */
 export function Checkboxes({
   name,
   options,
   emptyLabel,
+  inactiveSuffix = "",
   selected = [],
 }: {
   name: string;
-  options: { id: number; label: string }[];
+  options: { id: number; label: string; inactive?: boolean }[];
   emptyLabel: string;
+  inactiveSuffix?: string;
   selected?: string[];
 }) {
   if (options.length === 0) {
     return <p className="text-muted text-sm">{emptyLabel}</p>;
   }
+
+  const chosen = selected.map(normalizeLabel);
 
   return (
     <div className="flex flex-wrap gap-3">
@@ -360,10 +373,12 @@ export function Checkboxes({
             type="checkbox"
             name={name}
             value={option.id}
-            defaultChecked={selected.includes(option.label)}
+            defaultChecked={chosen.includes(normalizeLabel(option.label))}
             className="size-4 rounded border-border accent-yellow"
           />
-          {option.label}
+          {option.inactive
+            ? `${option.label} · ${inactiveSuffix}`
+            : option.label}
         </label>
       ))}
     </div>

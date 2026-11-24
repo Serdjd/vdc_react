@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createPerson, updatePerson } from "@/lib/api/endpoints/people";
+import { createPerson, person, updatePerson } from "@/lib/api/endpoints/people";
 import { isApiError } from "@/lib/api/errors";
 import type { PersonUpsertRequest } from "@/lib/api/types";
 import { languages } from "@/lib/i18n/setting";
@@ -31,9 +31,54 @@ type Operation = "create" | "update";
 
 const OPERATIONS: readonly Operation[] = ["create", "update"];
 
-/** Multi-value fields of the two member forms. */
+/** Multi-value fields of the two member forms, and the markers that say each one was rendered. */
 const TAG_FIELD = "tagIds";
 const PLAYED_FIELD = "playedInstrumentTypeIds";
+const TAG_SECTION = "tagSection";
+const PLAYED_SECTION = "playedSection";
+
+/** Values of the member before the edit, for the sections the form could not render. */
+interface CurrentValues {
+  tagIds: number[] | null;
+  playedInstrumentTypeIds: number[] | null;
+}
+
+const EMPTY_CURRENT: CurrentValues = {
+  tagIds: [],
+  playedInstrumentTypeIds: [],
+};
+
+/**
+ * The member as the backend has it, asked for only when a section did not render.
+ *
+ * Reading it from the record rather than from the form is what keeps a save from erasing values the
+ * form never showed. `null` means the read failed: the save is refused rather than risk a wipe.
+ */
+async function currentValues(
+  personId: number,
+  formData: FormData,
+): Promise<CurrentValues | null> {
+  const needsTags = !formData.has(TAG_SECTION);
+  const needsPlayed = !formData.has(PLAYED_SECTION);
+
+  if (!needsTags && !needsPlayed) {
+    return { tagIds: null, playedInstrumentTypeIds: null };
+  }
+
+  try {
+    const record = await person(personId);
+
+    return {
+      tagIds: needsTags ? (record.tags ?? []).map((tag) => tag.id) : null,
+      playedInstrumentTypeIds: needsPlayed
+        ? (record.playedInstrumentTypes ?? []).map((type) => type.id)
+        : null,
+    };
+  } catch (error) {
+    console.error("[dashboard] could not read the member before saving", error);
+    return null;
+  }
+}
 
 /** `POST`/`PUT` of the member operation the form names. */
 export async function memberAction(
@@ -44,17 +89,27 @@ export async function memberAction(
 
   if (!isOperation(operation)) return failure("unknown");
 
-  const person = readPerson(formData);
-
-  if (!person.ok) return person.state;
-
   if (operation === "create") {
-    return perform(async () => (await createPerson(person.body)).id, formData);
+    // A new member has nothing to preserve: its sections are always rendered, so an unreadable
+    // catalog simply means the member is created without those values.
+    const created = readPerson(formData, EMPTY_CURRENT);
+
+    if (!created.ok) return created.state;
+
+    return perform(async () => (await createPerson(created.body)).id, formData);
   }
 
   const personId = readId(formData, "id");
 
   if (personId === null) return failure("missingId");
+
+  const current = await currentValues(personId, formData);
+
+  if (current === null) return failure("backend");
+
+  const person = readPerson(formData, current);
+
+  if (!person.ok) return person.state;
 
   return perform(async () => {
     await updatePerson(personId, person.body);
@@ -66,6 +121,7 @@ export async function memberAction(
 /** The upsert body the form describes, or the code that rejects it. */
 function readPerson(
   formData: FormData,
+  current: CurrentValues,
 ):
   | { ok: true; body: PersonUpsertRequest }
   | { ok: false; state: MemberActionState } {
@@ -77,8 +133,15 @@ function readPerson(
 
   if (groupId === null) return { ok: false, state: failure("missingGroup") };
 
-  const tagIds = readIds(formData, TAG_FIELD);
-  const playedInstrumentTypeIds = readIds(formData, PLAYED_FIELD);
+  // A section that did not render (its catalog could not be read) carries no marker, and the
+  // posted ids say nothing about what the member already had: those values are kept instead of
+  // being replaced by an empty list.
+  const tagIds = formData.has(TAG_SECTION)
+    ? readIds(formData, TAG_FIELD)
+    : current.tagIds;
+  const playedInstrumentTypeIds = formData.has(PLAYED_SECTION)
+    ? readIds(formData, PLAYED_FIELD)
+    : current.playedInstrumentTypeIds;
 
   if (tagIds === null || playedInstrumentTypeIds === null) {
     return { ok: false, state: failure("unknown") };

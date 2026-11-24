@@ -117,11 +117,23 @@ export interface SettingsView {
 export interface Option {
   id: number;
   label: string;
+  /**
+   * The entry is deactivated in its catalog.
+   *
+   * An edit form still offers it, because the record may already point at it and dropping it from
+   * the list would silently replace the value on save. A create form leaves it out.
+   */
+  inactive?: boolean;
 }
 
 /** A category option carries its family, because creating an item needs it. */
 export interface CategoryOption extends Option {
   type: "INSTRUMENT" | "UNIFORM";
+}
+
+/** Label of an option, marked when the entry is deactivated. */
+export function optionLabel(option: Option, inactiveSuffix: string): string {
+  return option.inactive ? `${option.label} · ${inactiveSuffix}` : option.label;
 }
 
 /** Everything an item form needs to offer. Empty lists mean the read did not answer. */

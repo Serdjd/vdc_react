@@ -36,7 +36,8 @@
     "tabs": {
       "all": "All",
       "instrument": "Instruments",
-      "uniform": "Uniforms"
+      "uniform": "Uniforms",
+      "other": "Other"
     },
     "filters": {
       "all": "All statuses",
@@ -187,7 +188,8 @@
       "noPlayed": "The server returned no instruments.",
       "editTitle": "Edit details",
       "edit": "Save changes"
-    }
+    },
+    "inactive": "Inactive"
   },
   "settings": {
     "title": "Settings",

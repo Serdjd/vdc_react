@@ -170,8 +170,10 @@ async function updateFields(formData: FormData): Promise<ItemActionState> {
       categoryId,
       tagIds,
       ...(keepsLocation ? {} : { locationId: location.value }),
-      brand: brand || null,
-      size: size || null,
+      // A field the form did not render is left out, so the contract keeps the stored value
+      // instead of the update clearing it: an instrument has no size field, a uniform no brand.
+      ...(formData.has("brand") ? { brand: brand || null } : {}),
+      ...(formData.has("size") ? { size: size || null } : {}),
     });
 
     return itemId;

@@ -7,7 +7,12 @@ import { useFormStatus } from "react-dom";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { useT } from "@/lib/i18n/useT";
 import { type ItemActionState, itemAction } from "./item-action";
-import { formatDate, type InventoryRow, type ItemFormOptions } from "./view";
+import {
+  formatDate,
+  type InventoryRow,
+  type ItemFormOptions,
+  optionLabel,
+} from "./view";
 
 type FamilyFilter = "all" | "instrument" | "uniform";
 
@@ -128,8 +133,9 @@ export default function Inventory({
     })),
   ];
 
+  // A new item can only be created in an active category and placed in an active location.
   const categories = options.categories.filter(
-    (category) => kindOfCategory(category.type) === kind,
+    (category) => !category.inactive && kindOfCategory(category.type) === kind,
   );
 
   const needle = search.trim().toLowerCase();
@@ -247,7 +253,7 @@ export default function Inventory({
                   </option>
                   {categories.map((category) => (
                     <option key={category.id} value={category.id}>
-                      {category.label}
+                      {optionLabel(category, t("dashboard.forms.inactive"))}
                     </option>
                   ))}
                 </select>
@@ -296,11 +302,13 @@ export default function Inventory({
                   <option value="">
                     {t("dashboard.forms.item.noLocation")}
                   </option>
-                  {options.locations.map((location) => (
-                    <option key={location.id} value={location.id}>
-                      {location.label}
-                    </option>
-                  ))}
+                  {options.locations
+                    .filter((location) => !location.inactive)
+                    .map((location) => (
+                      <option key={location.id} value={location.id}>
+                        {optionLabel(location, t("dashboard.forms.inactive"))}
+                      </option>
+                    ))}
                 </select>
               </div>
             </div>

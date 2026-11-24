@@ -12,6 +12,7 @@ import {
   type MemberDetailView,
   type MemberFormOptions,
   type Option,
+  optionLabel,
 } from "./view";
 
 const NONE = "—";
@@ -198,7 +199,7 @@ export default function MemberDetail({
                 </option>
                 {options.groups.map((option) => (
                   <option key={option.id} value={option.id}>
-                    {option.label}
+                    {optionLabel(option, t("dashboard.forms.inactive"))}
                   </option>
                 ))}
               </select>
@@ -242,10 +243,14 @@ export default function MemberDetail({
               <legend className={LABEL_CLASS}>
                 {t("dashboard.forms.member.tags")}
               </legend>
+              {options.tags.length > 0 && (
+                <input type="hidden" name="tagSection" value="1" />
+              )}
               <Checkboxes
                 name="tagIds"
                 options={options.tags}
                 emptyLabel={t("dashboard.forms.member.noTags")}
+                inactiveSuffix={t("dashboard.forms.inactive")}
                 selected={member.tags}
               />
             </fieldset>
@@ -254,10 +259,14 @@ export default function MemberDetail({
               <legend className={LABEL_CLASS}>
                 {t("dashboard.forms.member.played")}
               </legend>
+              {options.playedInstrumentTypes.length > 0 && (
+                <input type="hidden" name="playedSection" value="1" />
+              )}
               <Checkboxes
                 name="playedInstrumentTypeIds"
                 options={options.playedInstrumentTypes}
                 emptyLabel={t("dashboard.forms.member.noPlayed")}
+                inactiveSuffix={t("dashboard.forms.inactive")}
                 selected={member.playedInstrumentTypes}
               />
             </fieldset>

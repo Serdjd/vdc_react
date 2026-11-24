@@ -11,6 +11,7 @@ import {
   type ItemDetailView,
   type ItemFormOptions,
   type Option,
+  optionLabel,
 } from "./view";
 
 const NONE = "—";
@@ -148,7 +149,16 @@ export default function ItemDetail({
     ) ?? null;
   const currentStatus = findOption(options.statuses, detail.status);
   const currentLocation = findOption(options.locations, detail.location);
-  const holderMember = findOption(options.members, detail.holder);
+  // Returning an item takes the person id from the holder name, so it is only offered when
+  // exactly one member carries that name: guessing between two would return it to the wrong one.
+  const holderMatches = detail.holder
+    ? options.members.filter(
+        (member) =>
+          member.label.trim().toLowerCase() ===
+          detail.holder?.trim().toLowerCase(),
+      )
+    : [];
+  const holderMember = holderMatches.length === 1 ? holderMatches[0] : null;
   // A location the catalog does not carry cannot be submitted without clearing it, so the two
   // location controls step aside and the current value stays untouched.
   const locationEditable = detail.location === null || currentLocation !== null;
@@ -274,7 +284,7 @@ export default function ItemDetail({
                   </option>
                   {categories.map((category) => (
                     <option key={category.id} value={category.id}>
-                      {category.label}
+                      {optionLabel(category, t("dashboard.forms.inactive"))}
                     </option>
                   ))}
                 </select>
@@ -326,7 +336,7 @@ export default function ItemDetail({
                     </option>
                     {options.locations.map((location) => (
                       <option key={location.id} value={location.id}>
-                        {location.label}
+                        {optionLabel(location, t("dashboard.forms.inactive"))}
                       </option>
                     ))}
                   </select>
@@ -447,7 +457,7 @@ export default function ItemDetail({
                   </option>
                   {options.statuses.map((status) => (
                     <option key={status.id} value={status.id}>
-                      {status.label}
+                      {optionLabel(status, t("dashboard.forms.inactive"))}
                     </option>
                   ))}
                 </select>
@@ -507,7 +517,7 @@ export default function ItemDetail({
                   </option>
                   {options.locations.map((location) => (
                     <option key={location.id} value={location.id}>
-                      {location.label}
+                      {optionLabel(location, t("dashboard.forms.inactive"))}
                     </option>
                   ))}
                 </select>
