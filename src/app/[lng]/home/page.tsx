@@ -6,6 +6,8 @@ import type {
 } from "@/component/dashboard/summary";
 import {
   type InventoryItemResponse,
+  instantIso,
+  instantMillis,
   isApiError,
   items,
   type PersonResponseDto,
@@ -132,11 +134,11 @@ function inventoryFamily(
 }
 
 /**
- * An item is out of the storeroom when the backend fills `assignedTo`; `assignedAt` carries an
- * `Instant`, which the generated schema cannot type, so it is read defensively.
+ * An item is out of the storeroom when the backend fills `assignedTo` and the assignment carries a
+ * readable `Instant`.
  */
 function isAssigned(item: InventoryItemResponse): boolean {
-  return Boolean(item.assignedTo) && assignedAt(item) !== null;
+  return Boolean(item.assignedTo) && instantMillis(item.assignedAt) !== null;
 }
 
 function countAssigned(items: InventoryItemResponse[]): number {
@@ -144,9 +146,7 @@ function countAssigned(items: InventoryItemResponse[]): number {
 }
 
 function assignedAt(item: InventoryItemResponse): string | null {
-  const value: unknown = item.assignedAt;
-
-  return typeof value === "string" && value.length > 0 ? value : null;
+  return instantIso(item.assignedAt);
 }
 
 function recentAssignments(

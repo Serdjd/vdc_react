@@ -65,4 +65,5 @@ export {
   updateAttendance,
 } from "./endpoints/rehearsals";
 export { ApiConfigError, ApiError, isApiError } from "./errors";
+export { instantIso, instantMillis } from "./instant";
 export * from "./types";
