@@ -1,15 +1,14 @@
-import { headers } from "next/headers";
+import { exchangeSession } from "@/lib/auth/rotation";
 import {
   clearSession,
   getSession,
+  hasUnknownExpiry,
   needsRefresh,
   type Session,
   saveSession,
-  sessionFromAuthResponse,
 } from "@/lib/auth/session";
 import { apiUrl } from "./config";
-import { ApiError } from "./errors";
-import type { AuthResponse } from "./types";
+import { ApiError, isAuthenticationFailure } from "./errors";
 
 /**
  * Typed fetch layer for the auth backend.
@@ -17,9 +16,11 @@ import type { AuthResponse } from "./types";
  * Server-only: it reads the session cookies and the incoming request headers, so it must never be
  * imported from a client component.
  *
- * Authenticated calls carry the access token of the current session. When the token is missing or
- * about to expire, or the backend answers 401, the session is refreshed exactly once and the
- * original request is replayed. A failed refresh clears the session and surfaces the 401.
+ * Authenticated calls carry the access token of the current session. When the token is missing, or
+ * about to expire, or the backend rejects it as unauthenticated, the session is refreshed exactly
+ * once and the original request is replayed. A failed refresh clears the session and surfaces the
+ * rejection. This backend reports an expired JWT as `403`, so that answer counts as unauthenticated
+ * too (see `isAuthenticationFailure`).
  */
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
@@ -34,7 +35,34 @@ export interface ApiRequestOptions {
   authenticated?: boolean;
   /** Allow one transparent refresh before giving up. Defaults to `true`. */
   allowRefresh?: boolean;
+  /**
+   * Allow the refresh to persist the rotated session cookies. Defaults to `true`.
+   *
+   * Must be `false` when the call runs during a render: Next refuses cookie writes there, so a
+   * rotation would leave the browser holding an already invalidated refresh token.
+   */
+  mayRotateSession?: boolean;
+  /** Abort the request after this many milliseconds. */
+  timeoutMs?: number;
   signal?: AbortSignal;
+}
+
+/** Options every authenticated read accepts. */
+export interface SessionOptions {
+  /**
+   * Allow the call to persist a rotated session. Defaults to `true`.
+   *
+   * A caller that runs during a render must pass `false`: Next refuses cookie writes there, so a
+   * rotation would leave the browser holding an already invalidated refresh token.
+   */
+  mayRotateSession?: boolean;
+  /**
+   * Abort the request after this many milliseconds.
+   *
+   * A caller that runs during a render must pass one: a backend that accepts the connection and
+   * never answers would otherwise keep the render pending forever.
+   */
+  timeoutMs?: number;
 }
 
 /** Performs one API call and decodes its JSON body into `T`. */
@@ -43,40 +71,72 @@ export async function apiRequest<T>(
   options: ApiRequestOptions = {},
 ): Promise<T> {
   const authenticated = options.authenticated ?? true;
+  const mayRotate = options.mayRotateSession !== false;
   const session = authenticated ? await getSession() : null;
 
   if (authenticated && !session) {
     throw new ApiError("No active session.", 401, null);
   }
 
-  const usableSession =
-    session &&
-    options.allowRefresh !== false &&
-    needsRefresh(session) &&
-    session.refreshToken
-      ? await refreshSession(session)
-      : session;
+  const usableSession = await usableSessionFor(session, options, mayRotate);
 
   if (authenticated && !usableSession) {
     throw new ApiError("The session could not be refreshed.", 401, null);
   }
 
-  const response = await send(path, options, usableSession);
+  const answer = await receive(await send(path, options, usableSession));
 
   if (
-    response.status === 401 &&
     authenticated &&
+    usableSession &&
     options.allowRefresh !== false &&
-    usableSession
+    isAuthenticationFailure(answer.status, answer.payload)
   ) {
+    // A render cannot persist a rotated session, so it surfaces the backend answer as it came
+    // instead of invalidating the refresh token the browser still holds.
+    if (!mayRotate) return unwrap<T>(answer);
+
     const refreshed = await refreshSession(usableSession);
 
     if (refreshed) {
-      return decode<T>(await send(path, options, refreshed));
+      return unwrap<T>(await receive(await send(path, options, refreshed)));
     }
   }
 
-  return decode<T>(response);
+  return unwrap<T>(answer);
+}
+
+/**
+ * The session a request may use.
+ *
+ * A token that is missing or about to expire is rotated first, but only when the rotated session
+ * can be persisted; otherwise the call fails as unauthenticated instead of invalidating the
+ * refresh token the browser still holds. A token whose expiry was never recorded is rotated when
+ * that is possible, because its validity cannot be proven; when it is not, the request travels
+ * as-is and the backend answer decides.
+ */
+async function usableSessionFor(
+  session: Session | null,
+  options: ApiRequestOptions,
+  mayRotate: boolean,
+): Promise<Session | null> {
+  if (!session || options.allowRefresh === false) return session;
+
+  const expired = needsRefresh(session);
+
+  if (!expired && !hasUnknownExpiry(session)) return session;
+
+  if (!mayRotate) {
+    if (!expired) return session;
+
+    throw new ApiError(
+      "The access token expired and cannot be refreshed outside a server action.",
+      401,
+      null,
+    );
+  }
+
+  return refreshSession(session);
 }
 
 async function send(
@@ -98,58 +158,76 @@ async function send(
     headers: requestHeaders,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     cache: "no-store",
-    signal: options.signal,
+    signal: requestSignal(options),
   });
 }
 
 /**
- * Exchanges the refresh token for a new session.
+ * The signal a request is bound to.
+ *
+ * `timeoutMs` bounds a request that would otherwise wait forever on a backend that accepts the
+ * connection and never answers; an explicit signal is kept and both apply.
+ */
+function requestSignal(options: ApiRequestOptions): AbortSignal | undefined {
+  const timeout = options.timeoutMs;
+
+  if (timeout === undefined) return options.signal;
+
+  const deadline = AbortSignal.timeout(timeout);
+
+  return options.signal
+    ? AbortSignal.any([options.signal, deadline])
+    : deadline;
+}
+
+/**
+ * Exchanges the refresh token for a new session and persists it.
  *
  * Returns the rotated session, or `null` when the backend rejected it, in which case the stored
  * session is discarded.
  */
 async function refreshSession(session: Session): Promise<Session | null> {
-  const response = await fetch(apiUrl("/auth/refresh"), {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({
-      token: session.accessToken,
-      refreshToken: session.refreshToken,
-      userAgent: (await incomingHeader("user-agent")) ?? "unknown",
-      ipAddress: await incomingClientIp(),
-    }),
-    cache: "no-store",
-  });
+  const rotated = await exchangeSession(session);
 
-  if (!response.ok) {
+  if (!rotated) {
     await clearSession();
     return null;
   }
-
-  const rotated = sessionFromAuthResponse(
-    (await response.json()) as AuthResponse,
-  );
 
   await saveSession(rotated);
 
   return rotated;
 }
 
-async function decode<T>(response: Response): Promise<T> {
-  if (response.status === 204) return undefined as T;
+/** A backend answer whose body was read once, so it can be inspected and then decoded. */
+interface Answer {
+  status: number;
+  ok: boolean;
+  statusText: string;
+  payload: unknown;
+}
 
-  const raw = await response.text();
-  const payload = raw ? parseBody(raw) : undefined;
+async function receive(response: Response): Promise<Answer> {
+  const raw = response.status === 204 ? "" : await response.text();
 
-  if (!response.ok) {
+  return {
+    status: response.status,
+    ok: response.ok,
+    statusText: response.statusText,
+    payload: raw ? parseBody(raw) : undefined,
+  };
+}
+
+function unwrap<T>(answer: Answer): T {
+  if (!answer.ok) {
     throw new ApiError(
-      errorMessage(payload, response),
-      response.status,
-      payload,
+      errorMessage(answer.payload, answer),
+      answer.status,
+      answer.payload,
     );
   }
 
-  return payload as T;
+  return answer.payload as T;
 }
 
 function parseBody(raw: string): unknown {
@@ -160,7 +238,7 @@ function parseBody(raw: string): unknown {
   }
 }
 
-function errorMessage(payload: unknown, response: Response): string {
+function errorMessage(payload: unknown, answer: Answer): string {
   if (typeof payload === "string" && payload.trim()) return payload;
   if (payload && typeof payload === "object") {
     const record = payload as Record<string, unknown>;
@@ -170,25 +248,5 @@ function errorMessage(payload: unknown, response: Response): string {
     }
   }
 
-  return `The auth backend answered ${response.status} ${response.statusText}`.trim();
-}
-
-async function incomingHeader(name: string): Promise<string | null> {
-  try {
-    const requestHeaders = await headers();
-    return requestHeaders.get(name);
-  } catch {
-    // Outside a request scope (build time, scripts): the header is simply unavailable.
-    return null;
-  }
-}
-
-async function incomingClientIp(): Promise<string> {
-  const forwardedFor = await incomingHeader("x-forwarded-for");
-  if (forwardedFor) {
-    const [first] = forwardedFor.split(",");
-    if (first?.trim()) return first.trim();
-  }
-
-  return (await incomingHeader("x-real-ip")) ?? "unknown";
+  return `The auth backend answered ${answer.status} ${answer.statusText}`.trim();
 }

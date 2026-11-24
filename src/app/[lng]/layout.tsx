@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import "../globals.css";
+import dotenv from "dotenv";
+import { Suspense } from "react";
 import I18nProvider from "@/lib/i18n/I18nProvider";
 import { languages } from "@/lib/i18n/setting";
-import { initI18nServer } from "@/lib/i18n/server";
-import { Suspense } from "react";
-import dotenv from "dotenv";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -25,8 +24,6 @@ export default async function RootLayout({
   dotenv.config();
 
   const { lng } = await params;
-
-  await initI18nServer(lng);
 
   return (
     <html lang={lng}>

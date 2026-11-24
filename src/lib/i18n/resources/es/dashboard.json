@@ -1,0 +1,20 @@
+{
+  "title": "Panel de Inventario",
+  "subtitle": "Gestioná y seguí todos los activos de la VDC",
+  "instruments": "Instrumentos Totales",
+  "uniforms": "Uniformes Totales",
+  "members": "Miembros",
+  "assigned": "Asignados: {{value}}",
+  "federated": "Federados: {{value}}",
+  "recentAssignments": "Asignaciones Recientes",
+  "viewAll": "Ver Todo",
+  "columns": {
+    "musician": "MÚSICO",
+    "item": "ÍTEM ASIGNADO",
+    "date": "FECHA",
+    "category": "CATEGORÍA",
+    "status": "ESTADO"
+  },
+  "empty": "Todavía no hay asignaciones registradas.",
+  "unavailable": "Los datos del inventario no están disponibles ahora."
+}

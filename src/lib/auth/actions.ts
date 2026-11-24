@@ -33,6 +33,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_PATTERN =
   /^(?=.*\d)(?=.*[A-Z])(?=.*[a-z])(?=.*[^\w\d\s:])([^\s]){8,16}$/;
 
+/** A render cannot wait on a backend that accepts the connection and never answers. */
+const PROFILE_READ = { mayRotateSession: false, timeoutMs: 2_500 } as const;
+
 /** `POST /auth/login`: stores the session and redirects to the dashboard. */
 export async function loginSubmit(
   _previousState: AuthFormState,
@@ -110,14 +113,19 @@ export async function logoutSubmit(formData: FormData): Promise<void> {
   redirect(loginPath(formData));
 }
 
-/** Profile of the current session, or `null` when there is no valid one. */
+/**
+ * Profile of the current session, or `null` when there is no usable one.
+ *
+ * It runs during a render, so it never rotates the session, and it is bounded by a deadline: a
+ * refresh there could not persist the rotated cookies, and a silent backend must not hang the page.
+ */
 export async function currentUser(): Promise<UserProfileResponse | null> {
   const session = await getSession();
 
   if (!session) return null;
 
   try {
-    return await authenticatedUser();
+    return await authenticatedUser(PROFILE_READ);
   } catch (error) {
     if (isApiError(error) && error.isUnauthorized) return null;
     throw error;

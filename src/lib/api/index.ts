@@ -12,7 +12,6 @@ export {
   authenticate,
   authenticatedUser,
   invite,
-  refreshToken,
   register,
 } from "./endpoints/auth";
 export { allEntries, catalogsApi } from "./endpoints/catalogs";
@@ -35,24 +34,23 @@ export {
   updateGroup,
 } from "./endpoints/groups";
 export {
-  changeInstrumentLocation,
-  changeInstrumentStatus,
+  assign,
+  changeLocation,
+  changeStatus,
   createInstrument,
-  instrument,
-  instrumentHistory,
-  instruments,
-  instrumentsApi,
-  updateInstrument,
-} from "./endpoints/instruments";
+  createUniform,
+  item,
+  itemHistory,
+  items,
+  itemsApi,
+  returnItem,
+  updateItem,
+} from "./endpoints/items";
 export {
-  assignInstrument,
-  assignUniform,
   createPerson,
   people,
   peopleApi,
   person,
-  returnInstrument,
-  returnUniform,
   updatePerson,
 } from "./endpoints/people";
 export {
@@ -66,15 +64,6 @@ export {
   takeAttendance,
   updateAttendance,
 } from "./endpoints/rehearsals";
-export {
-  changeUniformLocation,
-  changeUniformStatus,
-  createUniform,
-  uniform,
-  uniformHistory,
-  uniforms,
-  uniformsApi,
-  updateUniform,
-} from "./endpoints/uniforms";
 export { ApiConfigError, ApiError, isApiError } from "./errors";
+export { instantIso, instantMillis } from "./instant";
 export * from "./types";
