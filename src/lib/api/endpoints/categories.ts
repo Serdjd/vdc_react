@@ -1,4 +1,4 @@
-import { apiRequest } from "../client";
+import { apiRequest, type SessionOptions } from "../client";
 import type {
   CategoryCreateRequest,
   CategoryRemovedResponse,
@@ -13,8 +13,10 @@ import type {
  */
 
 /** `GET /categories` (`categories`) — active categories. */
-export function categories(): Promise<CategoryResponse[]> {
-  return apiRequest("/categories");
+export function categories(
+  options: SessionOptions = {},
+): Promise<CategoryResponse[]> {
+  return apiRequest("/categories", options);
 }
 
 /** `POST /categories` (`createCategory`) — creates a category. */
@@ -40,8 +42,10 @@ export function deactivateCategory(
 }
 
 /** `GET /admin/categories` (`allCategories`) — categories including the deactivated ones. */
-export function allCategories(): Promise<CategoryResponse[]> {
-  return apiRequest("/admin/categories");
+export function allCategories(
+  options: SessionOptions = {},
+): Promise<CategoryResponse[]> {
+  return apiRequest("/admin/categories", options);
 }
 
 /** Every category operation keyed by its `operationId`. */
