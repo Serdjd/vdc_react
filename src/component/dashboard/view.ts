@@ -63,6 +63,54 @@ export interface MemberDetailView extends MemberRow {
   held: InventoryRow[];
 }
 
+/** One entry of an editable catalog. */
+export interface CatalogEntryView {
+  id: number;
+  name: string;
+  active: boolean;
+  /** The backend refuses to deactivate a protected entry. */
+  protected: boolean;
+}
+
+/** One editable catalog of the settings page. */
+export interface CatalogSectionView {
+  /** Identifier the server action uses to pick the endpoint. */
+  id: string;
+  entries: CatalogEntryView[];
+  /** `false` when the backend did not answer for this catalog. */
+  available: boolean;
+  /** `false` when only the active entries could be read. */
+  includesInactive: boolean;
+}
+
+/** One instrument or uniform category. */
+export interface CategoryView {
+  id: number;
+  code: string;
+  name: string;
+  type: "INSTRUMENT" | "UNIFORM";
+  active: boolean;
+}
+
+/** One group of members. */
+export interface GroupView {
+  id: number;
+  name: string;
+  active: boolean;
+  leader: string | null;
+}
+
+/** Everything the settings page paints. */
+export interface SettingsView {
+  entryCatalogs: CatalogSectionView[];
+  categories: CategoryView[];
+  categoriesAvailable: boolean;
+  categoriesIncludeInactive: boolean;
+  groups: GroupView[];
+  groupsAvailable: boolean;
+  groupsIncludeInactive: boolean;
+}
+
 /** Formats an ISO timestamp for the current language, or returns it untouched when unreadable. */
 export function formatDate(value: string, lng: string): string {
   const parsed = new Date(value);
