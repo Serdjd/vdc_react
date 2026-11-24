@@ -53,5 +53,25 @@
     "count": "{{value}} ítems",
     "empty": "Ningún ítem coincide con el filtro.",
     "unavailable": "No pudimos cargar el inventario ahora."
+  },
+  "detail": {
+    "back": "Volver al inventario",
+    "unavailable": "No pudimos cargar este ítem. Puede que ya no exista o que el servidor no responda.",
+    "heldBy": "En manos de {{name}}",
+    "inStorage": "En depósito",
+    "since": "Desde el {{date}}",
+    "fields": {
+      "category": "Categoría",
+      "status": "Estado",
+      "location": "Ubicación",
+      "brand": "Marca",
+      "size": "Talle",
+      "tags": "Etiquetas"
+    },
+    "holderTitle": "Asignación actual",
+    "noHolder": "El ítem está en el depósito, sin asignar.",
+    "historyTitle": "Historial",
+    "noHistory": "Este ítem todavía no tiene movimientos registrados.",
+    "historyMember": "{{name}}"
   }
 }

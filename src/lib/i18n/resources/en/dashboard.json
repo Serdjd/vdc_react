@@ -53,5 +53,25 @@
     "count": "{{value}} items",
     "empty": "No item matches the filter.",
     "unavailable": "We could not load the inventory right now."
+  },
+  "detail": {
+    "back": "Back to the inventory",
+    "unavailable": "We could not load this item. It may no longer exist, or the server may not answer.",
+    "heldBy": "Held by {{name}}",
+    "inStorage": "In storage",
+    "since": "Since {{date}}",
+    "fields": {
+      "category": "Category",
+      "status": "Status",
+      "location": "Location",
+      "brand": "Brand",
+      "size": "Size",
+      "tags": "Tags"
+    },
+    "holderTitle": "Current assignment",
+    "noHolder": "The item is in storage, unassigned.",
+    "historyTitle": "History",
+    "noHistory": "This item has no recorded movements yet.",
+    "historyMember": "{{name}}"
   }
 }

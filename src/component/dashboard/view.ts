@@ -23,6 +23,23 @@ export interface InventoryRow {
   holderSince: string | null;
 }
 
+/** One row of the physical history of an item. */
+export interface ItemHistoryRow {
+  id: number;
+  /** ISO timestamp of the change. */
+  changedAt: string;
+  action: string;
+  member: string | null;
+  location: string | null;
+  status: string | null;
+  note: string | null;
+}
+
+/** An inventory row plus the history the detail page lists. */
+export interface ItemDetailView extends InventoryRow {
+  history: ItemHistoryRow[];
+}
+
 /** Formats an ISO timestamp for the current language, or returns it untouched when unreadable. */
 export function formatDate(value: string, lng: string): string {
   const parsed = new Date(value);
