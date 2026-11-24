@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useId, useMemo } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 export interface SelectOption {
   value: string;
@@ -109,7 +109,7 @@ export default function CustomSelect({
 
       {/* Dropdown list */}
       {open && (
-        <ul
+        <div
           id={listId}
           role="listbox"
           aria-label="Opciones"
@@ -119,7 +119,7 @@ export default function CustomSelect({
             {options.map((opt) => {
               const isActive = opt.value === value;
               return (
-                <li
+                <div
                   key={opt.value}
                   role="option"
                   aria-selected={isActive}
@@ -154,11 +154,11 @@ export default function CustomSelect({
                       <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                     </svg>
                   )}
-                </li>
+                </div>
               );
             })}
           </div>
-        </ul>
+        </div>
       )}
     </div>
   );
