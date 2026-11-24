@@ -17,6 +17,8 @@ export interface InventoryRow {
   brand: string | null;
   size: string | null;
   tags: string[];
+  /** Ids of `tags`, kept so an update can send the same list back instead of clearing it. */
+  tagIds: number[];
   /** Name of the member holding the item, or `null` when it is in the storeroom. */
   holder: string | null;
   /** ISO timestamp of the assignment. */

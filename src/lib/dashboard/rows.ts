@@ -26,6 +26,7 @@ export function toInventoryRow(item: InventoryItemResponse): InventoryRow {
     brand: item.brand ?? null,
     size: item.size ?? null,
     tags: (item.tags ?? []).map((tag) => tag.name),
+    tagIds: (item.tags ?? []).map((tag) => tag.id),
     holder: item.assignedTo ?? null,
     holderSince: instantIso(item.assignedAt),
   };

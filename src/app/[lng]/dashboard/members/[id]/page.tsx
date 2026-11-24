@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import MemberDetail from "@/component/dashboard/MemberDetail";
+import { memberFormOptions } from "@/lib/dashboard/options";
 import { memberDetail } from "@/lib/dashboard/people";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +15,11 @@ export default async function MemberDetailPage({
 
   if (!Number.isInteger(memberId) || memberId <= 0) notFound();
 
-  const member = await memberDetail(
-    memberId,
-    `/${lng}/dashboard/members/${id}`,
-  );
+  const next = `/${lng}/dashboard/members/${id}`;
+  const [member, options] = await Promise.all([
+    memberDetail(memberId, next),
+    memberFormOptions(next),
+  ]);
 
-  return <MemberDetail member={member} />;
+  return <MemberDetail member={member} options={options} />;
 }
