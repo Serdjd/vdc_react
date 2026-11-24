@@ -40,6 +40,29 @@ export interface ItemDetailView extends InventoryRow {
   history: ItemHistoryRow[];
 }
 
+/** How many items each family a member currently holds. */
+export interface HeldCount {
+  instruments: number;
+  uniforms: number;
+}
+
+/** One member as the list paints it. */
+export interface MemberRow {
+  id: number;
+  name: string;
+  phone: string | null;
+  federated: boolean;
+  group: string;
+  tags: string[];
+  playedInstrumentTypes: string[];
+  holds: HeldCount;
+}
+
+/** A member plus the items they hold today. */
+export interface MemberDetailView extends MemberRow {
+  held: InventoryRow[];
+}
+
 /** Formats an ISO timestamp for the current language, or returns it untouched when unreadable. */
 export function formatDate(value: string, lng: string): string {
   const parsed = new Date(value);

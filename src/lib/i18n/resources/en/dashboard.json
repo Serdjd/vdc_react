@@ -50,7 +50,8 @@
       "holder": "HELD BY"
     },
     "results": "Results",
-    "count": "{{value}} items",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
     "empty": "No item matches the filter.",
     "unavailable": "We could not load the inventory right now."
   },
@@ -73,5 +74,42 @@
     "historyTitle": "History",
     "noHistory": "This item has no recorded movements yet.",
     "historyMember": "{{name}}"
+  },
+  "membersPage": {
+    "title": "Members",
+    "subtitle": "The musicians of the band and what they hold today.",
+    "search": "Search by name, tag or instrument…",
+    "searchLabel": "Search members",
+    "filters": {
+      "allGroups": "All groups",
+      "group": "Filter by group"
+    },
+    "columns": {
+      "name": "MUSICIAN",
+      "group": "GROUP",
+      "instruments": "INSTRUMENTS",
+      "uniforms": "UNIFORMS"
+    },
+    "federated": "Federated",
+    "notFederated": "Not federated",
+    "results": "Results",
+    "count_one": "{{count}} member",
+    "count_other": "{{count}} members",
+    "empty": "No member matches the filter.",
+    "unavailable": "We could not load the members right now."
+  },
+  "member": {
+    "back": "Back to members",
+    "unavailable": "We could not load this member. They may no longer exist, or the server may not answer.",
+    "fields": {
+      "group": "Group",
+      "phone": "Phone",
+      "played": "Instruments played",
+      "tags": "Tags"
+    },
+    "heldTitle": "Assigned items",
+    "heldCount_one": "{{count}} item",
+    "heldCount_other": "{{count}} items",
+    "noHeld": "This member holds no items."
   }
 }

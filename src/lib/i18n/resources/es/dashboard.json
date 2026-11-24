@@ -50,7 +50,8 @@
       "holder": "EN MANOS DE"
     },
     "results": "Resultados",
-    "count": "{{value}} ítems",
+    "count_one": "{{count}} ítem",
+    "count_other": "{{count}} ítems",
     "empty": "Ningún ítem coincide con el filtro.",
     "unavailable": "No pudimos cargar el inventario ahora."
   },
@@ -73,5 +74,42 @@
     "historyTitle": "Historial",
     "noHistory": "Este ítem todavía no tiene movimientos registrados.",
     "historyMember": "{{name}}"
+  },
+  "membersPage": {
+    "title": "Miembros",
+    "subtitle": "Los músicos de la banda y lo que tienen asignado hoy.",
+    "search": "Buscar por nombre, etiqueta o instrumento…",
+    "searchLabel": "Buscar miembros",
+    "filters": {
+      "allGroups": "Todos los grupos",
+      "group": "Filtrar por grupo"
+    },
+    "columns": {
+      "name": "MÚSICO",
+      "group": "GRUPO",
+      "instruments": "INSTRUMENTOS",
+      "uniforms": "UNIFORMES"
+    },
+    "federated": "Federado",
+    "notFederated": "No federado",
+    "results": "Resultados",
+    "count_one": "{{count}} miembro",
+    "count_other": "{{count}} miembros",
+    "empty": "Ningún miembro coincide con el filtro.",
+    "unavailable": "No pudimos cargar los miembros ahora."
+  },
+  "member": {
+    "back": "Volver a miembros",
+    "unavailable": "No pudimos cargar este miembro. Puede que ya no exista o que el servidor no responda.",
+    "fields": {
+      "group": "Grupo",
+      "phone": "Teléfono",
+      "played": "Instrumentos que toca",
+      "tags": "Etiquetas"
+    },
+    "heldTitle": "Ítems asignados",
+    "heldCount_one": "{{count}} ítem",
+    "heldCount_other": "{{count}} ítems",
+    "noHeld": "Este miembro no tiene ítems asignados."
   }
 }

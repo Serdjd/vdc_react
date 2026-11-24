@@ -117,7 +117,7 @@ export default function Inventory({ rows }: { rows: InventoryRow[] | null }) {
             {t("dashboard.inventory.results")}
           </p>
           <p className="text-muted text-sm">
-            {t("dashboard.inventory.count", { value: filtered.length })}
+            {t("dashboard.inventory.count", { count: filtered.length })}
           </p>
         </div>
 
