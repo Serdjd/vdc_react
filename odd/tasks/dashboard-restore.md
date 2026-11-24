@@ -51,17 +51,26 @@ S8. The theme tokens the restored components use — `base`, `surface`, `raised`
 
 | ID | Covers | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S2, S3, S6 — session options on every read the tree needs | inline | |
-| T2 | S2, S8 — tokens, layout, sidebar shell, routes, `/home` redirect, proxy guard | inline | |
-| T3 | S2, S3, S5 — overview from the real summary | inline | |
-| T4 | S3 — inventory list: search, family/status/category filters | inline | |
-| T5 | S3 — item detail: fields, holder, history | inline | |
-| T6 | S3 — members list: search, group filter, assigned counts | inline | |
-| T7 | S3 — member detail: profile, tags, played types, held items | inline | |
-| T8 | S4 — settings: six catalogs with create/rename/deactivate | inline | |
-| T9 | S3, S6 — item mutations as server actions and their forms | inline | |
-| T10 | S3, S6 — person mutations as server actions and their forms | inline | |
-| T11 | S7, all — copy, AGENTS.md drift, verification | inline | |
+| T1 | S2, S3, S6 — session options on every read the tree needs | inline | 265018a |
+| T2 | S2, S8 — tokens, layout, sidebar shell, routes, `/home` redirect, proxy guard | inline | 8ac18de |
+| T3 | S2, S3, S5 — overview from the real summary | inline | 8ac18de |
+| T4 | S3 — inventory list: search, family/status/category filters | inline | d34a23d |
+| T5 | S3 — item detail: fields, holder, history | inline | 4ac8da2 |
+| T6 | S3 — members list: search, group filter, assigned counts | inline | 60351c6 |
+| T7 | S3 — member detail: profile, tags, played types, held items | inline | 60351c6 |
+| T8 | S4 — settings: six catalogs with create/rename/deactivate | worker + inline | fe0b897 |
+| T9 | S3, S6 — item mutations as server actions and their forms | worker + inline | 4114a47 |
+| T10 | S3, S6 — person mutations as server actions and their forms | worker + inline | 4114a47 |
+| T11 | S7, all — copy, AGENTS.md drift, verification | inline | (docs commit) |
+
+Slice boundaries, recorded because several commits exceed the ~400 authored changed lines the
+workflow asks for: `8ac18de` (1 219 lines with `odd/tasks/dashboard-restore.md`, the token block,
+the shell, the overview and the routing change) is one unit because a route frame cannot land in
+pieces that still build, and the deletion of `DashBoard.tsx` counts as authored lines; `4114a47`
+(≈700 lines with the two actions and four components) is one unit because both actions share the
+same form pattern and the same i18n file, so splitting it would have produced two commits that
+conflict on the same files. Delivery shape for review: one PR with these commits as the slices, or
+chained PRs if the reviewer prefers the frame / reads / settings / writes split.
 
 ## Log
 
@@ -106,3 +115,35 @@ L8. Decision (agent, technical): the assignment "date" and the item `assignedAt`
 
 L9. Decision (agent, technical): client components import types from `@/lib/api/types`, never from
     `@/lib/api`, because the index re-exports the server-only fetch layer.
+
+L10. Evidence (T8): `src/lib/api/index.ts` re-exported `allEntries` and `catalogsApi` from the catalog
+    module but not `locations`, `statuses`, `tags` or `playedInstrumentTypes`, and `SessionOptions`
+    was not re-exported from the client either, so the settings reader could not build. Both
+    re-exports were added; nothing imported them before.
+
+L11. Decision (agent, technical): the page colour token is `canvas`, not the `base` AGENTS.md
+    documented, because `--color-base` collides with Tailwind's `text-base` font size, which
+    `DashBoard.tsx:78` and `Input.tsx:34` already use as a size. Checked in the compiled CSS: the
+    tokens emit and `.text-base` still resolves to `font-size`.
+
+L12. Limitation (recorded, not hidden): a non-numeric detail id renders the not-found page with
+    status `200`, because the root layout streams inside a `Suspense` boundary and the status is
+    already sent when the guard runs. Changing the global layout is outside this feature.
+
+L13. Decision (agent, technical): `ItemUpdateRequest` replaces the tag list on `PUT /items/{id}`, so
+    the first version of the edit form would have silently dropped an item's tags. The view model
+    now carries `tagIds` alongside the names, the edit form posts them as hidden fields, and the
+    round trip was checked on the wire: the rendered form carried `tagIds=1` and the backend
+    received `"tagIds":[1]`.
+
+L14. Limitation (contract, not code): an item exposes its holder as a name (`assignedTo`) and there
+    is no "items of this person" endpoint, so a member's held items are the rows whose holder name
+    matches, ignoring case and blanks. Two members with the same name cannot be told apart.
+
+L15. Evidence (T8, T9, T10 verification). Reads were checked on a fresh build with `BACKEND_URL`
+    pointed at a stub: the six dashboard routes rendered the fixture items, members and catalogs in
+    both languages, and `/es/dashboard/inventory/abc` rendered the not-found page. Writes were
+    checked against a recording stub: each of the nine operations replayed from its own rendered
+    form produced exactly one backend write with the expected method, path and body, a rejected
+    submission rendered its message with no backend call, and the twenty-one settings forms each
+    produced their own single write.
