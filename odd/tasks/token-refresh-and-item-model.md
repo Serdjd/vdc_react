@@ -33,9 +33,9 @@ S5. No operation the new spec removed survives in the client: `instruments`, `in
     `uniformHistory`, `assignInstrument`, `returnInstrument`, `assignUniform`, `returnUniform` are
     gone from `src/lib/api/endpoints/` and from `src/lib/api/index.ts`.
 
-S6. The dashboard keeps working on the new model: instrument and uniform totals come from
-    `items?type=`, recent assignments from `ItemAssignment`, and `/[lng]/home` still builds and
-    renders.
+S6. The dashboard keeps working on the new model: instrument and uniform totals come from the
+    single inventory read split by `itemType`, recent assignments from that same read, and
+    `/[lng]/home` still builds and renders.
 
 S7. Exactly one implementation calls `POST /auth/refresh`. A rejected rotation clears the session
     and lands the user on `/[lng]/login`; the `next` parameter only accepts a local path.
@@ -44,7 +44,7 @@ S7. Exactly one implementation calls `POST /auth/refresh`. A rejected rotation c
 
 | ID | Covers | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S7 | inline | pending |
+| T1 | S1, S7 | inline | bb63b1c |
 | T2 | S2, S3, S4, S5, S6 | inline | pending |
 | T3 | S2 (doc drift) | inline | pending |
 
@@ -81,3 +81,27 @@ operations missing (`items`, `item`, `updateItem`, `assign`, `returnItem`, `chan
 `ItemUpdateRequest`) and 4 changed (`Category`, `Person`, `PersonUpsertRequest`,
 `InventoryItemResponse`). Blast radius of the removal: `src/app/[lng]/home/page.tsx` and the
 re-exports in `src/lib/api/index.ts`.
+
+L7. Decision (agent, technical): the dashboard splits `GET /items` by
+`InventoryItemResponse.itemType` instead of sending the `type` query, because the spec declares that
+query as an open string with no enum while the response carries the family per row. `items()` still
+accepts `type` as a pass-through. Totals stay exactly two; a row of any other family is not counted
+instead of being guessed into one.
+
+L8. Decision (agent, technical): rotation lives in `src/lib/auth/rotation.ts` as `exchangeSession`
+(HTTP only) plus persistence at the caller, so the client and the route handler share one
+implementation without a module cycle. `refreshToken()` left the public surface: nothing may bypass
+the persistence step. The operation is still implemented, under that name.
+
+L9. Evidence (T1, commit `bb63b1c`): `npx tsc --noEmit` and `npx biome check` clean, `next build`
+registers `/api/auth/refresh` as a dynamic route, a Node probe over `localPath` (absolute URL,
+protocol-relative, backslash, control character and `javascript:` all reduced to `/`),
+`loginPathFor` (`/en` → `/en/login`, unknown locale → `/es/login`) and the cookie lifetimes passed,
+and a grep confirmed `rotation.ts` is the only caller of the backend endpoint.
+
+L10. Evidence (T2): the spec is vendored and the types regenerated with `npm run api:types`; a Node
+coverage check parsed all 57 `operationId`s and found every one implemented and every path called
+(8 of them through the shared catalog helper), with no removed path, function or barrel export
+surviving, and `Item`, `ItemAssignment`, `ItemStatus`, `ItemUpdateRequest` exported from `types.ts`.
+`npx tsc --noEmit`, `npx biome check` and `next build` clean. The generated `schema.d.ts` and the
+vendored YAML are data, not authored lines, so the commit slice is measured on the authored code.

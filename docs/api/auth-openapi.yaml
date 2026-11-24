@@ -261,224 +261,6 @@ paths:
                 type: "array"
                 items:
                   $ref: "#/components/schemas/RehearsalUserResponse"
-  /people/instruments:
-    put:
-      summary: "PUT people/instruments"
-      operationId: "assignInstrument"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PersonItemAssignmentRequest"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/AssignmentResponse"
-  /people/instruments/{personId}/{itemId}/return:
-    put:
-      summary: "PUT people/instruments/{personId}/{itemId}/return"
-      operationId: "returnInstrument"
-      parameters:
-        - name: "personId"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-        - name: "itemId"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/AssignmentResponse"
-  /people/uniforms:
-    put:
-      summary: "PUT people/uniforms"
-      operationId: "assignUniform"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PersonItemAssignmentRequest"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/AssignmentResponse"
-  /people/uniforms/{personId}/{itemId}/return:
-    put:
-      summary: "PUT people/uniforms/{personId}/{itemId}/return"
-      operationId: "returnUniform"
-      parameters:
-        - name: "personId"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-        - name: "itemId"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/AssignmentResponse"
-  /instruments/{id}/location:
-    put:
-      summary: "PUT instruments/{id}/location"
-      operationId: "changeInstrumentLocation"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LocationChangeRequest"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-  /uniforms/{id}/location:
-    put:
-      summary: "PUT uniforms/{id}/location"
-      operationId: "changeUniformLocation"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LocationChangeRequest"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-  /instruments/{id}/status:
-    put:
-      summary: "PUT instruments/{id}/status"
-      operationId: "changeInstrumentStatus"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StatusChangeRequest"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-  /uniforms/{id}/status:
-    put:
-      summary: "PUT uniforms/{id}/status"
-      operationId: "changeUniformStatus"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StatusChangeRequest"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-  /instruments/{id}/history:
-    get:
-      summary: "GET instruments/{id}/history"
-      operationId: "instrumentHistory"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                type: "array"
-                items:
-                  $ref: "#/components/schemas/ItemHistoryResponse"
-  /uniforms/{id}/history:
-    get:
-      summary: "GET uniforms/{id}/history"
-      operationId: "uniformHistory"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                type: "array"
-                items:
-                  $ref: "#/components/schemas/ItemHistoryResponse"
   /categories/{id}:
     put:
       summary: "PUT categories/{id}"
@@ -562,146 +344,6 @@ paths:
                 type: "array"
                 items:
                   $ref: "#/components/schemas/CategoryResponse"
-  /instruments/{id}:
-    put:
-      summary: "PUT instruments/{id}"
-      operationId: "updateInstrument"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/InstrumentUpdateRequest"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-    get:
-      summary: "GET instruments/{id}"
-      operationId: "instrument"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-  /uniforms/{id}:
-    put:
-      summary: "PUT uniforms/{id}"
-      operationId: "updateUniform"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UniformUpdateRequest"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-    get:
-      summary: "GET uniforms/{id}"
-      operationId: "uniform"
-      parameters:
-        - name: "id"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int64"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-  /instruments:
-    post:
-      summary: "POST instruments"
-      operationId: "createInstrument"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/InstrumentCreationDto"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-    get:
-      summary: "GET instruments"
-      operationId: "instruments"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                type: "array"
-                items:
-                  $ref: "#/components/schemas/InventoryItemResponse"
-  /uniforms:
-    post:
-      summary: "POST uniforms"
-      operationId: "createUniform"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UniformCreationDto"
-        required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/InventoryItemResponse"
-    get:
-      summary: "GET uniforms"
-      operationId: "uniforms"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                type: "array"
-                items:
-                  $ref: "#/components/schemas/InventoryItemResponse"
   /people/{id}:
     put:
       summary: "PUT people/{id}"
@@ -1195,6 +837,209 @@ paths:
                 type: "array"
                 items:
                   $ref: "#/components/schemas/GroupResponse"
+  /items/{id}:
+    put:
+      summary: "PUT items/{id}"
+      operationId: "updateItem"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemUpdateRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InventoryItemResponse"
+    get:
+      summary: "GET items/{id}"
+      operationId: "item"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InventoryItemResponse"
+  /items/assignments:
+    put:
+      summary: "PUT items/assignments"
+      operationId: "assign"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonItemAssignmentRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AssignmentResponse"
+  /items/assignments/{personId}/{itemId}/return:
+    put:
+      summary: "PUT items/assignments/{personId}/{itemId}/return"
+      operationId: "returnItem"
+      parameters:
+        - name: "personId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+        - name: "itemId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AssignmentResponse"
+  /items/{id}/location:
+    put:
+      summary: "PUT items/{id}/location"
+      operationId: "changeLocation"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationChangeRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InventoryItemResponse"
+  /items/{id}/status:
+    put:
+      summary: "PUT items/{id}/status"
+      operationId: "changeStatus"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusChangeRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InventoryItemResponse"
+  /items/instruments:
+    post:
+      summary: "POST items/instruments"
+      operationId: "createInstrument"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstrumentCreationDto"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InventoryItemResponse"
+  /items/uniforms:
+    post:
+      summary: "POST items/uniforms"
+      operationId: "createUniform"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UniformCreationDto"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InventoryItemResponse"
+  /items:
+    get:
+      summary: "GET items"
+      operationId: "items"
+      parameters:
+        - name: "type"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/InventoryItemResponse"
+  /items/{id}/history:
+    get:
+      summary: "GET items/{id}/history"
+      operationId: "itemHistory"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ItemHistoryResponse"
 components:
   schemas:
     InvitationRequest:
@@ -1297,73 +1142,32 @@ components:
     Instant:
       type: "object"
       properties: { }
-    PersonInstrument:
-      type: "object"
-      properties:
-        id:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        person:
-          $ref: "#/components/schemas/Person"
-        instrument:
-          $ref: "#/components/schemas/Instrument"
-        assignedAt:
-          $ref: "#/components/schemas/Instant"
-        returnedAt:
-          nullable: true
-          $ref: "#/components/schemas/Instant"
-        assignedBy:
-          nullable: true
-          $ref: "#/components/schemas/Person"
-        assignedByUser:
-          nullable: true
-          $ref: "#/components/schemas/User"
-      required:
-        - "person"
-        - "instrument"
-        - "assignedAt"
-    Tag:
+    Category:
       type: "object"
       properties:
         id:
           type: "integer"
           format: "int64"
           default: "0"
+        code:
+          type: "string"
+          default: ""
         name:
           type: "string"
+          default: ""
+        type:
+          type: "string"
+          enum:
+            - "INSTRUMENT"
+            - "UNIFORM"
         active:
           type: "boolean"
       required:
         - "id"
+        - "code"
         - "name"
+        - "type"
         - "active"
-    PersonUniform:
-      type: "object"
-      properties:
-        id:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        person:
-          $ref: "#/components/schemas/Person"
-        uniform:
-          $ref: "#/components/schemas/Uniform"
-        assignedAt:
-          $ref: "#/components/schemas/Instant"
-        returnedAt:
-          nullable: true
-          $ref: "#/components/schemas/Instant"
-        assignedBy:
-          nullable: true
-          $ref: "#/components/schemas/Person"
-        assignedByUser:
-          nullable: true
-          $ref: "#/components/schemas/User"
-      required:
-        - "person"
-        - "uniform"
-        - "assignedAt"
     ItemStatus:
       type: "object"
       properties:
@@ -1397,114 +1201,24 @@ components:
         - "id"
         - "name"
         - "active"
-    Uniform:
-      type: "object"
-      properties:
-        size:
-          type: "string"
-          default: ""
-        people:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/Person"
-          uniqueItems: true
-        personUniforms:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/PersonUniform"
-          uniqueItems: true
-        tags:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/Tag"
-          uniqueItems: true
-        id:
-          type: "integer"
-          format: "int64"
-          default: "0"
-        name:
-          type: "string"
-          default: ""
-        serialCode:
-          type: "integer"
-          format: "int64"
-          default: "0"
-        category:
-          $ref: "#/components/schemas/Category"
-        status:
-          $ref: "#/components/schemas/ItemStatus"
-        location:
-          nullable: true
-          $ref: "#/components/schemas/Location"
-      required:
-        - "size"
-        - "people"
-        - "personUniforms"
-        - "tags"
-        - "id"
-        - "name"
-        - "serialCode"
-        - "category"
-        - "status"
-    Category:
+    Tag:
       type: "object"
       properties:
         id:
           type: "integer"
           format: "int64"
           default: "0"
-        code:
-          type: "string"
-          default: ""
         name:
           type: "string"
-          default: ""
-        type:
-          type: "string"
-          enum:
-            - "INSTRUMENT"
-            - "UNIFORM"
         active:
           type: "boolean"
-        instruments:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/Instrument"
-          uniqueItems: true
-        uniforms:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/Uniform"
-          uniqueItems: true
       required:
         - "id"
-        - "code"
         - "name"
-        - "type"
         - "active"
-        - "instruments"
-        - "uniforms"
-    Instrument:
+    Item:
       type: "object"
       properties:
-        brand:
-          type: "string"
-          default: ""
-        people:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/Person"
-          uniqueItems: true
-        personInstruments:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/PersonInstrument"
-          uniqueItems: true
-        tags:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/Tag"
-          uniqueItems: true
         id:
           type: "integer"
           format: "int64"
@@ -1523,16 +1237,47 @@ components:
         location:
           nullable: true
           $ref: "#/components/schemas/Location"
+        tags:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Tag"
+          uniqueItems: true
+        assignments:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ItemAssignment"
+          uniqueItems: true
       required:
-        - "brand"
-        - "people"
-        - "personInstruments"
-        - "tags"
         - "id"
         - "name"
         - "serialCode"
         - "category"
         - "status"
+        - "tags"
+        - "assignments"
+    ItemAssignment:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        item:
+          $ref: "#/components/schemas/Item"
+        person:
+          $ref: "#/components/schemas/Person"
+        assignedAt:
+          $ref: "#/components/schemas/Instant"
+        returnedAt:
+          nullable: true
+          $ref: "#/components/schemas/Instant"
+        assignedByUser:
+          nullable: true
+          $ref: "#/components/schemas/User"
+      required:
+        - "item"
+        - "person"
+        - "assignedAt"
     PlayedInstrumentType:
       type: "object"
       properties:
@@ -1584,27 +1329,16 @@ components:
           default: ""
         phone:
           type: "string"
-          nullable: true
+          default: ""
         federated:
           type: "boolean"
         user:
           nullable: true
           $ref: "#/components/schemas/User"
-        mainInstrument:
-          nullable: true
-          $ref: "#/components/schemas/Instrument"
-        jacket:
-          nullable: true
-          $ref: "#/components/schemas/Uniform"
-        instrumentAssignments:
+        itemAssignments:
           type: "array"
           items:
-            $ref: "#/components/schemas/PersonInstrument"
-          uniqueItems: true
-        uniformAssignments:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/PersonUniform"
+            $ref: "#/components/schemas/ItemAssignment"
           uniqueItems: true
         tags:
           type: "array"
@@ -1621,9 +1355,9 @@ components:
       required:
         - "id"
         - "fullName"
+        - "phone"
         - "federated"
-        - "instrumentAssignments"
-        - "uniformAssignments"
+        - "itemAssignments"
         - "tags"
         - "playedInstrumentTypes"
         - "group"
@@ -1791,178 +1525,6 @@ components:
       required:
         - "id"
         - "name"
-    PersonItemAssignmentRequest:
-      type: "object"
-      properties:
-        personId:
-          type: "integer"
-          format: "int64"
-        itemId:
-          type: "integer"
-          format: "int64"
-      required:
-        - "personId"
-        - "itemId"
-    AssignmentResponse:
-      type: "object"
-      properties:
-        id:
-          type: "integer"
-          format: "int64"
-        personId:
-          type: "integer"
-          format: "int64"
-        personName:
-          type: "string"
-        itemId:
-          type: "integer"
-          format: "int64"
-        itemCode:
-          type: "string"
-        assignedAt:
-          $ref: "#/components/schemas/Instant"
-        returnedAt:
-          nullable: true
-          $ref: "#/components/schemas/Instant"
-        assignedById:
-          type: "integer"
-          format: "int64"
-        assignedByName:
-          type: "string"
-      required:
-        - "id"
-        - "personId"
-        - "personName"
-        - "itemId"
-        - "itemCode"
-        - "assignedAt"
-        - "assignedById"
-        - "assignedByName"
-    LocationChangeRequest:
-      type: "object"
-      properties:
-        locationId:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        note:
-          type: "string"
-          nullable: true
-    CatalogReferenceResponse:
-      type: "object"
-      properties:
-        id:
-          type: "integer"
-          format: "int64"
-        name:
-          type: "string"
-      required:
-        - "id"
-        - "name"
-    InventoryItemResponse:
-      type: "object"
-      properties:
-        id:
-          type: "integer"
-          format: "int64"
-        code:
-          type: "string"
-        name:
-          type: "string"
-        itemType:
-          type: "string"
-        categoryId:
-          type: "integer"
-          format: "int64"
-        category:
-          type: "string"
-        statusId:
-          type: "integer"
-          format: "int64"
-        status:
-          type: "string"
-        locationId:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        location:
-          type: "string"
-          nullable: true
-        brand:
-          type: "string"
-          nullable: true
-        size:
-          type: "string"
-          nullable: true
-        tags:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/CatalogReferenceResponse"
-        assignedTo:
-          type: "string"
-          nullable: true
-        assignedAt:
-          nullable: true
-          $ref: "#/components/schemas/Instant"
-      required:
-        - "id"
-        - "code"
-        - "name"
-        - "itemType"
-        - "categoryId"
-        - "category"
-        - "statusId"
-        - "status"
-        - "tags"
-    StatusChangeRequest:
-      type: "object"
-      properties:
-        statusId:
-          type: "integer"
-          format: "int64"
-        note:
-          type: "string"
-          nullable: true
-      required:
-        - "statusId"
-    ItemHistoryResponse:
-      type: "object"
-      properties:
-        id:
-          type: "integer"
-          format: "int64"
-        changedAt:
-          $ref: "#/components/schemas/Instant"
-        action:
-          type: "string"
-        memberId:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        memberName:
-          type: "string"
-          nullable: true
-        locationId:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        location:
-          type: "string"
-          nullable: true
-        statusId:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        status:
-          type: "string"
-          nullable: true
-        note:
-          type: "string"
-          nullable: true
-      required:
-        - "id"
-        - "changedAt"
-        - "action"
     CategoryUpdateRequest:
       type: "object"
       properties:
@@ -2026,106 +1588,6 @@ components:
       required:
         - "id"
         - "name"
-    InstrumentUpdateRequest:
-      type: "object"
-      properties:
-        name:
-          type: "string"
-        brand:
-          type: "string"
-        categoryId:
-          type: "integer"
-          format: "int64"
-        locationId:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        tagIds:
-          type: "array"
-          items:
-            type: "integer"
-            format: "int64"
-          uniqueItems: true
-      required:
-        - "name"
-        - "brand"
-        - "categoryId"
-        - "tagIds"
-    UniformUpdateRequest:
-      type: "object"
-      properties:
-        name:
-          type: "string"
-        size:
-          type: "string"
-        categoryId:
-          type: "integer"
-          format: "int64"
-        locationId:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        tagIds:
-          type: "array"
-          items:
-            type: "integer"
-            format: "int64"
-          uniqueItems: true
-      required:
-        - "name"
-        - "size"
-        - "categoryId"
-        - "tagIds"
-    InstrumentCreationDto:
-      type: "object"
-      properties:
-        categoryId:
-          type: "integer"
-          format: "int64"
-        name:
-          type: "string"
-        brand:
-          type: "string"
-        locationId:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        tagIds:
-          type: "array"
-          items:
-            type: "integer"
-            format: "int64"
-          uniqueItems: true
-      required:
-        - "categoryId"
-        - "name"
-        - "brand"
-        - "tagIds"
-    UniformCreationDto:
-      type: "object"
-      properties:
-        categoryId:
-          type: "integer"
-          format: "int64"
-        name:
-          type: "string"
-        size:
-          type: "string"
-        locationId:
-          type: "integer"
-          format: "int64"
-          nullable: true
-        tagIds:
-          type: "array"
-          items:
-            type: "integer"
-            format: "int64"
-          uniqueItems: true
-      required:
-        - "categoryId"
-        - "name"
-        - "size"
-        - "tagIds"
     PersonUpsertRequest:
       type: "object"
       properties:
@@ -2136,7 +1598,6 @@ components:
           format: "int64"
         phone:
           type: "string"
-          nullable: true
         federated:
           type: "boolean"
         tagIds:
@@ -2154,9 +1615,21 @@ components:
       required:
         - "fullName"
         - "groupId"
+        - "phone"
         - "federated"
         - "tagIds"
         - "playedInstrumentTypeIds"
+    CatalogReferenceResponse:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        name:
+          type: "string"
+      required:
+        - "id"
+        - "name"
     PersonResponseDto:
       type: "object"
       properties:
@@ -2257,3 +1730,242 @@ components:
           format: "int64"
       required:
         - "personId"
+    ItemUpdateRequest:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+        categoryId:
+          type: "integer"
+          format: "int64"
+        locationId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        tagIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+          uniqueItems: true
+        brand:
+          type: "string"
+          nullable: true
+        size:
+          type: "string"
+          nullable: true
+      required:
+        - "name"
+        - "categoryId"
+        - "tagIds"
+    InventoryItemResponse:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        code:
+          type: "string"
+        name:
+          type: "string"
+        itemType:
+          type: "string"
+        categoryId:
+          type: "integer"
+          format: "int64"
+        category:
+          type: "string"
+        statusId:
+          type: "integer"
+          format: "int64"
+        status:
+          type: "string"
+        locationId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        location:
+          type: "string"
+          nullable: true
+        brand:
+          type: "string"
+          nullable: true
+        size:
+          type: "string"
+          nullable: true
+        tags:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/CatalogReferenceResponse"
+        assignedTo:
+          type: "string"
+          nullable: true
+        assignedAt:
+          nullable: true
+          $ref: "#/components/schemas/Instant"
+      required:
+        - "id"
+        - "code"
+        - "name"
+        - "itemType"
+        - "categoryId"
+        - "category"
+        - "statusId"
+        - "status"
+        - "tags"
+    PersonItemAssignmentRequest:
+      type: "object"
+      properties:
+        personId:
+          type: "integer"
+          format: "int64"
+        itemId:
+          type: "integer"
+          format: "int64"
+      required:
+        - "personId"
+        - "itemId"
+    AssignmentResponse:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        personId:
+          type: "integer"
+          format: "int64"
+        personName:
+          type: "string"
+        itemId:
+          type: "integer"
+          format: "int64"
+        itemCode:
+          type: "string"
+        assignedAt:
+          $ref: "#/components/schemas/Instant"
+        returnedAt:
+          nullable: true
+          $ref: "#/components/schemas/Instant"
+        assignedById:
+          type: "integer"
+          format: "int64"
+        assignedByName:
+          type: "string"
+      required:
+        - "id"
+        - "personId"
+        - "personName"
+        - "itemId"
+        - "itemCode"
+        - "assignedAt"
+        - "assignedById"
+        - "assignedByName"
+    LocationChangeRequest:
+      type: "object"
+      properties:
+        locationId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        note:
+          type: "string"
+          nullable: true
+    StatusChangeRequest:
+      type: "object"
+      properties:
+        statusId:
+          type: "integer"
+          format: "int64"
+        note:
+          type: "string"
+          nullable: true
+      required:
+        - "statusId"
+    InstrumentCreationDto:
+      type: "object"
+      properties:
+        categoryId:
+          type: "integer"
+          format: "int64"
+        name:
+          type: "string"
+        brand:
+          type: "string"
+        locationId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        tagIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+          uniqueItems: true
+      required:
+        - "categoryId"
+        - "name"
+        - "brand"
+        - "tagIds"
+    UniformCreationDto:
+      type: "object"
+      properties:
+        categoryId:
+          type: "integer"
+          format: "int64"
+        name:
+          type: "string"
+        size:
+          type: "string"
+        locationId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        tagIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+          uniqueItems: true
+      required:
+        - "categoryId"
+        - "name"
+        - "size"
+        - "tagIds"
+    ItemHistoryResponse:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        changedAt:
+          $ref: "#/components/schemas/Instant"
+        action:
+          type: "string"
+        memberId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        memberName:
+          type: "string"
+          nullable: true
+        locationId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        location:
+          type: "string"
+          nullable: true
+        statusId:
+          type: "integer"
+          format: "int64"
+          nullable: true
+        status:
+          type: "string"
+          nullable: true
+        note:
+          type: "string"
+          nullable: true
+      required:
+        - "id"
+        - "changedAt"
+        - "action"

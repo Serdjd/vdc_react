@@ -226,176 +226,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/people/instruments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** PUT people/instruments */
-        put: operations["assignInstrument"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/people/instruments/{personId}/{itemId}/return": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** PUT people/instruments/{personId}/{itemId}/return */
-        put: operations["returnInstrument"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/people/uniforms": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** PUT people/uniforms */
-        put: operations["assignUniform"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/people/uniforms/{personId}/{itemId}/return": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** PUT people/uniforms/{personId}/{itemId}/return */
-        put: operations["returnUniform"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/instruments/{id}/location": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** PUT instruments/{id}/location */
-        put: operations["changeInstrumentLocation"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/uniforms/{id}/location": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** PUT uniforms/{id}/location */
-        put: operations["changeUniformLocation"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/instruments/{id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** PUT instruments/{id}/status */
-        put: operations["changeInstrumentStatus"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/uniforms/{id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** PUT uniforms/{id}/status */
-        put: operations["changeUniformStatus"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/instruments/{id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** GET instruments/{id}/history */
-        get: operations["instrumentHistory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/uniforms/{id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** GET uniforms/{id}/history */
-        get: operations["uniformHistory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/categories/{id}": {
         parameters: {
             query?: never;
@@ -443,78 +273,6 @@ export interface paths {
         get: operations["allCategories"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/instruments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** GET instruments/{id} */
-        get: operations["instrument"];
-        /** PUT instruments/{id} */
-        put: operations["updateInstrument"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/uniforms/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** GET uniforms/{id} */
-        get: operations["uniform"];
-        /** PUT uniforms/{id} */
-        put: operations["updateUniform"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/instruments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** GET instruments */
-        get: operations["instruments"];
-        put?: never;
-        /** POST instruments */
-        post: operations["createInstrument"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/uniforms": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** GET uniforms */
-        get: operations["uniforms"];
-        put?: never;
-        /** POST uniforms */
-        post: operations["createUniform"];
         delete?: never;
         options?: never;
         head?: never;
@@ -789,6 +547,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET items/{id} */
+        get: operations["item"];
+        /** PUT items/{id} */
+        put: operations["updateItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT items/assignments */
+        put: operations["assign"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/assignments/{personId}/{itemId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT items/assignments/{personId}/{itemId}/return */
+        put: operations["returnItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT items/{id}/location */
+        put: operations["changeLocation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT items/{id}/status */
+        put: operations["changeStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/instruments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST items/instruments */
+        post: operations["createInstrument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/uniforms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST items/uniforms */
+        post: operations["createUniform"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET items */
+        get: operations["items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET items/{id}/history */
+        get: operations["itemHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -831,34 +743,19 @@ export interface components {
             email: string;
         };
         Instant: Record<string, never>;
-        PersonInstrument: {
-            /** Format: int64 */
-            id?: number | null;
-            person: components["schemas"]["Person"];
-            instrument: components["schemas"]["Instrument"];
-            assignedAt: components["schemas"]["Instant"];
-            returnedAt?: components["schemas"]["Instant"];
-            assignedBy?: components["schemas"]["Person"];
-            assignedByUser?: components["schemas"]["User"];
-        };
-        Tag: {
+        Category: {
             /**
              * Format: int64
              * @default 0
              */
             id: number;
+            /** @default  */
+            code: string;
+            /** @default  */
             name: string;
+            /** @enum {string} */
+            type: "INSTRUMENT" | "UNIFORM";
             active: boolean;
-        };
-        PersonUniform: {
-            /** Format: int64 */
-            id?: number | null;
-            person: components["schemas"]["Person"];
-            uniform: components["schemas"]["Uniform"];
-            assignedAt: components["schemas"]["Instant"];
-            returnedAt?: components["schemas"]["Instant"];
-            assignedBy?: components["schemas"]["Person"];
-            assignedByUser?: components["schemas"]["User"];
         };
         ItemStatus: {
             /**
@@ -879,50 +776,16 @@ export interface components {
             name: string;
             active: boolean;
         };
-        Uniform: {
-            /** @default  */
-            size: string;
-            people: components["schemas"]["Person"][];
-            personUniforms: components["schemas"]["PersonUniform"][];
-            tags: components["schemas"]["Tag"][];
+        Tag: {
             /**
              * Format: int64
              * @default 0
              */
             id: number;
-            /** @default  */
             name: string;
-            /**
-             * Format: int64
-             * @default 0
-             */
-            serialCode: number;
-            category: components["schemas"]["Category"];
-            status: components["schemas"]["ItemStatus"];
-            location?: components["schemas"]["Location"];
-        };
-        Category: {
-            /**
-             * Format: int64
-             * @default 0
-             */
-            id: number;
-            /** @default  */
-            code: string;
-            /** @default  */
-            name: string;
-            /** @enum {string} */
-            type: "INSTRUMENT" | "UNIFORM";
             active: boolean;
-            instruments: components["schemas"]["Instrument"][];
-            uniforms: components["schemas"]["Uniform"][];
         };
-        Instrument: {
-            /** @default  */
-            brand: string;
-            people: components["schemas"]["Person"][];
-            personInstruments: components["schemas"]["PersonInstrument"][];
-            tags: components["schemas"]["Tag"][];
+        Item: {
             /**
              * Format: int64
              * @default 0
@@ -938,6 +801,17 @@ export interface components {
             category: components["schemas"]["Category"];
             status: components["schemas"]["ItemStatus"];
             location?: components["schemas"]["Location"];
+            tags: components["schemas"]["Tag"][];
+            assignments: components["schemas"]["ItemAssignment"][];
+        };
+        ItemAssignment: {
+            /** Format: int64 */
+            id?: number | null;
+            item: components["schemas"]["Item"];
+            person: components["schemas"]["Person"];
+            assignedAt: components["schemas"]["Instant"];
+            returnedAt?: components["schemas"]["Instant"];
+            assignedByUser?: components["schemas"]["User"];
         };
         PlayedInstrumentType: {
             /**
@@ -967,13 +841,11 @@ export interface components {
             id: number;
             /** @default  */
             fullName: string;
-            phone?: string | null;
+            /** @default  */
+            phone: string;
             federated: boolean;
             user?: components["schemas"]["User"];
-            mainInstrument?: components["schemas"]["Instrument"];
-            jacket?: components["schemas"]["Uniform"];
-            instrumentAssignments: components["schemas"]["PersonInstrument"][];
-            uniformAssignments: components["schemas"]["PersonUniform"][];
+            itemAssignments: components["schemas"]["ItemAssignment"][];
             tags: components["schemas"]["Tag"][];
             playedInstrumentTypes: components["schemas"]["PlayedInstrumentType"][];
             group: components["schemas"]["Group"];
@@ -1040,79 +912,6 @@ export interface components {
             id: number;
             name: string;
         };
-        PersonItemAssignmentRequest: {
-            /** Format: int64 */
-            personId: number;
-            /** Format: int64 */
-            itemId: number;
-        };
-        AssignmentResponse: {
-            /** Format: int64 */
-            id: number;
-            /** Format: int64 */
-            personId: number;
-            personName: string;
-            /** Format: int64 */
-            itemId: number;
-            itemCode: string;
-            assignedAt: components["schemas"]["Instant"];
-            returnedAt?: components["schemas"]["Instant"];
-            /** Format: int64 */
-            assignedById: number;
-            assignedByName: string;
-        };
-        LocationChangeRequest: {
-            /** Format: int64 */
-            locationId?: number | null;
-            note?: string | null;
-        };
-        CatalogReferenceResponse: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-        };
-        InventoryItemResponse: {
-            /** Format: int64 */
-            id: number;
-            code: string;
-            name: string;
-            itemType: string;
-            /** Format: int64 */
-            categoryId: number;
-            category: string;
-            /** Format: int64 */
-            statusId: number;
-            status: string;
-            /** Format: int64 */
-            locationId?: number | null;
-            location?: string | null;
-            brand?: string | null;
-            size?: string | null;
-            tags: components["schemas"]["CatalogReferenceResponse"][];
-            assignedTo?: string | null;
-            assignedAt?: components["schemas"]["Instant"];
-        };
-        StatusChangeRequest: {
-            /** Format: int64 */
-            statusId: number;
-            note?: string | null;
-        };
-        ItemHistoryResponse: {
-            /** Format: int64 */
-            id: number;
-            changedAt: components["schemas"]["Instant"];
-            action: string;
-            /** Format: int64 */
-            memberId?: number | null;
-            memberName?: string | null;
-            /** Format: int64 */
-            locationId?: number | null;
-            location?: string | null;
-            /** Format: int64 */
-            statusId?: number | null;
-            status?: string | null;
-            note?: string | null;
-        };
         CategoryUpdateRequest: {
             code: string;
             name: string;
@@ -1138,50 +937,19 @@ export interface components {
             id: number;
             name: string;
         };
-        InstrumentUpdateRequest: {
-            name: string;
-            brand: string;
-            /** Format: int64 */
-            categoryId: number;
-            /** Format: int64 */
-            locationId?: number | null;
-            tagIds: number[];
-        };
-        UniformUpdateRequest: {
-            name: string;
-            size: string;
-            /** Format: int64 */
-            categoryId: number;
-            /** Format: int64 */
-            locationId?: number | null;
-            tagIds: number[];
-        };
-        InstrumentCreationDto: {
-            /** Format: int64 */
-            categoryId: number;
-            name: string;
-            brand: string;
-            /** Format: int64 */
-            locationId?: number | null;
-            tagIds: number[];
-        };
-        UniformCreationDto: {
-            /** Format: int64 */
-            categoryId: number;
-            name: string;
-            size: string;
-            /** Format: int64 */
-            locationId?: number | null;
-            tagIds: number[];
-        };
         PersonUpsertRequest: {
             fullName: string;
             /** Format: int64 */
             groupId: number;
-            phone?: string | null;
+            phone: string;
             federated: boolean;
             tagIds: number[];
             playedInstrumentTypeIds: number[];
+        };
+        CatalogReferenceResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
         };
         PersonResponseDto: {
             /** Format: int64 */
@@ -1222,6 +990,102 @@ export interface components {
         GroupLeaderRequest: {
             /** Format: int64 */
             personId: number;
+        };
+        ItemUpdateRequest: {
+            name: string;
+            /** Format: int64 */
+            categoryId: number;
+            /** Format: int64 */
+            locationId?: number | null;
+            tagIds: number[];
+            brand?: string | null;
+            size?: string | null;
+        };
+        InventoryItemResponse: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            name: string;
+            itemType: string;
+            /** Format: int64 */
+            categoryId: number;
+            category: string;
+            /** Format: int64 */
+            statusId: number;
+            status: string;
+            /** Format: int64 */
+            locationId?: number | null;
+            location?: string | null;
+            brand?: string | null;
+            size?: string | null;
+            tags: components["schemas"]["CatalogReferenceResponse"][];
+            assignedTo?: string | null;
+            assignedAt?: components["schemas"]["Instant"];
+        };
+        PersonItemAssignmentRequest: {
+            /** Format: int64 */
+            personId: number;
+            /** Format: int64 */
+            itemId: number;
+        };
+        AssignmentResponse: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            personId: number;
+            personName: string;
+            /** Format: int64 */
+            itemId: number;
+            itemCode: string;
+            assignedAt: components["schemas"]["Instant"];
+            returnedAt?: components["schemas"]["Instant"];
+            /** Format: int64 */
+            assignedById: number;
+            assignedByName: string;
+        };
+        LocationChangeRequest: {
+            /** Format: int64 */
+            locationId?: number | null;
+            note?: string | null;
+        };
+        StatusChangeRequest: {
+            /** Format: int64 */
+            statusId: number;
+            note?: string | null;
+        };
+        InstrumentCreationDto: {
+            /** Format: int64 */
+            categoryId: number;
+            name: string;
+            brand: string;
+            /** Format: int64 */
+            locationId?: number | null;
+            tagIds: number[];
+        };
+        UniformCreationDto: {
+            /** Format: int64 */
+            categoryId: number;
+            name: string;
+            size: string;
+            /** Format: int64 */
+            locationId?: number | null;
+            tagIds: number[];
+        };
+        ItemHistoryResponse: {
+            /** Format: int64 */
+            id: number;
+            changedAt: components["schemas"]["Instant"];
+            action: string;
+            /** Format: int64 */
+            memberId?: number | null;
+            memberName?: string | null;
+            /** Format: int64 */
+            locationId?: number | null;
+            location?: string | null;
+            /** Format: int64 */
+            statusId?: number | null;
+            status?: string | null;
+            note?: string | null;
         };
     };
     responses: never;
@@ -1558,248 +1422,6 @@ export interface operations {
             };
         };
     };
-    assignInstrument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PersonItemAssignmentRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AssignmentResponse"];
-                };
-            };
-        };
-    };
-    returnInstrument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                personId: number;
-                itemId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AssignmentResponse"];
-                };
-            };
-        };
-    };
-    assignUniform: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PersonItemAssignmentRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AssignmentResponse"];
-                };
-            };
-        };
-    };
-    returnUniform: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                personId: number;
-                itemId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AssignmentResponse"];
-                };
-            };
-        };
-    };
-    changeInstrumentLocation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LocationChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
-                };
-            };
-        };
-    };
-    changeUniformLocation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LocationChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
-                };
-            };
-        };
-    };
-    changeInstrumentStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StatusChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
-                };
-            };
-        };
-    };
-    changeUniformStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StatusChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
-                };
-            };
-        };
-    };
-    instrumentHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ItemHistoryResponse"][];
-                };
-            };
-        };
-    };
-    uniformHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ItemHistoryResponse"][];
-                };
-            };
-        };
-    };
     updateCategory: {
         parameters: {
             query?: never;
@@ -1908,190 +1530,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CategoryResponse"][];
-                };
-            };
-        };
-    };
-    instrument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
-                };
-            };
-        };
-    };
-    updateInstrument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InstrumentUpdateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
-                };
-            };
-        };
-    };
-    uniform: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
-                };
-            };
-        };
-    };
-    updateUniform: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UniformUpdateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
-                };
-            };
-        };
-    };
-    instruments: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"][];
-                };
-            };
-        };
-    };
-    createInstrument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InstrumentCreationDto"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
-                };
-            };
-        };
-    };
-    uniforms: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"][];
-                };
-            };
-        };
-    };
-    createUniform: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UniformCreationDto"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InventoryItemResponse"];
                 };
             };
         };
@@ -2734,6 +2172,245 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GroupResponse"][];
+                };
+            };
+        };
+    };
+    item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventoryItemResponse"];
+                };
+            };
+        };
+    };
+    updateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventoryItemResponse"];
+                };
+            };
+        };
+    };
+    assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonItemAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentResponse"];
+                };
+            };
+        };
+    };
+    returnItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: number;
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignmentResponse"];
+                };
+            };
+        };
+    };
+    changeLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventoryItemResponse"];
+                };
+            };
+        };
+    };
+    changeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventoryItemResponse"];
+                };
+            };
+        };
+    };
+    createInstrument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstrumentCreationDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventoryItemResponse"];
+                };
+            };
+        };
+    };
+    createUniform: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UniformCreationDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventoryItemResponse"];
+                };
+            };
+        };
+    };
+    items: {
+        parameters: {
+            query?: {
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventoryItemResponse"][];
+                };
+            };
+        };
+    };
+    itemHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemHistoryResponse"][];
                 };
             };
         };

@@ -6,11 +6,10 @@ import type {
 } from "@/component/dashboard/summary";
 import {
   type InventoryItemResponse,
-  instruments,
   isApiError,
+  items,
   type PersonResponseDto,
   people,
-  uniforms,
 } from "@/lib/api";
 import { currentUser } from "@/lib/auth/actions";
 import { sessionRefreshPath } from "@/lib/auth/refresh";
@@ -67,13 +66,16 @@ async function dashboardSummary(
   next: string,
 ): Promise<DashboardSummary | null> {
   try {
-    const [instrumentList, uniformList, memberList] = await Promise.all([
-      instruments(RENDER_SAFE),
-      uniforms(RENDER_SAFE),
+    const [itemList, memberList] = await Promise.all([
+      items(RENDER_SAFE),
       people(RENDER_SAFE),
     ]);
 
-    return buildSummary(instrumentList, uniformList, memberList);
+    return buildSummary(
+      itemList.filter((item) => inventoryFamily(item) === "instrument"),
+      itemList.filter((item) => inventoryFamily(item) === "uniform"),
+      memberList,
+    );
   } catch (error) {
     if (isApiError(error) && error.isUnauthorized) {
       redirect(sessionRefreshPath(next));
@@ -104,6 +106,24 @@ function buildSummary(
     },
     assignments: recentAssignments(instrumentList, uniformList),
   };
+}
+
+/**
+ * Family an inventory row belongs to.
+ *
+ * The spec declares `InventoryItemResponse.itemType` as an open string, so the two totals the
+ * dashboard shows are recognised case-insensitively and anything else is left out rather than
+ * guessed into one of them.
+ */
+function inventoryFamily(
+  item: InventoryItemResponse,
+): "instrument" | "uniform" | "other" {
+  const family = item.itemType?.toLowerCase();
+
+  if (family === "instrument") return "instrument";
+  if (family === "uniform") return "uniform";
+
+  return "other";
 }
 
 /**
