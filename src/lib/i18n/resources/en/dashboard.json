@@ -26,5 +26,32 @@
     "settings": "Settings",
     "open": "Open menu",
     "close": "Close menu"
+  },
+  "inventory": {
+    "title": "Inventory",
+    "subtitle": "Every instrument and uniform of the band, with who holds it.",
+    "search": "Search by name, code or musician…",
+    "searchLabel": "Search the inventory",
+    "tabsLabel": "Filter by item type",
+    "tabs": {
+      "all": "All",
+      "instrument": "Instruments",
+      "uniform": "Uniforms"
+    },
+    "filters": {
+      "all": "All statuses",
+      "status": "Filter by status"
+    },
+    "columns": {
+      "code": "CODE",
+      "name": "ITEM",
+      "status": "STATUS",
+      "location": "LOCATION",
+      "holder": "HELD BY"
+    },
+    "results": "Results",
+    "count": "{{value}} items",
+    "empty": "No item matches the filter.",
+    "unavailable": "We could not load the inventory right now."
   }
 }

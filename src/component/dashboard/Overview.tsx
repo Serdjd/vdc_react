@@ -4,20 +4,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useT } from "@/lib/i18n/useT";
 import type { DashboardSummary } from "./summary";
+import { formatDate } from "./view";
 
 const PLACEHOLDER = "—";
-
-function formatDate(value: string, lng: string): string {
-  const parsed = new Date(value);
-
-  if (Number.isNaN(parsed.getTime())) return value;
-
-  return new Intl.DateTimeFormat(lng, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(parsed);
-}
 
 function StatCard({
   icon,

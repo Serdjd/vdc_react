@@ -26,5 +26,32 @@
     "settings": "Ajustes",
     "open": "Abrir menú",
     "close": "Cerrar menú"
+  },
+  "inventory": {
+    "title": "Inventario",
+    "subtitle": "Todos los instrumentos y uniformes de la banda, con quién los tiene.",
+    "search": "Buscar por nombre, código o músico…",
+    "searchLabel": "Buscar en el inventario",
+    "tabsLabel": "Filtrar por tipo de ítem",
+    "tabs": {
+      "all": "Todo",
+      "instrument": "Instrumentos",
+      "uniform": "Uniformes"
+    },
+    "filters": {
+      "all": "Todos los estados",
+      "status": "Filtrar por estado"
+    },
+    "columns": {
+      "code": "CÓDIGO",
+      "name": "ÍTEM",
+      "status": "ESTADO",
+      "location": "UBICACIÓN",
+      "holder": "EN MANOS DE"
+    },
+    "results": "Resultados",
+    "count": "{{value}} ítems",
+    "empty": "Ningún ítem coincide con el filtro.",
+    "unavailable": "No pudimos cargar el inventario ahora."
   }
 }
