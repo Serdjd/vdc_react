@@ -111,6 +111,32 @@ export interface SettingsView {
   groupsIncludeInactive: boolean;
 }
 
+/** One choice of a form: the backend id plus the label the UI shows. */
+export interface Option {
+  id: number;
+  label: string;
+}
+
+/** A category option carries its family, because creating an item needs it. */
+export interface CategoryOption extends Option {
+  type: "INSTRUMENT" | "UNIFORM";
+}
+
+/** Everything an item form needs to offer. Empty lists mean the read did not answer. */
+export interface ItemFormOptions {
+  categories: CategoryOption[];
+  locations: Option[];
+  statuses: Option[];
+  members: Option[];
+}
+
+/** Everything a member form needs to offer. Empty lists mean the read did not answer. */
+export interface MemberFormOptions {
+  groups: Option[];
+  tags: Option[];
+  playedInstrumentTypes: Option[];
+}
+
 /** Formats an ISO timestamp for the current language, or returns it untouched when unreadable. */
 export function formatDate(value: string, lng: string): string {
   const parsed = new Date(value);
