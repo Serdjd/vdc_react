@@ -1,11 +1,19 @@
+import { redirect } from "next/navigation";
 import DashBoard from "@/component/dashboard/DashBoard";
 import type {
   AssignmentSummary,
   DashboardSummary,
 } from "@/component/dashboard/summary";
-import type { InventoryItemResponse, PersonResponseDto } from "@/lib/api";
-import { instruments, people, uniforms } from "@/lib/api";
+import {
+  type InventoryItemResponse,
+  instruments,
+  isApiError,
+  type PersonResponseDto,
+  people,
+  uniforms,
+} from "@/lib/api";
 import { currentUser } from "@/lib/auth/actions";
+import { sessionRefreshPath } from "@/lib/auth/refresh";
 
 export const dynamic = "force-dynamic";
 
@@ -21,12 +29,20 @@ const RENDER_SAFE = { mayRotateSession: false } as const;
  * Dashboard shell fed by the real inventory endpoints.
  *
  * Both readers below degrade instead of failing the render: the backend may be unreachable or
- * unconfigured, and the page still has to open.
+ * unconfigured, and the page still has to open. A rejected session is the one case that does not
+ * degrade: the render cannot rotate cookies, so it hands the browser to the refresh route with
+ * this page as the destination.
  */
-export default async function Home() {
+export default async function Home({
+  params,
+}: {
+  params: Promise<{ lng: string }>;
+}) {
+  const { lng } = await params;
+  const next = `/${lng}/home`;
   const [userName, summary] = await Promise.all([
     profileName(),
-    dashboardSummary(),
+    dashboardSummary(next),
   ]);
 
   return <DashBoard userName={userName} summary={summary} />;
@@ -47,7 +63,9 @@ async function profileName(): Promise<string | undefined> {
 }
 
 /** Reads the inventory through the typed client; `null` means the figures are not available. */
-async function dashboardSummary(): Promise<DashboardSummary | null> {
+async function dashboardSummary(
+  next: string,
+): Promise<DashboardSummary | null> {
   try {
     const [instrumentList, uniformList, memberList] = await Promise.all([
       instruments(RENDER_SAFE),
@@ -57,6 +75,10 @@ async function dashboardSummary(): Promise<DashboardSummary | null> {
 
     return buildSummary(instrumentList, uniformList, memberList);
   } catch (error) {
+    if (isApiError(error) && error.isUnauthorized) {
+      redirect(sessionRefreshPath(next));
+    }
+
     console.error("[home] could not load the inventory overview", error);
     return null;
   }

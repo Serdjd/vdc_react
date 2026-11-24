@@ -12,7 +12,6 @@ export {
   authenticate,
   authenticatedUser,
   invite,
-  refreshToken,
   register,
 } from "./endpoints/auth";
 export { allEntries, catalogsApi } from "./endpoints/catalogs";

@@ -27,6 +27,32 @@ export interface Session {
   expiresAt: number;
 }
 
+/** Every session cookie, in the order it is written. */
+export const SESSION_COOKIE_NAMES = [
+  ACCESS_TOKEN_COOKIE,
+  REFRESH_TOKEN_COOKIE,
+  SESSION_EXPIRES_AT_COOKIE,
+] as const;
+
+/**
+ * One session cookie, ready for either cookie jar.
+ *
+ * `cookies()` can only be written from a server action or a route handler; a route handler also has
+ * to be able to expire the session on a redirect response, so the values live here and both callers
+ * apply them.
+ */
+export interface SessionCookie {
+  name: string;
+  value: string;
+  options: {
+    httpOnly: boolean;
+    sameSite: "lax";
+    secure: boolean;
+    path: string;
+    maxAge: number;
+  };
+}
+
 /** Next refuses cookie writes outside an action or a route handler. */
 export class SessionPersistenceError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -37,6 +63,57 @@ export class SessionPersistenceError extends Error {
 
 const PERSISTENCE_FAILURE =
   "The session cookies can only be written from a server action or a route handler.";
+
+function cookieOptions(): Omit<SessionCookie["options"], "maxAge"> {
+  return {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isProduction,
+    path: "/",
+  };
+}
+
+/** The cookies that carry `session`, with the lifetimes the session implies. */
+export function sessionCookies(session: Session): SessionCookie[] {
+  const options = cookieOptions();
+  const accessTokenMaxAge = Math.max(
+    MIN_ACCESS_TOKEN_MAX_AGE_SECONDS,
+    Math.floor((session.expiresAt - Date.now()) / 1000),
+  );
+
+  return [
+    {
+      name: ACCESS_TOKEN_COOKIE,
+      value: session.accessToken,
+      options: {
+        ...options,
+        maxAge:
+          session.expiresAt > 0
+            ? accessTokenMaxAge
+            : REFRESH_TOKEN_MAX_AGE_SECONDS,
+      },
+    },
+    {
+      name: REFRESH_TOKEN_COOKIE,
+      value: session.refreshToken,
+      options: { ...options, maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS },
+    },
+    {
+      name: SESSION_EXPIRES_AT_COOKIE,
+      value: String(session.expiresAt),
+      options: { ...options, maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS },
+    },
+  ];
+}
+
+/** The same cookies already expired, so a browser holding them drops them. */
+export function expiredSessionCookies(): SessionCookie[] {
+  return SESSION_COOKIE_NAMES.map((name) => ({
+    name,
+    value: "",
+    options: { ...cookieOptions(), maxAge: 0 },
+  }));
+}
 
 /** Converts the backend `AuthResponse` into a session, `tokenExpiresIn` being relative seconds. */
 export function sessionFromAuthResponse(
@@ -65,6 +142,17 @@ export function needsRefresh(
   if (session.expiresAt === 0) return false;
 
   return session.expiresAt - skewMs <= now;
+}
+
+/**
+ * True when the session carries a token but cannot prove it is still valid.
+ *
+ * `expiresAt` is `0` for a session stored before its expiry was recorded, so `needsRefresh` cannot
+ * judge it. A caller allowed to rotate asks the backend for a fresh token instead of trusting the
+ * stored one; a caller that cannot persist the rotation sends it as-is and lets the answer decide.
+ */
+export function hasUnknownExpiry(session: Session): boolean {
+  return Boolean(session.accessToken) && session.expiresAt === 0;
 }
 
 /** Reads the current session, or `null` when there is no refresh token. */
@@ -96,33 +184,11 @@ export async function getSession(): Promise<Session | null> {
  */
 export async function saveSession(session: Session): Promise<void> {
   const cookieStore = await cookies();
-  const common = {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: isProduction,
-    path: "/",
-  };
-  const accessTokenMaxAge = Math.max(
-    MIN_ACCESS_TOKEN_MAX_AGE_SECONDS,
-    Math.floor((session.expiresAt - Date.now()) / 1000),
-  );
 
   try {
-    cookieStore.set(ACCESS_TOKEN_COOKIE, session.accessToken, {
-      ...common,
-      maxAge:
-        session.expiresAt > 0
-          ? accessTokenMaxAge
-          : REFRESH_TOKEN_MAX_AGE_SECONDS,
-    });
-    cookieStore.set(REFRESH_TOKEN_COOKIE, session.refreshToken, {
-      ...common,
-      maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
-    });
-    cookieStore.set(SESSION_EXPIRES_AT_COOKIE, String(session.expiresAt), {
-      ...common,
-      maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
-    });
+    for (const cookie of sessionCookies(session)) {
+      cookieStore.set(cookie.name, cookie.value, cookie.options);
+    }
   } catch (cause) {
     throw new SessionPersistenceError(PERSISTENCE_FAILURE, { cause });
   }
@@ -133,11 +199,7 @@ export async function clearSession(): Promise<void> {
   const cookieStore = await cookies();
 
   try {
-    for (const name of [
-      ACCESS_TOKEN_COOKIE,
-      REFRESH_TOKEN_COOKIE,
-      SESSION_EXPIRES_AT_COOKIE,
-    ]) {
+    for (const name of SESSION_COOKIE_NAMES) {
       cookieStore.delete(name);
     }
   } catch (cause) {

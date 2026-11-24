@@ -3,7 +3,6 @@ import type {
   AuthResponse,
   InvitationRequest,
   LoginUserRequest,
-  RefreshTokenRequest,
   RegisterUserRequest,
   User,
   UserProfileResponse,
@@ -44,17 +43,11 @@ export function authenticate(body: LoginUserRequest): Promise<AuthResponse> {
 /**
  * `POST /auth/refresh` (`refreshToken`) — exchanges a refresh token for a new session.
  *
- * Authenticated calls already rotate the session transparently, so this is only needed when
- * calling the backend outside the client, for example from a custom route handler.
+ * The client owns this operation: `exchangeSession` in `@/lib/auth/rotation` is the single caller,
+ * and authenticated calls rotate the session transparently. It is not exported as a standalone
+ * function so nothing can bypass the persistence step and leave the browser with a rotated refresh
+ * token that never reached it.
  */
-export function refreshToken(body: RefreshTokenRequest): Promise<AuthResponse> {
-  return apiRequest("/auth/refresh", {
-    method: "POST",
-    body,
-    authenticated: false,
-    allowRefresh: false,
-  });
-}
 
 /**
  * `GET /users/me` (`authenticatedUser`) — profile of the caller of the current session.
@@ -78,7 +71,6 @@ export const authApi = {
   invite,
   register,
   authenticate,
-  refreshToken,
   authenticatedUser,
   allUsers,
 };
