@@ -147,3 +147,26 @@ L15. Evidence (T8, T9, T10 verification). Reads were checked on a fresh build wi
     form produced exactly one backend write with the expected method, path and body, a rejected
     submission rendered its message with no backend call, and the twenty-one settings forms each
     produced their own single write.
+
+L16. Evidence (independent verification, before the native review). A separate `gentle-ai-verify`
+    pass over the write unit found seven defects; five were real data-safety bugs and were fixed in
+    `64e509e`: a member edit erased tags and played types the form could not render, an item whose
+    category had been deactivated could not keep it, brand/size were posted as null for the other
+    family, returning an item guessed between members sharing a name, and one copy key was missing.
+    The one reproduced on the wire: with the tag catalog answering 404 the member form rendered no
+    tag checkboxes, and the save still sent `"tagIds":[1]` read back from the record.
+
+L17. Outcome (native review, lineage `review-281718fc3b06af23`, candidate `5874c2b..HEAD`). Four
+    lenses plus one refuter ran against the corrected candidate tree. The authority ended in state
+    `escalated`, cause `unknown_causality`, with findings `R3-002` and
+    `R4-admin-fallback-drops-inactive-associations` escalated, and `R1-001`, `R2-001`, `R3-001` and
+    `R4-member-create-drops-selections` corroborated by the refuter. An escalated authority cannot
+    approve, so this candidate carries no receipt. The facade exposes the finding identifiers and
+    refuter outcomes but not the reviewers' claim text, so no claim is transcribed here. The
+    follow-up `intended-untracked` selection binding was rejected as stale after the escalation and
+    the lineage cannot be advanced by resending it: a further round needs the human's decision.
+
+L18. Residual gap, known and not hidden: when the backend does not expose `/admin/catalogs/*` and
+    the active-only fallback is used, a record that points at a deactivated entry can still lose it
+    on save. The fix would merge the record's current associations into the option list at page
+    level, which the pages can do because they read the record anyway. Not done in this feature.
