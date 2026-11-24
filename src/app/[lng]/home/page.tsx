@@ -13,6 +13,7 @@ import {
 } from "@/lib/api";
 import { currentUser } from "@/lib/auth/actions";
 import { sessionRefreshPath } from "@/lib/auth/refresh";
+import { refreshWasAttempted } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +78,11 @@ async function dashboardSummary(
       memberList,
     );
   } catch (error) {
-    if (isApiError(error) && error.isUnauthorized) {
+    if (
+      isApiError(error) &&
+      error.isUnauthorized &&
+      !(await refreshWasAttempted())
+    ) {
       redirect(sessionRefreshPath(next));
     }
 

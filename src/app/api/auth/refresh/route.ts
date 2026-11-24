@@ -4,6 +4,7 @@ import { exchangeSession } from "@/lib/auth/rotation";
 import {
   expiredSessionCookies,
   getSession,
+  refreshAttemptCookie,
   sessionCookies,
 } from "@/lib/auth/session";
 
@@ -16,7 +17,8 @@ import {
  * `NextResponse.redirect` plus `response.cookies.set`.
  *
  * A failed rotation expires the cookies and lands the user on the login screen — never back on
- * `next` — so a stale session cannot bounce between the page and this route.
+ * `next`. A successful one records a short-lived marker on the way back, so a session the backend
+ * still rejects makes the page degrade on the next pass instead of bouncing here forever.
  */
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   );
 
   for (const cookie of rotated
-    ? sessionCookies(rotated)
+    ? [...sessionCookies(rotated), refreshAttemptCookie()]
     : expiredSessionCookies()) {
     response.cookies.set(cookie.name, cookie.value, cookie.options);
   }

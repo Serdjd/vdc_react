@@ -45,8 +45,9 @@ S7. Exactly one implementation calls `POST /auth/refresh`. A rejected rotation c
 | ID | Covers | Route | Commit |
 | --- | --- | --- | --- |
 | T1 | S1, S7 | inline | bb63b1c |
-| T2 | S2, S3, S4, S5, S6 | inline | pending |
-| T3 | S2 (doc drift) | inline | pending |
+| T2 | S2, S3, S4, S5, S6 | inline | a0e70d8 |
+| T3 | S2 (doc drift) | inline | a0e70d8 |
+| T4 | S7 (loop found by verification) | inline | 86e1cea |
 
 ## Log
 
@@ -105,3 +106,24 @@ coverage check parsed all 57 `operationId`s and found every one implemented and 
 surviving, and `Item`, `ItemAssignment`, `ItemStatus`, `ItemUpdateRequest` exported from `types.ts`.
 `npx tsc --noEmit`, `npx biome check` and `next build` clean. The generated `schema.d.ts` and the
 vendored YAML are data, not authored lines, so the commit slice is measured on the authored code.
+
+L11. Evidence (independent verifier over `bb63b1c`..`a0e70d8`): PASS on all eight checks — no
+open redirect over 50 hostile inputs, no cookie write from a render path, one `POST /auth/refresh`
+caller, 57/57 operations matching method and path, no removed symbol left, `types.ts` resolving every
+schema, dashboard totals excluding unknown families. It also found a real defect: rotation could
+succeed and the page still be told it is unauthenticated (deleted user, resource-level 401, or a
+lifetime under the 30 s skew, including `tokenExpiresIn: 0`), so page and route bounced forever.
+Fixed in `86e1cea` with a one-shot `vdc_refresh_attempt` marker: the render redirects at most once
+per attempt and then degrades, and a failed rotation or a logout expires the marker with the
+session.
+
+L12. Follow-up, not fixed (pre-existing, identical before this feature): `InventoryItemResponse`
+`assignedAt` is declared as `Instant`, which the generated schema types as an object, while the
+dashboard reads it as a string. Against an object-serialized `Instant` the dashboard counts
+assignments as zero and shows no recent activity. Needs its own decision: either the backend
+serializes the platform default (a string) or the client has to decode it.
+
+L13. Delivery note: `feat/api-auth-endpoints` already carried 11 commits before this feature, so the
+branch is 7727 authored lines past `origin/master` and no longer a single reviewable slice. T1 and
+the loop fix are separate commits so they can be reviewed alone; splitting the branch into chained
+PRs is a delivery decision for the human.

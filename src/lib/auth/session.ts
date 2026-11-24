@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import type { AuthResponse } from "@/lib/api/types";
 import {
   ACCESS_TOKEN_COOKIE,
+  REFRESH_ATTEMPT_COOKIE,
   REFRESH_TOKEN_COOKIE,
   SESSION_EXPIRES_AT_COOKIE,
 } from "./cookie-names";
@@ -16,6 +17,8 @@ import {
 
 const REFRESH_TOKEN_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const MIN_ACCESS_TOKEN_MAX_AGE_SECONDS = 60;
+/** The marker only has to outlive the redirect it marks. */
+const REFRESH_ATTEMPT_COOKIE_MAX_AGE_SECONDS = 60;
 const DEFAULT_REFRESH_SKEW_MS = 30_000;
 
 const isProduction = process.env.NODE_ENV === "production";
@@ -108,11 +111,35 @@ export function sessionCookies(session: Session): SessionCookie[] {
 
 /** The same cookies already expired, so a browser holding them drops them. */
 export function expiredSessionCookies(): SessionCookie[] {
-  return SESSION_COOKIE_NAMES.map((name) => ({
+  return [...SESSION_COOKIE_NAMES, REFRESH_ATTEMPT_COOKIE].map((name) => ({
     name,
     value: "",
     options: { ...cookieOptions(), maxAge: 0 },
   }));
+}
+
+/**
+ * Short-lived marker written when the browser is sent back from the refresh route.
+ *
+ * It is what stops the page and the route from bouncing: the page redirects at most once per
+ * attempt, and a session the backend still rejects degrades instead of redirecting again.
+ */
+export function refreshAttemptCookie(): SessionCookie {
+  return {
+    name: REFRESH_ATTEMPT_COOKIE,
+    value: "1",
+    options: {
+      ...cookieOptions(),
+      maxAge: REFRESH_ATTEMPT_COOKIE_MAX_AGE_SECONDS,
+    },
+  };
+}
+
+/** True when this browser was already sent through the refresh route recently. */
+export async function refreshWasAttempted(): Promise<boolean> {
+  const cookieStore = await cookies();
+
+  return Boolean(cookieStore.get(REFRESH_ATTEMPT_COOKIE)?.value);
 }
 
 /** Converts the backend `AuthResponse` into a session, `tokenExpiresIn` being relative seconds. */
@@ -199,7 +226,7 @@ export async function clearSession(): Promise<void> {
   const cookieStore = await cookies();
 
   try {
-    for (const name of SESSION_COOKIE_NAMES) {
+    for (const name of [...SESSION_COOKIE_NAMES, REFRESH_ATTEMPT_COOKIE]) {
       cookieStore.delete(name);
     }
   } catch (cause) {
