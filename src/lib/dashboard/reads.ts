@@ -31,15 +31,34 @@ export async function renderRead<T>(
   try {
     return await read();
   } catch (error) {
-    if (
-      isApiError(error) &&
-      error.isUnauthorized &&
-      !(await refreshWasAttempted())
-    ) {
-      redirect(sessionRefreshPath(next));
-    }
-
+    await redirectIfRejected(error, next);
     console.error(`[dashboard] ${label}`, error);
     return null;
   }
+}
+
+/**
+ * `renderRead` for a read whose failure is an expected alternative rather than a defect.
+ *
+ * The settings page uses it for the admin catalog readers: a backend that does not expose them
+ * still has the public one, and that is not worth an error line.
+ */
+export async function quietRead<T>(
+  read: () => Promise<T>,
+  next: string,
+): Promise<T | null> {
+  try {
+    return await read();
+  } catch (error) {
+    await redirectIfRejected(error, next);
+    return null;
+  }
+}
+
+/** Sends a rejected session to the refresh route; never rotates from a render. */
+async function redirectIfRejected(error: unknown, next: string): Promise<void> {
+  if (!isApiError(error) || !error.isUnauthorized) return;
+  if (await refreshWasAttempted()) return;
+
+  redirect(sessionRefreshPath(next));
 }

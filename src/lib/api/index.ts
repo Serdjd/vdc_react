@@ -5,7 +5,12 @@
  * with `npm run api:types` after the spec changes.
  */
 
-export { type ApiRequestOptions, apiRequest, type HttpMethod } from "./client";
+export {
+  type ApiRequestOptions,
+  apiRequest,
+  type HttpMethod,
+  type SessionOptions,
+} from "./client";
 export {
   allUsers,
   authApi,
@@ -14,7 +19,14 @@ export {
   invite,
   register,
 } from "./endpoints/auth";
-export { allEntries, catalogsApi } from "./endpoints/catalogs";
+export {
+  allEntries,
+  catalogsApi,
+  locations,
+  playedInstrumentTypes,
+  statuses,
+  tags,
+} from "./endpoints/catalogs";
 export {
   allCategories,
   categories,

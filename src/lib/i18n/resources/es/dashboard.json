@@ -111,5 +111,74 @@
     "heldCount_one": "{{count}} ítem",
     "heldCount_other": "{{count}} ítems",
     "noHeld": "Este miembro no tiene ítems asignados."
+  },
+  "settings": {
+    "title": "Ajustes",
+    "subtitle": "Los catálogos del inventario: creá, renombrá y desactivá sus opciones.",
+    "results": "Resultados",
+    "count_one": "{{count}} elemento",
+    "count_other": "{{count}} elementos",
+    "categoryCount_one": "{{count}} categoría",
+    "categoryCount_other": "{{count}} categorías",
+    "groupCount_one": "{{count}} grupo",
+    "groupCount_other": "{{count}} grupos",
+    "save": "Guardar",
+    "add": "Agregar",
+    "addPlaceholder": "Nuevo elemento",
+    "codePlaceholder": "Código",
+    "addLabel": "Nuevo elemento en {{catalog}}",
+    "codeLabel": "Código",
+    "typeLabel": "Tipo",
+    "typePlaceholder": "Elegí un tipo",
+    "renameLabel": "Nuevo nombre para {{name}}",
+    "deactivate": "Desactivar",
+    "reactivate": "Reactivar",
+    "protected": "Protegido",
+    "protectedHint": "Este elemento está protegido: el servidor no permite desactivarlo.",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "unavailable": "No pudimos leer este catálogo ahora.",
+    "activeOnly": "El servidor solo devolvió los elementos activos: los desactivados no se pueden reactivar desde acá.",
+    "empty": "Todavía no hay elementos en este catálogo.",
+    "leader": "Referente",
+    "working": "Guardando…",
+    "types": {
+      "INSTRUMENT": "Instrumento",
+      "UNIFORM": "Uniforme"
+    },
+    "catalogs": {
+      "locations": {
+        "title": "Ubicaciones",
+        "description": "Dónde se guarda cada ítem del inventario."
+      },
+      "statuses": {
+        "title": "Estados",
+        "description": "El estado en el que puede estar un ítem."
+      },
+      "tags": {
+        "title": "Etiquetas",
+        "description": "Etiquetas para clasificar ítems y miembros."
+      },
+      "played-instrument-types": {
+        "title": "Instrumentos que se tocan",
+        "description": "Los instrumentos que un miembro puede tocar."
+      },
+      "categories": {
+        "title": "Categorías",
+        "description": "Las categorías de instrumentos y uniformes, con su código."
+      },
+      "groups": {
+        "title": "Grupos",
+        "description": "Los grupos de la banda y su referente."
+      }
+    },
+    "errors": {
+      "missingName": "Escribí un nombre.",
+      "missingCode": "Escribí el código de la categoría.",
+      "missingType": "Elegí el tipo de la categoría.",
+      "unknown": "No pudimos entender esa acción. Volvé a intentarlo.",
+      "backend": "El servidor rechazó el cambio.",
+      "offline": "No pudimos comunicarnos con el servidor. Probá de nuevo en un rato."
+    }
   }
 }

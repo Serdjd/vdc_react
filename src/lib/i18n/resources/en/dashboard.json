@@ -111,5 +111,74 @@
     "heldCount_one": "{{count}} item",
     "heldCount_other": "{{count}} items",
     "noHeld": "This member holds no items."
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "The catalogs the inventory uses: create, rename and deactivate their options.",
+    "results": "Results",
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries",
+    "categoryCount_one": "{{count}} category",
+    "categoryCount_other": "{{count}} categories",
+    "groupCount_one": "{{count}} group",
+    "groupCount_other": "{{count}} groups",
+    "save": "Save",
+    "add": "Add",
+    "addPlaceholder": "New entry",
+    "codePlaceholder": "Code",
+    "addLabel": "New entry in {{catalog}}",
+    "codeLabel": "Code",
+    "typeLabel": "Type",
+    "typePlaceholder": "Pick a type",
+    "renameLabel": "New name for {{name}}",
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "protected": "Protected",
+    "protectedHint": "This entry is protected: the server refuses to deactivate it.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "unavailable": "We could not read this catalog right now.",
+    "activeOnly": "The server only returned the active entries, so deactivated ones cannot be reactivated here.",
+    "empty": "This catalog has no entries yet.",
+    "leader": "Leader",
+    "working": "Saving…",
+    "types": {
+      "INSTRUMENT": "Instrument",
+      "UNIFORM": "Uniform"
+    },
+    "catalogs": {
+      "locations": {
+        "title": "Locations",
+        "description": "Where each inventory item is kept."
+      },
+      "statuses": {
+        "title": "Statuses",
+        "description": "The status an item can be in."
+      },
+      "tags": {
+        "title": "Tags",
+        "description": "Tags that classify items and members."
+      },
+      "played-instrument-types": {
+        "title": "Played instruments",
+        "description": "The instruments a member can play."
+      },
+      "categories": {
+        "title": "Categories",
+        "description": "The instrument and uniform categories, with their code."
+      },
+      "groups": {
+        "title": "Groups",
+        "description": "The groups of the band and their leader."
+      }
+    },
+    "errors": {
+      "missingName": "Write a name.",
+      "missingCode": "Write the code of the category.",
+      "missingType": "Pick the type of the category.",
+      "unknown": "We could not understand that action. Please try again.",
+      "backend": "The server rejected the change.",
+      "offline": "We could not reach the server. Try again in a moment."
+    }
   }
 }
