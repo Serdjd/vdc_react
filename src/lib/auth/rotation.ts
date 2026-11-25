@@ -43,10 +43,9 @@ const ROTATION_TIMEOUT_MS = 20_000;
 export async function exchangeSession(
   session: Session,
 ): Promise<RotationOutcome> {
-  // Nothing to exchange: the pair cannot be completed, so retrying is pointless and the only way
-  // forward is a fresh login. This is the state of a browser that logged in before the access
-  // cookie outlived its token, so it must not be mistaken for an outage.
-  if (!session.accessToken) {
+  // Nothing to exchange, so retrying is pointless and the only way forward is a fresh login. This
+  // must not be mistaken for an outage.
+  if (!session.refreshToken) {
     return { status: "rejected" };
   }
 
@@ -59,8 +58,10 @@ export async function exchangeSession(
         Accept: "application/json",
         "Content-Type": "application/json",
       },
+      // `auth-openapi_2` reduced `RefreshTokenRequest` to the refresh token: the access token is no
+      // longer part of the rotation, which is what lets an expired one be renewed at all. Sending a
+      // field the contract does not declare would be rejected by a strict deserializer.
       body: JSON.stringify({
-        token: session.accessToken,
         refreshToken: session.refreshToken,
         userAgent: (await incomingHeader("user-agent")) ?? "unknown",
         ipAddress: await incomingClientIp(),

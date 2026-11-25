@@ -16,7 +16,7 @@ pnpm format    # biome format --write
 - No test suite and no CI. Do not add test scripts unless asked.
 
 ## Environment
-- `BACKEND_URL` (default `http://localhost:8080`) is read only in server code: `src/lib/fetchWithAuth.ts` and `src/component/login/action.ts`.
+- `BACKEND_URL` (default `http://localhost:8080`) is read only in server code: `src/lib/api/config.ts` (`backendBaseUrl`) and `src/lib/auth/rotation.ts` (through this client). No client component may import them.
 - `next.config.ts` copies it into `env`, so it is **inlined at build time**; changing it on a running container has no effect. Docker passes it as a build `ARG`.
 - `.env*` is gitignored (`.env.example` exists). The root layout also calls `dotenv.config()`; don't add more dotenv wiring.
 - Docker: `output: "standalone"`, runs `node server.js` on **port 3030** (not 3000).
@@ -24,9 +24,9 @@ pnpm format    # biome format --write
 ## Routing and auth
 - All pages live under `src/app/[lng]/`. In Next 16 `params` is a Promise — `await params`.
 - `src/proxy.ts` is the Next 16 replacement for `middleware.ts` (that convention is deprecated; there is no `middleware.ts`). It guards `/[lng]/dashboard/**` (a visitor without the refresh cookie goes to `/login`), redirects the legacy `/[lng]/home` to the dashboard, and pushes logged-in users away from `/login`.
-- Auth is a JWT in the httpOnly cookie `auth_token` (`AUTH_COOKIE` in `src/lib/auth.ts`). It is set by the `loginSubmit` Server Action (`src/component/login/action.ts`), which calls backend `/auth/login`, `/auth/signup`, and `/users/me`.
-- Server-side backend calls go through `fetchWithAuth` (`src/lib/fetchWithAuth.ts`) — it attaches `Authorization: Bearer` from the cookie and is server-only. Client logout calls `GET /api/auth/logout`.
-- `src/store/authStore.ts` is UI state only; it never validates the cookie.
+- Auth is a JWT in httpOnly cookies whose names live in `src/lib/auth/cookie-names.ts`: `vdc_access_token`, `vdc_refresh_token`, `vdc_session_expires_at` and the short-lived `vdc_refresh_attempt` marker. The session is set by `loginSubmit` in the `src/lib/auth/actions.ts` server actions, which call backend `/auth/login`, `/auth/signup` and `/users/me`.
+- Server-side backend calls go through `src/lib/api/client.ts` (`apiRequest`) — server-only, it attaches `Authorization: Bearer` from the session cookie. A token that is missing or expired is rotated once, by `src/lib/auth/rotation.ts`, either inside a server action (which persists the new cookies) or through `GET /api/auth/refresh`, the one route handler that writes cookies on a redirect. A rotation the backend refuses ends the session; one that could not run keeps it. Logout is the `logoutSubmit` server action: there is no `/api/auth/logout` route.
+- `src/store/authStore.ts` is dead UI state — nothing imports it, and it never validates the cookie. Don't build on it.
 
 ## Data model
 - There is no client-side domain store. `src/lib/dashboard/*` reads the backend on the server through `src/lib/api` and hands view models (`src/component/dashboard/view.ts`) to the client components; writes go through the server actions beside them (`action.ts` for the catalogs, `item-action.ts`, `member-action.ts`).
