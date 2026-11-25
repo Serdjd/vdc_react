@@ -25,12 +25,19 @@ export type RotationOutcome =
   | { status: "unavailable"; detail: string };
 
 /**
- * Deadline of the exchange.
+ * Deadline of the exchange, generous on purpose.
  *
- * A backend that accepts the connection and never answers would otherwise hold the route — and the
- * navigation that sent the browser there — open indefinitely.
+ * Aborting a rotation the backend is still processing loses an answer that cannot be
+ * reconstructed: the refresh token would already be consumed while the browser keeps the old one,
+ * so the next attempt ends in a login. A short deadline therefore trades a slow success for the very
+ * logout this fix removes.
+ *
+ * The asymmetry is worth stating: an attempt that never reached the backend recovers on the next
+ * try, because `unavailable` keeps the session; one whose answer was lost after the commit cannot be
+ * recovered by any client, and ends in exactly one login. Only server-side idempotency would close
+ * that gap.
  */
-const ROTATION_TIMEOUT_MS = 5000;
+const ROTATION_TIMEOUT_MS = 20_000;
 
 /** Rotated session, or why there is none. */
 export async function exchangeSession(
