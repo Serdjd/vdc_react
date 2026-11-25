@@ -16,6 +16,7 @@ import {
  */
 
 const REFRESH_TOKEN_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+const MIN_ACCESS_TOKEN_MAX_AGE_SECONDS = 60;
 /** The marker only has to outlive the redirect it marks. */
 const REFRESH_ATTEMPT_COOKIE_MAX_AGE_SECONDS = 60;
 const DEFAULT_REFRESH_SKEW_MS = 30_000;
@@ -78,19 +79,26 @@ function cookieOptions(): Omit<SessionCookie["options"], "maxAge"> {
 /** The cookies that carry `session`, with the lifetimes the session implies. */
 export function sessionCookies(session: Session): SessionCookie[] {
   const options = cookieOptions();
+  const accessTokenMaxAge = Math.max(
+    MIN_ACCESS_TOKEN_MAX_AGE_SECONDS,
+    Math.floor((session.expiresAt - Date.now()) / 1000),
+  );
 
   return [
     {
       name: ACCESS_TOKEN_COOKIE,
       value: session.accessToken,
-      // The lifetime of the refresh token, not of the token it carries.
-      //
-      // `POST /auth/refresh` takes the pair, so the rotation needs this value after the token has
-      // expired. A cookie that expired with the token left the route sending `token: ""`, which a
-      // backend validates away — and the session was then thrown out for a rotation that was never
-      // really attempted. The token inside is worthless once expired, so keeping it costs nothing;
-      // `SESSION_EXPIRES_AT_COOKIE` stays the only source of truth for staleness.
-      options: { ...options, maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS },
+      // The lifetime of the token it carries, with a floor so a token that is already near its end
+      // still arrives. The rotation does not need this value: since `auth-openapi_2` it takes only
+      // the refresh token. `SESSION_EXPIRES_AT_COOKIE` stays the source of truth for staleness, and
+      // the refresh cookie slides 30 days on every rotation.
+      options: {
+        ...options,
+        maxAge:
+          session.expiresAt > 0
+            ? accessTokenMaxAge
+            : REFRESH_TOKEN_MAX_AGE_SECONDS,
+      },
     },
     {
       name: REFRESH_TOKEN_COOKIE,
