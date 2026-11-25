@@ -23,26 +23,25 @@ pnpm format    # biome format --write
 
 ## Routing and auth
 - All pages live under `src/app/[lng]/`. In Next 16 `params` is a Promise — `await params`.
-- `src/proxy.ts` is the Next 16 replacement for `middleware.ts` (that convention is deprecated; there is no `middleware.ts`). It only redirects `/` based on the auth cookie and pushes logged-in users away from `/login`. **Dashboard protection is commented out**, so dashboard routes are not actually guarded.
+- `src/proxy.ts` is the Next 16 replacement for `middleware.ts` (that convention is deprecated; there is no `middleware.ts`). It guards `/[lng]/dashboard/**` (a visitor without the refresh cookie goes to `/login`), redirects the legacy `/[lng]/home` to the dashboard, and pushes logged-in users away from `/login`.
 - Auth is a JWT in the httpOnly cookie `auth_token` (`AUTH_COOKIE` in `src/lib/auth.ts`). It is set by the `loginSubmit` Server Action (`src/component/login/action.ts`), which calls backend `/auth/login`, `/auth/signup`, and `/users/me`.
 - Server-side backend calls go through `fetchWithAuth` (`src/lib/fetchWithAuth.ts`) — it attaches `Authorization: Bearer` from the cookie and is server-only. Client logout calls `GET /api/auth/logout`.
 - `src/store/authStore.ts` is UI state only; it never validates the cookie.
 
 ## Data model
-- `src/store/inventoryStore.ts` holds the whole domain model (`Item`, `Member`, `location`, `history`, `tags`) plus **in-memory mock data**. Nothing persists and no backend is wired yet — a refresh resets it. This file is the backend integration point.
-- Settings-managed custom options (category/status/location/section) also live in this store.
-- `src/component/dashboard/DashBoard.tsx` is dead legacy markup. The live shell is `DashboardShell.tsx` — edit that one.
+- There is no client-side domain store. `src/lib/dashboard/*` reads the backend on the server through `src/lib/api` and hands view models (`src/component/dashboard/view.ts`) to the client components; writes go through the server actions beside them (`action.ts` for the catalogs, `item-action.ts`, `member-action.ts`).
+- Pages under `src/app/[lng]/dashboard/` are thin server wrappers: overview, inventory, inventory/[id], members, members/[id] and settings. `/[lng]/home` only redirects to the dashboard. The shell is `DashboardShell.tsx` + `Sidebar.tsx`; a read during a render passes `RENDER_SAFE` (`mayRotateSession: false` plus a deadline) so it never rotates the session.
+- Editable catalogs (locations, statuses, tags, categories, played instrument types, groups) are the backend's; the settings page reads them through the `/admin/*` variants and falls back to the public readers when those are unavailable.
 
 ## i18n
-- Only the `auth` namespace exists (`public/locales/{en,es}/auth.json`).
-- A new namespace must be imported and added to `resources` in `src/lib/i18n/setting.ts`; translation files are imported statically, not loaded at runtime.
+- Only the `auth` namespace exists (`public/locales/{en,es}/auth.json`). Dashboard copy lives in `src/lib/i18n/resources/{en,es}/dashboard.json` and is merged into the `auth` bundle under the `dashboard.` prefix (`setting.ts`), so components keep using one namespace. The login and register screens are the only copy still hardcoded in Spanish.
 - Client components use `useT('auth')` (`src/lib/i18n/useT.ts`); server code uses `initI18nServer(lng)`.
 - Never call `i18next.changeLanguage` during render — `I18nProvider` does it in `useEffect` to avoid a setState-during-render warning (see `src/lib/i18n/client.ts`).
-- Dashboard/settings UI copy is hardcoded Spanish; the JSON files only cover login/register.
+- Dashboard/settings UI copy goes through i18next (`t("dashboard.…")`), not hardcoded strings.
 
 ## Styling
-- Tailwind v4 via PostCSS. Theme tokens in `src/app/globals.css` `@theme`: `base`, `surface`, `raised`, `border`, `primary`, `muted`, `blue`, `yellow`, `success`, `danger` → use `bg-surface`, `text-muted`, `border-border`, etc. Ignore hex values from older docs.
-- Style native `<select>` with the `sel` class (defined in `globals.css`).
+- Tailwind v4 via PostCSS. Theme tokens in `src/app/globals.css` `@theme`: `canvas`, `surface`, `raised`, `border`, `primary`, `muted`, `blue`, `yellow`, `success`, `danger` → use `bg-canvas`, `bg-surface`, `text-muted`, `border-border`, etc. Ignore hex values from older docs. The page colour is `canvas` and not `base` on purpose: a colour named `base` collides with Tailwind's `text-base` font size.
+- Style native `<select>` with the same field classes the forms use (`FIELD_CLASS` in the dashboard components); there is no `sel` class in `globals.css`.
 - Icons are SVGs in `public/icons/` referenced as `/icons/*.svg`; new icons are inline JSX.
 
 ## Conventions
