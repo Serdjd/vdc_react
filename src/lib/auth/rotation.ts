@@ -12,25 +12,99 @@ import { type Session, sessionFromAuthResponse } from "./session";
  * calls `POST /auth/refresh`, so the fields the backend requires are stated once.
  */
 
-/** Rotated session, or `null` when the backend rejected the refresh token. */
+/**
+ * What the exchange produced.
+ *
+ * `rejected` and `unavailable` are deliberately different: only the backend refusing the pair tells
+ * us the session is gone. A 5xx, a timeout or an unreachable host says nothing about the refresh
+ * token, and treating it as a rejection logged the user out for an outage.
+ */
+export type RotationOutcome =
+  | { status: "rotated"; session: Session }
+  | { status: "rejected" }
+  | { status: "unavailable"; detail: string };
+
+/**
+ * Deadline of the exchange.
+ *
+ * A backend that accepts the connection and never answers would otherwise hold the route — and the
+ * navigation that sent the browser there — open indefinitely.
+ */
+const ROTATION_TIMEOUT_MS = 5000;
+
+/** Rotated session, or why there is none. */
 export async function exchangeSession(
   session: Session,
-): Promise<Session | null> {
-  const response = await fetch(apiUrl("/auth/refresh"), {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({
-      token: session.accessToken,
-      refreshToken: session.refreshToken,
-      userAgent: (await incomingHeader("user-agent")) ?? "unknown",
-      ipAddress: await incomingClientIp(),
-    }),
-    cache: "no-store",
-  });
+): Promise<RotationOutcome> {
+  // Nothing to exchange: the pair cannot be completed, so retrying is pointless and the only way
+  // forward is a fresh login. This is the state of a browser that logged in before the access
+  // cookie outlived its token, so it must not be mistaken for an outage.
+  if (!session.accessToken) {
+    return { status: "rejected" };
+  }
 
-  if (!response.ok) return null;
+  let response: Response;
 
-  return sessionFromAuthResponse((await response.json()) as AuthResponse);
+  try {
+    response = await fetch(apiUrl("/auth/refresh"), {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        token: session.accessToken,
+        refreshToken: session.refreshToken,
+        userAgent: (await incomingHeader("user-agent")) ?? "unknown",
+        ipAddress: await incomingClientIp(),
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(ROTATION_TIMEOUT_MS),
+    });
+  } catch (error) {
+    return { status: "unavailable", detail: describe(error) };
+  }
+
+  if (!response.ok) {
+    // A refusal of the pair (400 validation, 401/403, 404 misconfiguration, 409 another rotation
+    // in flight, 422) cannot be fixed by retrying the same pair, so the session ends and the user
+    // logs in again. Only a backend that could not answer — 5xx, or a 429 asking for patience —
+    // leaves the session alone.
+    if (
+      response.status >= 400 &&
+      response.status < 500 &&
+      response.status !== 429
+    ) {
+      return { status: "rejected" };
+    }
+
+    return {
+      status: "unavailable",
+      detail: `the refresh endpoint answered ${response.status}`,
+    };
+  }
+
+  try {
+    const rotated = sessionFromAuthResponse(
+      (await response.json()) as AuthResponse,
+    );
+
+    // Without both tokens the answer cannot carry a session; persisting it would store empty
+    // credentials. The attempt is inconclusive, not a refusal.
+    if (!rotated.accessToken || !rotated.refreshToken) {
+      return { status: "unavailable", detail: "the answer carried no session" };
+    }
+
+    return { status: "rotated", session: rotated };
+  } catch (error) {
+    return { status: "unavailable", detail: describe(error) };
+  }
+}
+
+/** Short text of an unknown failure, for the log line of a rotation that could not run. */
+function describe(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message;
+  return String(error);
 }
 
 async function incomingHeader(name: string): Promise<string | null> {
