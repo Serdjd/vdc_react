@@ -108,3 +108,16 @@ L11. Evidence (verification under the new contract, against a stub that refuses 
 L12. Slice note: the regenerated `schema.d.ts` is 863 changed lines of mechanical declarations in a
     new order. The reviewable unit is the vendored yaml plus the two files of `src/lib/auth`; read
     the `.d.ts` diff as generated output, not as authored change.
+
+L13. Outcome (native review of the contract adoption, lineage `review-1bba410e9df69460`). The two
+    lenses completed, but the provider refuter exceeded its 120 s stream-idle bound and no result was
+    admitted; the follow-up STATUS call then timed out reading the native inventory. Nothing was
+    mutated and the candidate carries no receipt. This is a provider failure, not a finding: the
+    guidance forbids relaunching that slot unchanged, so it stays open for a re-run when the provider
+    is healthy.
+    The independent verification of the same range passed every section with no blockers: the request
+    matches `RefreshTokenRequest` field for field, the state that used to force a login now rotates,
+    nothing else reads the access-token cookie, every rotation path rewrites the refresh cookie with a
+    fresh 30-day lifetime, and the regenerated types changed no other request shape. Two advisories
+    remain: the `expiresAt === 0` branch still gives the access cookie 30 days (baseline behaviour),
+    and an `unavailable` rotation defers a retry for 60 s by design.
