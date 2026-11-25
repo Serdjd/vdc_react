@@ -11,6 +11,7 @@ import {
   people,
 } from "@/lib/api";
 import { RENDER_SAFE, renderRead } from "./reads";
+import { inventoryType } from "./rows";
 
 const RECENT_ASSIGNMENTS = 5;
 
@@ -26,8 +27,8 @@ export async function overviewSummary(
       ]);
 
       return buildSummary(
-        itemList.filter((item) => inventoryFamily(item) === "instrument"),
-        itemList.filter((item) => inventoryFamily(item) === "uniform"),
+        itemList.filter((item) => inventoryType(item) === "instrument"),
+        itemList.filter((item) => inventoryType(item) === "uniform"),
         memberList,
       );
     },
@@ -56,24 +57,6 @@ function buildSummary(
     },
     assignments: recentAssignments(instrumentList, uniformList),
   };
-}
-
-/**
- * Family an inventory row belongs to.
- *
- * The spec declares `InventoryItemResponse.itemType` as an open string, so the two totals the
- * dashboard shows are recognised case-insensitively and anything else is left out rather than
- * guessed into one of them.
- */
-function inventoryFamily(
-  item: InventoryItemResponse,
-): "instrument" | "uniform" | "other" {
-  const family = item.itemType?.toLowerCase();
-
-  if (family === "instrument") return "instrument";
-  if (family === "uniform") return "uniform";
-
-  return "other";
 }
 
 /**

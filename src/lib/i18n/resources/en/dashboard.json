@@ -26,5 +26,90 @@
     "settings": "Settings",
     "open": "Open menu",
     "close": "Close menu"
+  },
+  "inventory": {
+    "title": "Inventory",
+    "subtitle": "Every instrument and uniform of the band, with who holds it.",
+    "search": "Search by name, code or musician…",
+    "searchLabel": "Search the inventory",
+    "tabsLabel": "Filter by item type",
+    "tabs": {
+      "all": "All",
+      "instrument": "Instruments",
+      "uniform": "Uniforms"
+    },
+    "filters": {
+      "all": "All statuses",
+      "status": "Filter by status"
+    },
+    "columns": {
+      "code": "CODE",
+      "name": "ITEM",
+      "status": "STATUS",
+      "location": "LOCATION",
+      "holder": "HELD BY"
+    },
+    "results": "Results",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "empty": "No item matches the filter.",
+    "unavailable": "We could not load the inventory right now."
+  },
+  "detail": {
+    "back": "Back to the inventory",
+    "unavailable": "We could not load this item. It may no longer exist, or the server may not answer.",
+    "heldBy": "Held by {{name}}",
+    "inStorage": "In storage",
+    "since": "Since {{date}}",
+    "fields": {
+      "category": "Category",
+      "status": "Status",
+      "location": "Location",
+      "brand": "Brand",
+      "size": "Size",
+      "tags": "Tags"
+    },
+    "holderTitle": "Current assignment",
+    "noHolder": "The item is in storage, unassigned.",
+    "historyTitle": "History",
+    "noHistory": "This item has no recorded movements yet.",
+    "historyMember": "{{name}}"
+  },
+  "membersPage": {
+    "title": "Members",
+    "subtitle": "The musicians of the band and what they hold today.",
+    "search": "Search by name, tag or instrument…",
+    "searchLabel": "Search members",
+    "filters": {
+      "allGroups": "All groups",
+      "group": "Filter by group"
+    },
+    "columns": {
+      "name": "MUSICIAN",
+      "group": "GROUP",
+      "instruments": "INSTRUMENTS",
+      "uniforms": "UNIFORMS"
+    },
+    "federated": "Federated",
+    "notFederated": "Not federated",
+    "results": "Results",
+    "count_one": "{{count}} member",
+    "count_other": "{{count}} members",
+    "empty": "No member matches the filter.",
+    "unavailable": "We could not load the members right now."
+  },
+  "member": {
+    "back": "Back to members",
+    "unavailable": "We could not load this member. They may no longer exist, or the server may not answer.",
+    "fields": {
+      "group": "Group",
+      "phone": "Phone",
+      "played": "Instruments played",
+      "tags": "Tags"
+    },
+    "heldTitle": "Assigned items",
+    "heldCount_one": "{{count}} item",
+    "heldCount_other": "{{count}} items",
+    "noHeld": "This member holds no items."
   }
 }
