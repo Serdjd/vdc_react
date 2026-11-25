@@ -1,4 +1,4 @@
-import { apiRequest } from "../client";
+import { apiRequest, type SessionOptions } from "../client";
 import type { CatalogEntryRequest, CatalogEntryResponse } from "../types";
 
 /**
@@ -6,11 +6,14 @@ import type { CatalogEntryRequest, CatalogEntryResponse } from "../types";
  *
  * All four share the same request and response shapes, so the operations are built once and
  * exported under the `operationId` name of each catalog.
+ *
+ * The readers accept the session options of a render: a page that lists a catalog must not rotate
+ * the session while it renders.
  */
 
 interface CatalogOperations {
   create(body: CatalogEntryRequest): Promise<CatalogEntryResponse>;
-  list(): Promise<CatalogEntryResponse[]>;
+  list(options?: SessionOptions): Promise<CatalogEntryResponse[]>;
   update(id: number, body: CatalogEntryRequest): Promise<CatalogEntryResponse>;
   deactivate(id: number): Promise<CatalogEntryResponse>;
 }
@@ -18,7 +21,7 @@ interface CatalogOperations {
 function catalogOperations(path: string): CatalogOperations {
   return {
     create: (body) => apiRequest(path, { method: "POST", body }),
-    list: () => apiRequest(path),
+    list: (options) => apiRequest(path, options),
     update: (id, body) => apiRequest(`${path}/${id}`, { method: "PUT", body }),
     deactivate: (id) => apiRequest(`${path}/${id}`, { method: "DELETE" }),
   };
@@ -69,8 +72,11 @@ export const deactivatePlayedInstrumentType =
   playedInstrumentTypesCatalog.deactivate;
 
 /** `GET /admin/catalogs/{catalog}` (`allEntries`) — any catalog including deactivated entries. */
-export function allEntries(catalog: string): Promise<CatalogEntryResponse[]> {
-  return apiRequest(`/admin/catalogs/${encodeURIComponent(catalog)}`);
+export function allEntries(
+  catalog: string,
+  options: SessionOptions = {},
+): Promise<CatalogEntryResponse[]> {
+  return apiRequest(`/admin/catalogs/${encodeURIComponent(catalog)}`, options);
 }
 
 /** Every catalog operation keyed by its `operationId`. */

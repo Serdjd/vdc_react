@@ -23,7 +23,21 @@
 }
 
 @theme {
+  /*
+   * Dashboard palette. The shell renders on a dark canvas, so these tokens name the surfaces it
+   * paints instead of repeating the hex values in every component. `canvas` rather than `base`
+   * on purpose: a colour called `base` would collide with Tailwind's `text-base` font size.
+   */
+  --color-canvas: #101922;
+  --color-surface: #0f172a;
+  --color-raised: #1e293b;
+  --color-border: #1e293b;
+  --color-primary: #ffffff;
+  --color-muted: #94a3b8;
+  --color-blue: #137fec;
   --color-yellow: #d4a84e;
+  --color-success: #22c55e;
+  --color-danger: #ef4444;
   --font-inter-tight: "Inter Tight", sans-serif;
   --font-manrope: "Manrope", sans-serif;
 }

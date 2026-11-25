@@ -176,7 +176,7 @@ function localeFrom(formData: FormData): string {
 }
 
 function dashboardPath(formData: FormData): string {
-  return `/${localeFrom(formData)}/home`;
+  return `/${localeFrom(formData)}/dashboard`;
 }
 
 function loginPath(formData: FormData): string {

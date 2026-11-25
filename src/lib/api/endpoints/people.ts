@@ -18,8 +18,11 @@ export function people(
 }
 
 /** `GET /people/{id}` (`person`) — one member. */
-export function person(id: number): Promise<PersonResponseDto> {
-  return apiRequest(`/people/${id}`);
+export function person(
+  id: number,
+  options: SessionOptions = {},
+): Promise<PersonResponseDto> {
+  return apiRequest(`/people/${id}`, options);
 }
 
 /** `POST /people` (`createPerson`) — registers a member who does not have an account. */

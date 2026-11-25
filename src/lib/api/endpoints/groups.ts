@@ -1,4 +1,4 @@
-import { apiRequest } from "../client";
+import { apiRequest, type SessionOptions } from "../client";
 import type { GroupLeaderRequest, GroupRequest, GroupResponse } from "../types";
 
 /**
@@ -8,8 +8,8 @@ import type { GroupLeaderRequest, GroupRequest, GroupResponse } from "../types";
  */
 
 /** `GET /groups` (`groups`) — active groups. */
-export function groups(): Promise<GroupResponse[]> {
-  return apiRequest("/groups");
+export function groups(options: SessionOptions = {}): Promise<GroupResponse[]> {
+  return apiRequest("/groups", options);
 }
 
 /** `POST /groups` (`createGroup`) — creates a group. */
@@ -44,8 +44,10 @@ export function removeLeader(id: number): Promise<GroupResponse> {
 }
 
 /** `GET /admin/groups` (`allGroups`) — groups including the deactivated ones. */
-export function allGroups(): Promise<GroupResponse[]> {
-  return apiRequest("/admin/groups");
+export function allGroups(
+  options: SessionOptions = {},
+): Promise<GroupResponse[]> {
+  return apiRequest("/admin/groups", options);
 }
 
 /** Every group operation keyed by its `operationId`. */

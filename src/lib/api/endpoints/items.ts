@@ -36,8 +36,11 @@ export function items(
 }
 
 /** `GET /items/{id}` (`item`) — one item with its category, status and holder. */
-export function item(id: number): Promise<InventoryItemResponse> {
-  return apiRequest(`/items/${id}`);
+export function item(
+  id: number,
+  options: SessionOptions = {},
+): Promise<InventoryItemResponse> {
+  return apiRequest(`/items/${id}`, options);
 }
 
 /** `POST /items/instruments` (`createInstrument`) — adds an instrument to the inventory. */
@@ -96,8 +99,11 @@ export function changeStatus(
 }
 
 /** `GET /items/{id}/history` (`itemHistory`) — physical history of the item. */
-export function itemHistory(id: number): Promise<ItemHistoryResponse[]> {
-  return apiRequest(`/items/${id}/history`);
+export function itemHistory(
+  id: number,
+  options: SessionOptions = {},
+): Promise<ItemHistoryResponse[]> {
+  return apiRequest(`/items/${id}/history`, options);
 }
 
 /** Every inventory operation keyed by its `operationId`. */

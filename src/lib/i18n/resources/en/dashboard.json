@@ -16,5 +16,15 @@
     "status": "STATUS"
   },
   "empty": "No assignments recorded yet.",
-  "unavailable": "Inventory data is unavailable right now."
+  "unavailable": "Inventory data is unavailable right now.",
+  "nav": {
+    "brand": "VDC",
+    "label": "Dashboard sections",
+    "overview": "Overview",
+    "inventory": "Inventory",
+    "members": "Members",
+    "settings": "Settings",
+    "open": "Open menu",
+    "close": "Close menu"
+  }
 }

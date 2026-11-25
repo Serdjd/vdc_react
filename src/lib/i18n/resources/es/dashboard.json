@@ -16,5 +16,15 @@
     "status": "ESTADO"
   },
   "empty": "Todavía no hay asignaciones registradas.",
-  "unavailable": "Los datos del inventario no están disponibles ahora."
+  "unavailable": "Los datos del inventario no están disponibles ahora.",
+  "nav": {
+    "brand": "VDC",
+    "label": "Secciones del panel",
+    "overview": "Resumen",
+    "inventory": "Inventario",
+    "members": "Miembros",
+    "settings": "Ajustes",
+    "open": "Abrir menú",
+    "close": "Cerrar menú"
+  }
 }

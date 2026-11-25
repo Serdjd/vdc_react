@@ -14,7 +14,7 @@ function LogoutButton() {
       type="submit"
       disabled={pending}
       className={
-        "text-sm font-extralight text-[#94A3B8] hover:text-[#137FEC] underline cursor-pointer disabled:opacity-50"
+        "text-sm text-muted hover:text-blue underline cursor-pointer disabled:opacity-50"
       }
     >
       {t(pending ? "logout.wait" : "logout.text")}
