@@ -88,6 +88,14 @@ function toMemberRow(
     playedInstrumentTypes: (member.playedInstrumentTypes ?? []).map(
       (type) => type.name,
     ),
+    tagRefs: (member.tags ?? []).map((tag) => ({
+      id: tag.id,
+      label: tag.name,
+    })),
+    playedRefs: (member.playedInstrumentTypes ?? []).map((type) => ({
+      id: type.id,
+      label: type.name,
+    })),
     holds: {
       instruments: held.filter((row) => row.type === "instrument").length,
       uniforms: held.filter((row) => row.type === "uniform").length,

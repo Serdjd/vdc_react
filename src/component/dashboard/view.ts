@@ -40,6 +40,22 @@ export interface ItemHistoryRow {
 /** An inventory row plus the history the detail page lists. */
 export interface ItemDetailView extends InventoryRow {
   history: ItemHistoryRow[];
+  /**
+   * Ids of the associations the edit form must offer even when its catalog does not list them.
+   *
+   * The option lists come from the active (or admin) readers; an item can point at an entry that is
+   * deactivated or that the backend did not return, and a select without that option would silently
+   * replace it on save.
+   */
+  categoryRef: Reference;
+  statusRef: Reference;
+  locationRef: Reference | null;
+}
+
+/** An association of a record: its backend id plus the label the record reports. */
+export interface Reference {
+  id: number;
+  label: string;
 }
 
 /** How many items each family a member currently holds. */
@@ -58,6 +74,9 @@ export interface MemberRow {
   tags: string[];
   playedInstrumentTypes: string[];
   holds: HeldCount;
+  /** Ids of the tags and played types the edit form must offer, even when its catalog omits them. */
+  tagRefs: Reference[];
+  playedRefs: Reference[];
 }
 
 /** A member plus the items they hold today. */

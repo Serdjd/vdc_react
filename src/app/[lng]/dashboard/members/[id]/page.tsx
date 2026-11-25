@@ -16,10 +16,16 @@ export default async function MemberDetailPage({
   if (!Number.isInteger(memberId) || memberId <= 0) notFound();
 
   const next = `/${lng}/dashboard/members/${id}`;
-  const [member, options] = await Promise.all([
-    memberDetail(memberId, next),
-    memberFormOptions(next),
-  ]);
+  const member = await memberDetail(memberId, next);
+
+  // Read after the member on purpose: the form must offer the tags and played types the member
+  // already has even when the catalog omits them, or the next save would drop them.
+  const options = await memberFormOptions(
+    next,
+    member === null
+      ? undefined
+      : { tags: member.tagRefs, played: member.playedRefs },
+  );
 
   return <MemberDetail member={member} options={options} />;
 }

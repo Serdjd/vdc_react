@@ -28,7 +28,16 @@ export async function itemDetail(
         readHistory(id),
       ]);
 
-      return { ...toInventoryRow(record), history: history.map(toHistoryRow) };
+      return {
+        ...toInventoryRow(record),
+        history: history.map(toHistoryRow),
+        categoryRef: { id: record.categoryId, label: record.category },
+        statusRef: { id: record.statusId, label: record.status },
+        locationRef:
+          record.locationId != null && record.location
+            ? { id: record.locationId, label: record.location }
+            : null,
+      };
     },
     next,
     `could not load item ${id}`,

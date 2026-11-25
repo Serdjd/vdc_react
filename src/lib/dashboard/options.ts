@@ -3,6 +3,7 @@ import type {
   ItemFormOptions,
   MemberFormOptions,
   Option,
+  Reference,
 } from "@/component/dashboard/view";
 import {
   allCategories,
@@ -36,7 +37,28 @@ interface Entry {
   active: boolean;
 }
 
-export async function itemFormOptions(next: string): Promise<ItemFormOptions> {
+/** A kept category also carries its family: the edit form filters categories by it. */
+export interface CategoryReference extends Reference {
+  type: "INSTRUMENT" | "UNIFORM";
+}
+
+/** Associations the item being edited must be able to keep. */
+export interface ItemKeptValues {
+  category?: CategoryReference;
+  status?: Reference;
+  location?: Reference | null;
+}
+
+/** Associations the member being edited must be able to keep. */
+export interface MemberKeptValues {
+  tags?: Reference[];
+  played?: Reference[];
+}
+
+export async function itemFormOptions(
+  next: string,
+  keep?: ItemKeptValues,
+): Promise<ItemFormOptions> {
   const [categoryList, locationList, statusList, memberList] =
     await Promise.all([
       categoryEntries(next),
@@ -50,9 +72,18 @@ export async function itemFormOptions(next: string): Promise<ItemFormOptions> {
     ]);
 
   return {
-    categories: categoryList.map(toCategory),
-    locations: locationList.map(toOption),
-    statuses: statusList.map(toOption),
+    categories: withKept(
+      categoryList.map(toCategory),
+      keep?.category ? [keep.category] : [],
+    ),
+    locations: withKept(
+      locationList.map(toOption),
+      keep?.location ? [keep.location] : [],
+    ),
+    statuses: withKept(
+      statusList.map(toOption),
+      keep?.status ? [keep.status] : [],
+    ),
     members: (memberList ?? []).map((member) => ({
       id: member.id,
       label: member.fullName,
@@ -63,6 +94,7 @@ export async function itemFormOptions(next: string): Promise<ItemFormOptions> {
 /** The choices the member forms offer. */
 export async function memberFormOptions(
   next: string,
+  keep?: MemberKeptValues,
 ): Promise<MemberFormOptions> {
   const [groupList, tagList, playedList] = await Promise.all([
     groupEntries(next),
@@ -72,9 +104,33 @@ export async function memberFormOptions(
 
   return {
     groups: groupList.map(toOption),
-    tags: tagList.map(toOption),
-    playedInstrumentTypes: playedList.map(toOption),
+    tags: withKept(tagList.map(toOption), keep?.tags ?? []),
+    playedInstrumentTypes: withKept(
+      playedList.map(toOption),
+      keep?.played ?? [],
+    ),
   };
+}
+
+/**
+ * Adds the associations a record already has as marked-inactive options.
+ *
+ * This is what makes the active-only fallback safe: when the backend does not expose the admin
+ * readers, the catalog can come back without the entry a record points at, and a form that cannot
+ * offer it would replace it with whatever the user then picks. Marking the kept entry inactive
+ * keeps it visible and selectable, and it never appears on a create form because a new record has
+ * nothing to keep.
+ */
+function withKept<T extends Option>(options: T[], kept: Reference[]): T[] {
+  const present = new Set(options.map((option) => option.id));
+  const missing = kept
+    .filter((reference) => !present.has(reference.id))
+    .map(
+      // Spread the reference: a kept category carries its family, which the item form filters by.
+      (reference) => ({ ...reference, inactive: true }) as T,
+    );
+
+  return missing.length === 0 ? options : [...options, ...missing];
 }
 
 /**

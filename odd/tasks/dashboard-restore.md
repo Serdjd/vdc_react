@@ -170,3 +170,22 @@ L18. Residual gap, known and not hidden: when the backend does not expose `/admi
     the active-only fallback is used, a record that points at a deactivated entry can still lose it
     on save. The fix would merge the record's current associations into the option list at page
     level, which the pages can do because they read the record anyway. Not done in this feature.
+
+L19. Fix (T13, human: "implementa el fix que propones, pasamos de la revisión nativa esta vez").
+    Closed the residual gap L18: the item and member detail pages now hand the record's current
+    associations to the option readers (`itemFormOptions(next, keep)` and
+    `memberFormOptions(next, keep)`), which merge any entry the catalog did not return as a
+    marked-inactive option. The kept entries stay visible and selectable, so a save can no longer
+    replace a deactivated association, and a create form never sees them because a new record has
+    nothing to keep. `ItemDetailView` and `MemberRow` carry the ids the merge needs
+    (`categoryRef`, `statusRef`, `locationRef`, `tagRefs`, `playedRefs`).
+    Two details the implementation had to get right: the merged category carries its family, or the
+    item form's family filter drops it; and `withKept` spreads the whole reference, not just id and
+    label.
+    Verified on the wire with a backend that exposes no `/admin/*` reader and whose public catalogs
+    list only entries the records do NOT point at: the item form offered `Clarinete · Inactiva` and
+    `Depósito · Inactiva` selected, the status form offered `En revisión · Inactiva` selected, the
+    member form rendered the `madera` and `Clarinete` checkboxes checked and marked inactive, and
+    the save recorded `PUT /people/1 {... "tagIds":[1], "playedInstrumentTypeIds":[1]}`. The normal
+    path (admin readers present) still renders all seven routes with 200. Native review skipped for
+    this candidate by explicit human decision.
