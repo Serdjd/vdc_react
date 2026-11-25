@@ -18,9 +18,10 @@ import { ApiError, isAuthenticationFailure } from "./errors";
  *
  * Authenticated calls carry the access token of the current session. When the token is missing, or
  * about to expire, or the backend rejects it as unauthenticated, the session is refreshed exactly
- * once and the original request is replayed. A failed refresh clears the session and surfaces the
- * rejection. This backend reports an expired JWT as `403`, so that answer counts as unauthenticated
- * too (see `isAuthenticationFailure`).
+ * once and the original request is replayed. A refresh the backend **refuses** clears the session and
+ * surfaces the rejection; one that could not run leaves the session in place, because an outage says
+ * nothing about the refresh token. This backend reports an expired JWT as `403`, so that answer
+ * counts as unauthenticated too (see `isAuthenticationFailure`).
  */
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
@@ -183,20 +184,23 @@ function requestSignal(options: ApiRequestOptions): AbortSignal | undefined {
 /**
  * Exchanges the refresh token for a new session and persists it.
  *
- * Returns the rotated session, or `null` when the backend rejected it, in which case the stored
- * session is discarded.
+ * Returns the rotated session, or `null` when there is none. The stored session is discarded only
+ * when the backend refused the pair; an exchange that could not run keeps it.
  */
 async function refreshSession(session: Session): Promise<Session | null> {
-  const rotated = await exchangeSession(session);
+  const outcome = await exchangeSession(session);
 
-  if (!rotated) {
-    await clearSession();
-    return null;
+  if (outcome.status === "rotated") {
+    await saveSession(outcome.session);
+    return outcome.session;
   }
 
-  await saveSession(rotated);
+  // A backend that could not answer says nothing about the session, so it stays: discarding the
+  // cookies there logged the user out for an outage.
+  if (outcome.status === "rejected") await clearSession();
+  else console.error("[auth] the session could not be rotated", outcome.detail);
 
-  return rotated;
+  return null;
 }
 
 /** A backend answer whose body was read once, so it can be inspected and then decoded. */

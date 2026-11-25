@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { localPath, loginPathFor } from "@/lib/auth/refresh";
-import { exchangeSession } from "@/lib/auth/rotation";
+import { exchangeSession, type RotationOutcome } from "@/lib/auth/rotation";
 import {
   expiredSessionCookies,
   getSession,
@@ -25,17 +25,36 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const next = localPath(request.nextUrl.searchParams.get("next"));
   const session = await getSession();
-  const rotated = session ? await exchangeSession(session) : null;
-  const destination = rotated ? next : loginPathFor(next);
+  const outcome: RotationOutcome = session
+    ? await exchangeSession(session)
+    : { status: "rejected" };
+
+  if (outcome.status === "unavailable") {
+    console.error("[auth] the session could not be rotated", outcome.detail);
+  }
+
+  // Only a backend that refused the pair ends the session. When it merely did not answer, the
+  // cookies stay and the browser goes back to `next` with the attempt marker: that render degrades
+  // instead of bouncing here, and the user keeps a session that may still be good.
+  const destination = outcome.status === "rejected" ? loginPathFor(next) : next;
   const response = NextResponse.redirect(
     new URL(destination, request.nextUrl.origin),
   );
 
-  for (const cookie of rotated
-    ? [...sessionCookies(rotated), refreshAttemptCookie()]
-    : expiredSessionCookies()) {
+  for (const cookie of cookiesFor(outcome)) {
     response.cookies.set(cookie.name, cookie.value, cookie.options);
   }
 
   return response;
+}
+
+/** The cookies this outcome writes onto the redirect. */
+function cookiesFor(outcome: RotationOutcome) {
+  if (outcome.status === "rotated") {
+    return [...sessionCookies(outcome.session), refreshAttemptCookie()];
+  }
+
+  if (outcome.status === "rejected") return expiredSessionCookies();
+
+  return [refreshAttemptCookie()];
 }

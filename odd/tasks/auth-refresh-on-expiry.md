@@ -1,0 +1,66 @@
+# Feature: rotate the session after the access token expires
+
+Goal: an expired access token must renew the session transparently with `POST /auth/refresh`, and the
+login screen must appear only when the backend actually refuses the refresh token.
+
+## Specs
+
+S1. Human report, verbatim: "hay un fallo con la autenticación, cuando caduca el token, en lugar de
+    refescarlo me obligaa inciar sesión de nuevo".
+
+S2. A session holding a valid refresh token and an expired access token renews on the next read and
+    the user continues on the page they asked for. The login screen appears only when the backend
+    refuses the pair.
+
+S3. A rotation that could not run — 5xx, 429, a network failure, or an answer that cannot be read —
+    does not destroy the session. An outage is not evidence that the refresh token is dead.
+
+S4. A session that cannot be rotated at all (an empty access token, or any 4xx refusal) ends with
+    exactly one login. It must never become a permanently degraded page that the proxy keeps
+    bouncing back from `/login`.
+
+S5. Nothing may begin trusting the expired access token. `SESSION_EXPIRES_AT_COOKIE` stays the only
+    source of truth for staleness, and `needsRefresh` keeps deciding from it.
+
+S6. The exchange is bounded in time, so a backend that accepts the connection and never answers
+    cannot hold a navigation open.
+
+## Tasks
+
+| ID | Covers | Route | Commit |
+| --- | --- | --- | --- |
+| T1 | S2, S3, S4, S5, S6 — the fix | inline | 7db833a |
+| T2 | all — the outcome matrix on the wire | inline | 7db833a |
+
+## Log
+
+L1. Human, verbatim: "hay un fallo con la autenticación, cuando caduca el token, en lugar de
+    refescarlo me obligaa inciar sesión de nuevo".
+
+L2. Reproduction (before the fix, against a stub faithful to the `RefreshTokenRequest`
+    contract). One minute after the access token expired the browser no longer has its cookie —
+    it lived exactly as long as the token — so the route sent `{"token":""}` and the stub answered
+    400: the route expired every cookie and redirected to `/es/login`. With a stale-but-present
+    token the same call answered 200 and redirected to `/es/dashboard`. The refresh therefore only
+    worked inside the 30 s skew window.
+
+L3. Diagnosis ranked six candidates before any edit (missing `token`, concurrent rotations,
+    transient backend failures destroying the session, the `tokenExpiresIn` unit, the attempt marker
+    suppressing real refreshes, `ipAddress: "unknown"`). The reproduction killed the ambiguity:
+    candidate 1 is the cause, and candidate 3 is a second real defect in the same path.
+
+L4. Decision (agent, technical): an independent verification pass over the first version found a
+    blocker the reproduction had not covered. Classifying `400` as "unavailable" kept the cookies,
+    so a browser holding the pre-fix cookies reached a permanently degraded dashboard while
+    `src/proxy.ts` bounced `/login` back to the dashboard — a dead end worse than the reported bug.
+    The rule became: any 4xx that is not 429, and an empty access token, end the session; only a
+    backend that could not answer leaves it alone.
+
+L5. Evidence (verification, after the fix). Walking `GET /api/auth/refresh` with an expired session:
+    200 with a session → `/es/dashboard` and a fresh 30-day access cookie; 400, 401, 403, 404, 409
+    and 422 → `/es/login` with every cookie expired; 429, 500, 503 and a 200 with an empty body →
+    `/es/dashboard` with only the attempt marker and the session intact; no access cookie → one
+    login. `tsc --noEmit` and `biome check src` clean.
+
+L6. Deployment note: browsers that logged in before this change still hold a short-lived access
+    cookie and will take one login after it lands. From then on the cookie outlives the token.
