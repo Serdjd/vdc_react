@@ -1,55 +1,71 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&family=Manrope:wght@200..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap");
 @import "tailwindcss";
 
+/*
+ * Paper UI. One token family for the whole product, login included: the canvas is warm paper,
+ * surfaces are cards, and the deep green is the only accent — actions, active location and
+ * emphasis. `canvas` rather than `base` on purpose: a colour named `base` would collide with
+ * Tailwind's `text-base` font size. Source of truth: design/system.md and
+ * design/vdc-rework/04-papel-homogeneo.html.
+ */
+@theme {
+  --color-canvas: #f7f5f0;
+  --color-surface: #ffffff;
+  --color-raised: #ffffff;
+  --color-border: #e2dccf;
+  /* Fields need a boundary that clears WCAG 1.4.11 (3:1 against its adjacent colour), which the
+   * artboard's `#cfc7b6` does not: it measures 1.7:1 on a card. `#97896f` measures 3.43:1 on the
+   * card and 3.15:1 on the canvas, so the boundary is a real boundary, not decoration. */
+  --color-border-strong: #97896f;
+  --color-ink: #1c1a16;
+  --color-ink-2: #5f594c;
+  --color-green: #1f4a3d;
+  --color-green-soft: #e7ede9;
+  --color-ochre: #8a5a1f;
+  --color-ochre-line: #b5732a;
+  --color-ok: #2f7d50;
+
+  /*
+   * Legacy aliases. The dashboard components still paint `primary`, `muted`, `blue`, `yellow`,
+   * `success` and `danger`, so those names keep pointing at the paper equivalents until T2/T5
+   * migrate them onto the shared primitives. `blue` and `yellow` resolve to the accent and the
+   * attention colour respectively; neither is a new colour.
+   */
+  --color-primary: #1c1a16;
+  --color-muted: #5f594c;
+  --color-blue: #1f4a3d;
+  --color-yellow: #8a5a1f;
+  --color-success: #2f7d50;
+  --color-danger: #a83a2f;
+
+  --radius-field: 9px;
+  --radius-card: 10px;
+
+  --font-sans:
+    "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+  --font-manrope:
+    "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f5f0;
+  --foreground: #1c1a16;
 }
 
 @layer base {
   html {
-    @apply font-manrope;
+    @apply font-sans;
     font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
   }
-}
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-manrope: var(--font-manrope);
-}
-
-@theme {
-  /*
-   * Dashboard palette. The shell renders on a dark canvas, so these tokens name the surfaces it
-   * paints instead of repeating the hex values in every component. `canvas` rather than `base`
-   * on purpose: a colour called `base` would collide with Tailwind's `text-base` font size.
-   */
-  --color-canvas: #101922;
-  --color-surface: #0f172a;
-  --color-raised: #1e293b;
-  --color-border: #1e293b;
-  --color-primary: #ffffff;
-  --color-muted: #94a3b8;
-  --color-blue: #137fec;
-  --color-yellow: #d4a84e;
-  --color-success: #22c55e;
-  --color-danger: #ef4444;
-  --font-inter-tight: "Inter Tight", sans-serif;
-  --font-manrope: "Manrope", sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* The paper palette has no dark variant: the document and the shell paint the same canvas. */
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
 }
