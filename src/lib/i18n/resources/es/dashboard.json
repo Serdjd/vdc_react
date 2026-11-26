@@ -1,6 +1,6 @@
 {
   "title": "Panel de Inventario",
-  "subtitle": "Gestioná y seguí todos los activos de la VDC",
+  "subtitle": "Gestiona y sigue todos los activos de la VDC",
   "instruments": "Instrumentos Totales",
   "uniforms": "Uniformes Totales",
   "members": "Miembros",
@@ -23,9 +23,61 @@
     "overview": "Resumen",
     "inventory": "Inventario",
     "members": "Miembros",
-    "settings": "Ajustes",
-    "open": "Abrir menú",
-    "close": "Cerrar menú"
+    "settings": "Ajustes"
+  },
+  "login": {
+    "brandLine": "VDC · Comparsa",
+    "title": "Tu inventario, en orden.",
+    "lede": "Instrumentos y vestuario: quién los tiene, dónde están y qué falta reponer.",
+    "createAccount": "Crear cuenta",
+    "firstTime": "¿Es tu primera vez? Pide a coordinación que te habilite el acceso.",
+    "showPassword": "Mostrar",
+    "hidePassword": "Ocultar"
+  },
+  "register": {
+    "title": "Crear cuenta",
+    "exit": "Salir",
+    "stepsLabel": "Pasos del registro",
+    "progress": "Paso {{current}} de {{total}}",
+    "progressLabel": "Progreso del registro: paso {{current}} de {{total}}",
+    "steps": {
+      "invitation": "Invitación",
+      "person": "Quién eres",
+      "access": "Acceso y rol"
+    },
+    "edit": "Editar",
+    "back": "Atrás",
+    "continue": "Continuar",
+    "phoneHint": "Solo para avisos de devolución.",
+    "passwordHint": "Entre 8 y 16 caracteres, con una mayúscula, una minúscula, un número y un símbolo.",
+    "instrumentsHint": "Puedes elegir más de uno. Coordinación lo ajusta después.",
+    "noInstruments": "El servidor no devolvió instrumentos. Puedes crear la cuenta sin elegirlos.",
+    "step": {
+      "invitation": {
+        "title": "Empecemos por tu invitación",
+        "lede": "Coordinación te ha pasado un código. Lo comprobamos ahora para que no rellenes todo en vano.",
+        "hint": "Formato CMP-AÑO-CÓDIGO, tal como aparece en el correo de coordinación.",
+        "action": "Validar y continuar"
+      },
+      "person": {
+        "title": "¿Cómo te llamas?",
+        "lede": "Así te verá el resto de la comparsa cuando pidas un instrumento.",
+        "action": "Continuar"
+      },
+      "access": {
+        "title": "Acceso y rol",
+        "lede": "Estos datos abren tu cuenta y dicen qué instrumentos tocas."
+      }
+    },
+    "errors": {
+      "invitationFormat": "El código no tiene el formato CMP-AÑO-CÓDIGO.",
+      "invitation": "El código de invitación no es válido o ya se ha usado.",
+      "required": "Rellena este campo.",
+      "email": "Escribe un correo electrónico válido.",
+      "emailTaken": "Ese correo ya tiene una cuenta.",
+      "password": "La contraseña no cumple los requisitos.",
+      "backend": "No hemos podido crear la cuenta. Inténtalo de nuevo en un rato."
+    }
   },
   "inventory": {
     "title": "Inventario",
@@ -116,15 +168,15 @@
   "forms": {
     "working": "Guardando…",
     "errors": {
-      "missingName": "Escribí un nombre.",
-      "missingCategory": "Elegí la categoría del ítem.",
-      "missingSize": "Escribí el talle del uniforme.",
-      "missingId": "No pudimos identificar el ítem o el miembro. Volvé a intentarlo.",
-      "missingStatus": "Elegí el estado del ítem.",
-      "missingGroup": "Elegí el grupo del miembro.",
-      "unknown": "No pudimos entender esa acción. Volvé a intentarlo.",
+      "missingName": "Escribe un nombre.",
+      "missingCategory": "Elige la categoría del ítem.",
+      "missingSize": "Escribe el talle del uniforme.",
+      "missingId": "No pudimos identificar el ítem o el miembro. Vuelve a intentarlo.",
+      "missingStatus": "Elige el estado del ítem.",
+      "missingGroup": "Elige el grupo del miembro.",
+      "unknown": "No pudimos entender esa acción. Vuelve a intentarlo.",
       "backend": "El servidor rechazó el cambio.",
-      "offline": "No pudimos comunicarnos con el servidor. Probá de nuevo en un rato."
+      "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato."
     },
     "item": {
       "new": "Nuevo ítem",
@@ -137,7 +189,7 @@
       "name": "Nombre",
       "namePlaceholder": "Clarinete Buffet",
       "category": "Categoría",
-      "categoryPlaceholder": "Elegí una categoría",
+      "categoryPlaceholder": "Elige una categoría",
       "brand": "Marca",
       "brandPlaceholder": "Buffet",
       "size": "Talle",
@@ -154,18 +206,18 @@
       "tagsReadOnly": "Las etiquetas se conservan tal como están: este formulario no las edita.",
       "assignTitle": "Asignar a un miembro",
       "member": "Miembro",
-      "memberPlaceholder": "Elegí un miembro",
+      "memberPlaceholder": "Elige un miembro",
       "assign": "Asignar",
       "returnTitle": "Devolver al depósito",
       "returnAction": "Devolver",
-      "holderUnknown": "El ítem figura a nombre de {{name}}, que no tiene ficha de miembro: no podemos devolverlo desde acá.",
+      "holderUnknown": "El ítem figura a nombre de {{name}}, que no tiene ficha de miembro: no podemos devolverlo desde aquí.",
       "statusTitle": "Cambiar estado",
       "status": "Estado",
-      "statusPlaceholder": "Elegí un estado",
+      "statusPlaceholder": "Elige un estado",
       "changeStatus": "Cambiar estado",
       "locationTitle": "Cambiar ubicación",
       "changeLocation": "Cambiar ubicación",
-      "locationUnknown": "La ubicación actual ({{name}}) no está en el catálogo: no podemos cambiarla desde acá.",
+      "locationUnknown": "La ubicación actual ({{name}}) no está en el catálogo: no podemos cambiarla desde aquí.",
       "note": "Nota",
       "notePlaceholder": "Opcional"
     },
@@ -175,7 +227,7 @@
       "name": "Nombre completo",
       "namePlaceholder": "María García",
       "group": "Grupo",
-      "groupPlaceholder": "Elegí un grupo",
+      "groupPlaceholder": "Elige un grupo",
       "groupUnknown": "El grupo ({{name}}) no está en el catálogo: elegí uno para guardar el cambio.",
       "phone": "Teléfono",
       "phonePlaceholder": "Opcional",
@@ -193,7 +245,7 @@
   },
   "settings": {
     "title": "Ajustes",
-    "subtitle": "Los catálogos del inventario: creá, renombrá y desactivá sus opciones.",
+    "subtitle": "Los catálogos del inventario: crea, renombra y desactiva sus opciones.",
     "results": "Resultados",
     "count_one": "{{count}} elemento",
     "count_other": "{{count}} elementos",
@@ -208,7 +260,7 @@
     "addLabel": "Nuevo elemento en {{catalog}}",
     "codeLabel": "Código",
     "typeLabel": "Tipo",
-    "typePlaceholder": "Elegí un tipo",
+    "typePlaceholder": "Elige un tipo",
     "renameLabel": "Nuevo nombre para {{name}}",
     "deactivate": "Desactivar",
     "reactivate": "Reactivar",
@@ -217,7 +269,7 @@
     "active": "Activo",
     "inactive": "Inactivo",
     "unavailable": "No pudimos leer este catálogo ahora.",
-    "activeOnly": "El servidor solo devolvió los elementos activos: los desactivados no se pueden reactivar desde acá.",
+    "activeOnly": "El servidor solo devolvió los elementos activos: los desactivados no se pueden reactivar desde aquí.",
     "empty": "Todavía no hay elementos en este catálogo.",
     "leader": "Referente",
     "working": "Guardando…",
@@ -252,12 +304,12 @@
       }
     },
     "errors": {
-      "missingName": "Escribí un nombre.",
-      "missingCode": "Escribí el código de la categoría.",
-      "missingType": "Elegí el tipo de la categoría.",
-      "unknown": "No pudimos entender esa acción. Volvé a intentarlo.",
+      "missingName": "Escribe un nombre.",
+      "missingCode": "Escribe el código de la categoría.",
+      "missingType": "Elige el tipo de la categoría.",
+      "unknown": "No pudimos entender esa acción. Vuelve a intentarlo.",
       "backend": "El servidor rechazó el cambio.",
-      "offline": "No pudimos comunicarnos con el servidor. Probá de nuevo en un rato."
+      "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato."
     }
   }
 }

@@ -1,52 +1,61 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
+import { SubmitButton } from "@/component/ui/button";
+import { ErrorBanner } from "@/component/ui/error-banner";
+import { Field, TextInput } from "@/component/ui/field";
 import { loginSubmit } from "@/lib/auth/actions";
 import { initialAuthFormState } from "@/lib/auth/form-state";
 import { useT } from "@/lib/i18n/useT";
-import Button from "./Button";
-import { TextField } from "./Input";
+import { PasswordField } from "./PasswordField";
 
+/**
+ * The sign-in form: the shared field, button and banner primitives on the paper tokens (S1).
+ *
+ * It is one column with no fixed width, so the card that holds it decides the measure and the form
+ * still fits a 375 px screen (S2). Every copy string is an i18n key.
+ */
 export default function Login() {
   const { t } = useT("auth");
   const params = useParams<{ lng?: string }>();
-  const [state, formAction, pending] = useActionState(
-    loginSubmit,
-    initialAuthFormState,
-  );
+  const emailId = useId();
+  const passwordId = useId();
+  const [state, formAction] = useActionState(loginSubmit, initialAuthFormState);
+
+  const message =
+    state.status === "error"
+      ? t(`login.error.${state.code ?? "unknown"}`)
+      : null;
 
   return (
-    <form
-      action={formAction}
-      className={"w-96 flex flex-col gap-6 p-8 items-center"}
-    >
+    <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="lng" value={params?.lng ?? "es"} />
-      <TextField
-        label={t("login.email")}
-        autoComplete={"email"}
-        name={"email"}
-        leadingIcon={"/icons/mail_24dp.svg"}
-        type={"email"}
-      />
-      <TextField
+
+      <Field id={emailId} label={t("login.email")}>
+        <TextInput
+          id={emailId}
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+        />
+      </Field>
+
+      <PasswordField
+        id={passwordId}
+        name="password"
         label={t("login.password")}
-        autoComplete={"current-password"}
-        name={"password"}
-        leadingIcon={"/icons/lock_24dp.svg"}
-        trailingIcon={"/icons/visibility_off_24dp.svg"}
-        trailingOffIcon={"/icons/visibility_24dp.svg"}
-        type={"password"}
+        autoComplete="current-password"
       />
-      {state.status === "error" && (
-        <p role="alert" className={"w-full text-sm text-red-400 text-center"}>
-          {t(`login.error.${state.code ?? "unknown"}`)}
-        </p>
-      )}
-      <Button
-        label={t(pending ? "login.button.wait" : "login.button.text")}
-        type="submit"
-        disabled={pending}
+
+      <ErrorBanner message={message} detail={state.detail} />
+
+      <SubmitButton
+        label={t("login.button.text")}
+        pendingLabel={t("login.button.wait")}
+        variant="solid"
+        className="w-full"
       />
     </form>
   );
