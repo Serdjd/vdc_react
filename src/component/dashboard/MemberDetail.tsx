@@ -35,7 +35,7 @@ function DetailField({
   return (
     <div className="flex flex-col gap-1">
       <dt className={LABEL_TEXT}>{label}</dt>
-      <dd className="text-primary text-sm">{value || NONE}</dd>
+      <dd className="text-ink text-sm">{value || NONE}</dd>
     </div>
   );
 }
@@ -72,7 +72,7 @@ export default function MemberDetail({
       <div className="flex flex-col gap-6">
         <BackLink lng={lng} />
         <Card className="px-5 py-10 text-center">
-          <p className="text-primary text-sm">
+          <p className="text-ink text-sm">
             {t("dashboard.member.unavailable")}
           </p>
         </Card>
@@ -86,8 +86,8 @@ export default function MemberDetail({
     <div className="flex flex-col gap-6">
       <BackLink lng={lng} />
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-primary text-2xl font-semibold">{member.name}</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <h1 className="text-ink text-2xl font-semibold">{member.name}</h1>
         <div className="flex flex-wrap items-center gap-2">
           {member.group && <Tag>{member.group}</Tag>}
           <StatusTag
@@ -101,7 +101,7 @@ export default function MemberDetail({
         </div>
       </div>
 
-      <Card className="p-5">
+      <Card className="p-4 sm:p-5">
         <dl className="grid gap-4 sm:grid-cols-2">
           <DetailField
             label={t("dashboard.member.fields.group")}
@@ -122,8 +122,8 @@ export default function MemberDetail({
         </dl>
       </Card>
 
-      <Card className="flex flex-col gap-4 p-5">
-        <h2 className="text-primary text-base font-medium">
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
+        <h2 className="text-ink text-base font-medium">
           {t("dashboard.forms.member.editTitle")}
         </h2>
 
@@ -141,7 +141,7 @@ export default function MemberDetail({
           <input type="hidden" name="lng" value={lng} />
           <input type="hidden" name="id" value={member.id} />
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field id={nameId} label={t("dashboard.forms.member.name")}>
               <TextInput
                 id={nameId}
@@ -246,17 +246,17 @@ export default function MemberDetail({
       </Card>
 
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
-          <h2 className="text-primary text-base font-medium">
+        <div className="flex items-center justify-between gap-3 px-4 py-4 border-b border-border sm:px-5">
+          <h2 className="text-ink text-base font-medium">
             {t("dashboard.member.heldTitle")}
           </h2>
-          <p className="text-muted text-sm">
+          <p className="text-ink-2 text-sm tabular-nums">
             {t("dashboard.member.heldCount", { count: member.held.length })}
           </p>
         </div>
 
         {member.held.length === 0 ? (
-          <p className="px-5 py-6 text-center text-sm text-muted">
+          <p className="px-4 py-6 text-center text-sm text-ink-2 sm:px-5">
             {t("dashboard.member.noHeld")}
           </p>
         ) : (
@@ -265,15 +265,15 @@ export default function MemberDetail({
               <li key={row.id}>
                 <Link
                   href={`/${lng}/dashboard/inventory/${row.id}`}
-                  className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-3 text-sm hover:bg-raised focus-visible:outline-none focus-visible:bg-raised"
+                  className="hover:bg-canvas flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green sm:px-5"
                 >
-                  <span className="text-primary">
+                  <span className="text-ink">
                     {row.name}
-                    <span className="ml-2 font-mono text-xs text-muted">
+                    <span className="ml-2 font-mono text-xs text-ink-2">
                       {row.code}
                     </span>
                   </span>
-                  <span className="text-muted text-xs">
+                  <span className="text-ink-2 text-xs">
                     {row.category} · {row.status}
                     {row.holderSince &&
                       ` · ${formatDate(row.holderSince, lng)}`}

@@ -14,6 +14,7 @@ import {
   Select,
   TextInput,
 } from "@/component/ui/field";
+import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type MemberActionState, memberAction } from "./member-action";
 import type { MemberFormOptions, MemberRow } from "./view";
@@ -23,9 +24,45 @@ const ALL = "all";
 /** State of the page before the form was submitted. */
 const INITIAL_STATE: MemberActionState = { status: "idle" };
 
+/** The header cell shared by every column of the desktop table. */
+const TH =
+  "px-5 py-2.5 text-left text-xs font-normal uppercase tracking-wide text-ink-2";
+
 function distinct(values: string[]): string[] {
   return [...new Set(values.filter(Boolean))].sort((left, right) =>
     left.localeCompare(right),
+  );
+}
+
+/** The one line under a member's name: their group and the instruments they play. */
+function contextOf(row: MemberRow): string {
+  const parts = [row.group, row.playedInstrumentTypes.join(", ")].filter(
+    Boolean,
+  );
+
+  return parts.length > 0 ? parts.join(" · ") : "—";
+}
+
+/** The affordance of a mobile row: it navigates, so it points at the next screen. */
+function Chevron() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        d="m8 5 5 5-5 5"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
@@ -93,21 +130,23 @@ export default function Members({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-primary text-2xl font-semibold">
+          <h1 className="text-ink text-2xl font-semibold">
             {t("dashboard.membersPage.title")}
           </h1>
-          <p className="text-muted text-sm mt-1">
+          <p className="text-ink-2 text-sm mt-1">
             {t("dashboard.membersPage.subtitle")}
           </p>
         </div>
+        {/* The primary action sits under the title below sm, where the thumb reaches it. */}
         <Button
           ref={newButtonRef}
           type="button"
           aria-expanded={creating}
           aria-controls={panelId}
           onClick={() => setCreating((open) => !open)}
+          className="w-full sm:w-auto"
         >
           {t("dashboard.forms.member.new")}
         </Button>
@@ -118,9 +157,9 @@ export default function Members({
           as="section"
           id={panelId}
           aria-labelledby={panelTitleId}
-          className="flex flex-col gap-4 p-5"
+          className="flex flex-col gap-4 p-4 sm:p-5"
         >
-          <h2 id={panelTitleId} className="text-primary text-base font-medium">
+          <h2 id={panelTitleId} className="text-ink text-base font-medium">
             {t("dashboard.forms.member.newTitle")}
           </h2>
 
@@ -234,71 +273,129 @@ export default function Members({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder={t("dashboard.membersPage.search")}
-          className="sm:w-64"
+          className="w-full sm:w-64"
         />
         <CustomSelect
           value={group}
           onChange={setGroup}
           options={groupOptions}
           placeholder={t("dashboard.membersPage.filters.group")}
-          className="sm:w-56"
+          className="w-full sm:w-56"
         />
       </div>
 
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-border">
-          <p className="text-muted text-xs uppercase tracking-wide">
-            {t("dashboard.membersPage.results")}
-          </p>
-          <p className="text-muted text-sm">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border sm:px-5">
+          <p className={LABEL_TEXT}>{t("dashboard.membersPage.results")}</p>
+          <p className="text-ink-2 text-sm tabular-nums">
             {t("dashboard.membersPage.count", { count: filtered.length })}
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <div className="min-w-[720px]">
-            <div className="grid grid-cols-5 gap-3 px-5 py-3 text-xs uppercase tracking-wide text-muted border-b border-border">
-              <p className="col-span-2">
-                {t("dashboard.membersPage.columns.name")}
-              </p>
-              <p>{t("dashboard.membersPage.columns.group")}</p>
-              <p>{t("dashboard.membersPage.columns.instruments")}</p>
-              <p>{t("dashboard.membersPage.columns.uniforms")}</p>
-            </div>
-
-            {rows === null ? (
-              <p className="px-5 py-8 text-center text-sm text-muted">
-                {t("dashboard.membersPage.unavailable")}
-              </p>
-            ) : filtered.length === 0 ? (
-              <p className="px-5 py-8 text-center text-sm text-muted">
-                {t("dashboard.membersPage.empty")}
-              </p>
-            ) : (
-              filtered.map((row) => (
-                <Link
-                  key={row.id}
-                  href={`/${lng}/dashboard/members/${row.id}`}
-                  className="grid grid-cols-5 gap-3 px-5 py-3 text-sm text-muted border-b border-border/60 last:border-b-0 hover:bg-raised focus-visible:outline-none focus-visible:bg-raised"
-                >
-                  <p className="col-span-2 truncate text-primary">
-                    {row.name}
-                    <span className="block text-xs text-muted">
-                      {row.federated
-                        ? t("dashboard.membersPage.federated")
-                        : t("dashboard.membersPage.notFederated")}
-                      {row.playedInstrumentTypes.length > 0 &&
-                        ` · ${row.playedInstrumentTypes.join(", ")}`}
+        {rows === null ? (
+          <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
+            {t("dashboard.membersPage.unavailable")}
+          </p>
+        ) : filtered.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
+            {t("dashboard.membersPage.empty")}
+          </p>
+        ) : (
+          <>
+            {/* Below md the four columns do not fit: each member becomes one navigable row with
+                their name, one line of context, their state and what they hold. */}
+            <ul className="divide-y divide-border md:hidden">
+              {filtered.map((row) => (
+                <li key={row.id}>
+                  <Link
+                    href={`/${lng}/dashboard/members/${row.id}`}
+                    className="hover:bg-canvas flex min-h-16 items-center gap-3 px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="text-ink truncate text-[15px] font-medium">
+                        {row.name}
+                      </span>
+                      <span className="text-ink-2 truncate text-xs">
+                        {contextOf(row)}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <StatusTag
+                          label={
+                            row.federated
+                              ? t("dashboard.membersPage.federated")
+                              : t("dashboard.membersPage.notFederated")
+                          }
+                          tone={row.federated ? "ok" : "neutral"}
+                        />
+                        <Tag className="tabular-nums">
+                          {t("dashboard.member.heldCount", {
+                            count: row.holds.instruments + row.holds.uniforms,
+                          })}
+                        </Tag>
+                      </span>
                     </span>
-                  </p>
-                  <p className="truncate self-center">{row.group || "—"}</p>
-                  <p className="self-center">{row.holds.instruments}</p>
-                  <p className="self-center">{row.holds.uniforms}</p>
-                </Link>
-              ))
-            )}
-          </div>
-        </div>
+                    <span className="text-ink-2/60">
+                      <Chevron />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <table className="hidden w-full text-sm md:table">
+              <thead>
+                <tr className="border-b border-border bg-canvas">
+                  <th scope="col" className={TH}>
+                    {t("dashboard.membersPage.columns.name")}
+                  </th>
+                  <th scope="col" className={TH}>
+                    {t("dashboard.membersPage.columns.group")}
+                  </th>
+                  <th scope="col" className={`${TH} text-right`}>
+                    {t("dashboard.membersPage.columns.instruments")}
+                  </th>
+                  <th scope="col" className={`${TH} text-right`}>
+                    {t("dashboard.membersPage.columns.uniforms")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="hover:bg-canvas relative border-b border-border last:border-b-0"
+                  >
+                    <td className="px-5 py-3 align-middle">
+                      {/* The link stretches over the whole row, so the row is the target. */}
+                      <Link
+                        href={`/${lng}/dashboard/members/${row.id}`}
+                        className="text-ink rounded font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-green"
+                      >
+                        {row.name}
+                        <span className="text-ink-2 block text-xs font-normal">
+                          {row.federated
+                            ? t("dashboard.membersPage.federated")
+                            : t("dashboard.membersPage.notFederated")}
+                          {row.playedInstrumentTypes.length > 0 &&
+                            ` · ${row.playedInstrumentTypes.join(", ")}`}
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="text-ink-2 px-5 py-3 align-middle">
+                      {row.group || "—"}
+                    </td>
+                    <td className="text-ink-2 px-5 py-3 text-right align-middle tabular-nums">
+                      {row.holds.instruments}
+                    </td>
+                    <td className="text-ink-2 px-5 py-3 text-right align-middle tabular-nums">
+                      {row.holds.uniforms}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
       </Card>
     </div>
   );
