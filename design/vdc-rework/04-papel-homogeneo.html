@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>04 · Papel homogéneo</title>
+<style>
+  :root{
+    color-scheme: light;
+    /* ==== una sola familia de tokens: todo papel ==== */
+    --paper:#f7f5f0;        /* lienzo de contenido */
+    --card:#ffffff;         /* superficies: navegación, listas, fichas */
+    --line:#e2dccf;
+    --line-strong:#cfc7b6;
+    --ink:#1c1a16;
+    --ink-2:#5f594c;
+    --green:#1f4a3d;        /* acento único: acción y ubicación activa */
+    --green-soft:#e7ede9;
+    --ochre:#8a5a1f;        /* solo lo que exige atención */
+    --ochre-line:#b5732a;
+    --ok:#2f7d50;
+    --danger:#a83a2f;
+    --r-field:9px;
+    --r-card:10px;
+    --font:"Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e6e1d6;color:var(--ink);font-family:var(--font);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .board{width:1440px;margin:0 auto;padding:40px;display:flex;flex-direction:column;gap:32px}
+
+  .meta{display:grid;grid-template-columns:1fr 440px;gap:32px;align-items:start;padding-bottom:24px;border-bottom:1px solid var(--line-strong)}
+  .meta h1{margin:0 0 6px;font-size:28px;letter-spacing:-0.025em}
+  .meta p{margin:0;color:var(--ink-2);max-width:68ch}
+  .tradeoff{margin-top:14px;padding:12px 14px;border-left:3px solid var(--green);background:var(--green-soft);color:#20362e;font-size:13px;border-radius:0 6px 6px 0}
+  .tokens{display:flex;flex-direction:column;gap:10px}
+  .tokens h5{margin:0;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+  .tokens ul{margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .tokens li{list-style:none;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--ink-2);border:1px solid var(--line-strong);border-radius:999px;padding:3px 7px;background:var(--card)}
+  .tokens i{width:10px;height:10px;border-radius:3px;display:inline-block;border:1px solid #00000012}
+  .frame-label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+  .pair{display:flex;gap:32px;align-items:flex-start}
+  .phone{width:390px;border:1px solid #b9b0a0;border-radius:24px;overflow:hidden;background:var(--paper);box-shadow:0 22px 44px -28px #3b3327}
+  .desk{width:1180px;border:1px solid #b9b0a0;border-radius:12px;overflow:hidden;background:var(--paper);box-shadow:0 22px 44px -28px #3b3327}
+  .note{color:var(--ink-2);font-size:12.5px;margin:0}
+
+  /* ---------- navegación: misma paleta que el contenido ---------- */
+  .nav-bar{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:10px}
+  .nav-bar b{color:var(--ink);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+  .avatar{width:32px;height:32px;border-radius:999px;background:var(--green-soft);border:1px solid #c4d4cb;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--green);flex:0 0 auto}
+  .ghost{width:42px;height:42px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line-strong);background:var(--card);cursor:pointer;flex:0 0 auto}
+  .ghost:hover{background:var(--green-soft)}
+  .ghost:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+  /* ---------- login mobile ---------- */
+  .loginphone{min-height:660px;display:flex;flex-direction:column;background:var(--paper)}
+  .loginbody{padding:26px 20px 30px;display:flex;flex-direction:column;gap:20px;flex:1}
+  .loginbody h2{margin:0;font-size:31px;line-height:1.1;letter-spacing:-0.03em;font-weight:650;color:var(--ink)}
+  .loginbody .lede{margin:10px 0 0;color:var(--ink-2);max-width:32ch}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field + .field{margin-top:14px}
+  .field label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);font-weight:700}
+  .field input{appearance:none;width:100%;min-height:46px;padding:11px 12px;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-field)}
+  .field input::placeholder{color:#6f6857}
+  .field input:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .btn{appearance:none;font:inherit;font-weight:650;border-radius:var(--r-field);border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;font-size:15px;text-decoration:none}
+  .btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .btn-green{background:var(--green);color:#fff;width:100%}
+  .link{color:var(--green);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+  .loginbody .foot{margin:auto 0 0;font-size:12.5px;color:var(--ink-2)}
+
+  /* ---------- app mobile ---------- */
+  .app{min-height:660px;display:flex;flex-direction:column;background:var(--paper)}
+  .appbar{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px 12px;display:flex;align-items:center;gap:10px}
+  .appbar .t{flex:1;min-width:0}
+  .appbar .t b{display:block;color:var(--ink);font-size:17px;letter-spacing:-0.02em}
+  .appbar .t span{color:var(--ink-2);font-size:12px}
+  .sectionnav{display:flex;gap:3px;padding:9px 12px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+  .sectionnav a{white-space:nowrap;text-decoration:none;font-size:13px;font-weight:600;color:var(--ink-2);padding:9px 12px;border-radius:999px;min-height:40px;display:flex;align-items:center}
+  .sectionnav a:hover{background:var(--green-soft);color:var(--green)}
+  .sectionnav a[aria-current=page]{background:var(--green);color:#fff}
+  .sectionnav a:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .content{padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-field);padding:0 12px;min-height:46px}
+  .search:focus-within{outline:2px solid var(--green);outline-offset:1px}
+  .search input{appearance:none;border:0;background:transparent;font:inherit;font-size:15px;color:var(--ink);width:100%;min-height:42px}
+  .search input:focus-visible{outline:none}
+  .alertstrip{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--ochre-line);border-radius:var(--r-card);background:#fdf8ee;color:#4a3a1d;font-size:13px}
+  .alertstrip a{color:#4a3a1d;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .listhead{display:flex;align-items:baseline;justify-content:space-between;margin-top:2px}
+  .listhead h3{margin:0;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+  .listhead span{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  ul.hair{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  ul.hair li a{display:flex;align-items:center;gap:12px;padding:13px 2px;min-height:64px;text-decoration:none;color:inherit;border-bottom:1px solid var(--line)}
+  ul.hair li a:hover{background:#fbf9f4}
+  ul.hair li a:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+  .hair .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .hair .txt b{font-size:15px;font-weight:650;letter-spacing:-0.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hair .txt span{font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.03em;padding:3px 8px;border-radius:4px;white-space:nowrap;border:1px solid transparent}
+  .tag-free{background:var(--green-soft);color:#1d4438;border-color:#c4d4cb}
+  .tag-used{background:#eef1f6;color:#33445c;border-color:#d3dae4}
+  .tag-rep{background:#fdf3e2;color:var(--ochre);border-color:#e8cfa6}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);padding:7px 8px 8px;border-top:1px solid var(--line)}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;text-decoration:none;color:var(--ink-2);font-size:10.5px;border-radius:9px}
+  .tabbar a svg{width:20px;height:20px}
+  .tabbar a:hover{background:var(--green-soft);color:var(--green)}
+  .tabbar a[aria-current=page]{color:#ffffff;background:var(--green)}
+  .tabbar a:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+
+  /* ---------- desktop ---------- */
+  .shell{display:grid;grid-template-columns:248px 1fr;min-height:720px}
+  .rail{background:var(--card);padding:20px 14px;display:flex;flex-direction:column;gap:20px;border-right:1px solid var(--line)}
+  .rail .brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+  .rail .brand b{color:var(--ink);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+  .rail h4{margin:0 0 8px;color:var(--ink-2);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase}
+  .rail ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+  .rail ul a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--ink-2);text-decoration:none;font-size:13.5px;font-weight:500}
+  .rail ul a svg{width:17px;height:17px;opacity:.9}
+  .rail ul a span{margin-left:auto;font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .rail ul a:hover{background:var(--green-soft);color:var(--green)}
+  .rail ul a:hover span{color:var(--green)}
+  .rail ul a[aria-current=page]{background:var(--green);color:#ffffff}
+  .rail ul a[aria-current=page] span{color:#c4d4cb}
+  .rail ul a:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .rail .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding-top:16px;border-top:1px solid var(--line)}
+  .rail .me div{display:flex;flex-direction:column;font-size:12.5px;line-height:1.3}
+  .rail .me b{color:var(--ink);font-weight:600}
+  .rail .me span{color:var(--ink-2);font-size:11px}
+  .main{padding:24px 30px 34px;display:flex;flex-direction:column;gap:18px;background:var(--paper)}
+  .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+  .pagehead h2{margin:0;font-size:26px;letter-spacing:-0.025em}
+  .pagehead p{margin:4px 0 0;color:var(--ink-2);font-size:13px}
+  .toolbar{display:flex;gap:8px;align-items:center}
+  .toolbar .search{min-height:40px;width:250px;background:var(--card)}
+  .toolbar .search input{font-size:13.5px;min-height:36px}
+  .chipsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink-2);font-size:12.5px;font-weight:600;cursor:pointer}
+  .chip b{font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:700}
+  .chip:hover{border-color:var(--green);color:var(--green)}
+  .chip[aria-pressed=true]{border-color:var(--green);background:var(--green);color:#ffffff}
+  .chip[aria-pressed=true] b{color:#c4d4cb}
+  .list{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-card);overflow:hidden}
+  .lhead,.lrow{display:grid;grid-template-columns:1.5fr .9fr 1fr .85fr 84px;gap:12px;align-items:center;padding:11px 16px}
+  .lhead{background:#f2efe7;border-bottom:1px solid var(--line-strong);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);font-weight:700}
+  .lrow{border-bottom:1px solid var(--line);font-size:13.5px}
+  .lrow:last-child{border-bottom:0}
+  .lrow:hover{background:#faf8f3}
+  .lrow b{font-weight:650}
+  .lrow .num{font-variant-numeric:tabular-nums;text-align:right;font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+  .footline{display:flex;justify-content:space-between;gap:16px;color:var(--ink-2);font-size:12.5px}
+
+  /* login desktop */
+  .loginpage{display:grid;grid-template-columns:460px 1fr;min-height:520px}
+  .loginpane{background:var(--green);padding:38px 36px;display:flex;flex-direction:column;gap:20px}
+  .loginpane b.brandline{color:#c4d4cb;font-size:12.5px;letter-spacing:.15em;text-transform:uppercase}
+  .loginpane h2{margin:0;color:#ffffff;font-size:30px;line-height:1.14;letter-spacing:-0.03em;font-weight:600}
+  .loginpane p{margin:0;color:#e7ede9;font-size:13.5px;max-width:30ch}
+  .loginpane ul{list-style:none;margin:auto 0 0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:13px;color:#e7ede9}
+  .loginpane li{display:flex;gap:9px;align-items:flex-start}
+  .loginpane li svg{flex:0 0 auto;margin-top:3px}
+  .formpane{padding:44px 52px;display:flex;flex-direction:column;justify-content:center;gap:16px;background:var(--paper)}
+  .formpane h3{margin:0;font-size:24px;letter-spacing:-0.02em}
+  .formpane p.sub{margin:0;color:var(--ink-2);font-size:13.5px}
+  .formpane form{max-width:400px}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="meta">
+    <div>
+      <h1>04 · Papel homogéneo</h1>
+      <p>Una sola familia de tokens para toda la interfaz: navegación y contenido comparten el mismo papel, la misma tinta y la misma línea. El verde profundo vuelve a marcar la ubicación activa —relleno sólido, sin reborde lateral— tanto en el rail desktop como en las secciones y las pestañas del teléfono. El ámbar queda reservado a lo que exige atención.</p>
+      <div class="tradeoff"><b>Tradeoff:</b> coherencia total y cero zonas oscuras que compitan con los datos; el precio es que el marco ya no “enmarca” por contraste, así que la jerarquía tiene que sostenerse con tipografía, espaciado y el verde de estado activo.</div>
+    </div>
+    <div class="tokens">
+      <h5>Superficies</h5>
+      <ul>
+        <li><i style="background:#f7f5f0"></i>paper #f7f5f0</li>
+        <li><i style="background:#ffffff"></i>card #ffffff</li>
+        <li><i style="background:#e2dccf"></i>line #e2dccf</li>
+        <li><i style="background:#cfc7b6"></i>line-strong #cfc7b6</li>
+      </ul>
+      <h5>Tinta y acento</h5>
+      <ul>
+        <li><i style="background:#1c1a16"></i>ink #1c1a16</li>
+        <li><i style="background:#5f594c"></i>ink-2 #5f594c</li>
+        <li><i style="background:#1f4a3d"></i>green #1f4a3d</li>
+        <li><i style="background:#e7ede9"></i>green-soft #e7ede9</li>
+        <li><i style="background:#8a5a1f"></i>ochre #8a5a1f</li>
+        <li><i style="background:#b5732a"></i>ochre-line #b5732a</li>
+        <li><i style="background:#2f7d50"></i>ok #2f7d50</li>
+        <li><i style="background:#a83a2f"></i>danger #a83a2f</li>
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Mobile · 390 px</p>
+    <div class="pair">
+      <figure style="margin:0">
+        <div class="phone">
+          <div class="loginphone">
+            <div class="nav-bar">
+              <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="25.6" height="25.6" rx="7" stroke="#1f4a3d" stroke-width="1.8"/><path d="M8.5 19V9.5L19.5 19V9.5" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round"/></svg>
+              <b>VDC Comparsa</b>
+            </div>
+            <div class="loginbody">
+              <div>
+                <h2>Tu inventario, en orden.</h2>
+                <p class="lede">Instrumentos y vestuario: quién los tiene, dónde están y qué falta reponer.</p>
+              </div>
+              <form>
+                <div class="field">
+                  <label for="h1">Correo</label>
+                  <input id="h1" type="email" value="lucia@comparsa.ar" autocomplete="email" />
+                </div>
+                <div class="field">
+                  <label for="h2">Contraseña</label>
+                  <input id="h2" type="password" value="········" autocomplete="current-password" />
+                </div>
+                <div style="margin-top:18px"><button class="btn btn-green" type="submit">Entrar</button></div>
+                <div style="display:flex;justify-content:space-between;gap:12px;margin-top:14px">
+                  <a class="link" href="#">Olvidé mi contraseña</a>
+                  <a class="link" href="#">Crear cuenta</a>
+                </div>
+              </form>
+              <p class="foot">¿Es tu primera vez? Pídele a coordinación que te habilite el acceso.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption class="note" style="margin-top:10px;width:390px">Login con la misma barra, el mismo campo y el mismo verde que el resto del producto.</figcaption>
+      </figure>
+
+      <figure style="margin:0">
+        <div class="phone">
+          <div class="app">
+            <div class="appbar">
+              <div class="t"><b>Inventario</b><span>47 objetos · 12 asignados</span></div>
+              <button class="ghost" aria-label="Nuevo objeto">
+                <svg viewBox="0 0 20 20" width="17" height="17" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="#1c1a16" stroke-width="2.1" stroke-linecap="round"/></svg>
+              </button>
+              <div class="avatar" aria-hidden="true">LF</div>
+            </div>
+            <nav class="sectionnav" aria-label="Secciones">
+              <a href="#">Resumen</a>
+              <a href="#" aria-current="page">Inventario</a>
+              <a href="#">Músicos</a>
+              <a href="#">Ajustes</a>
+            </nav>
+            <div class="content">
+              <div class="search">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="#5f594c" stroke-width="1.8"/><path d="m13.5 13.5 3 3" stroke="#5f594c" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <input type="search" placeholder="Buscar o filtrar…" aria-label="Buscar en el inventario" />
+              </div>
+              <div class="alertstrip">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true" style="flex:0 0 auto"><path d="M10 3 2.5 16.5h15L10 3z" stroke="#8a5a1f" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8v4m0 2v.6" stroke="#8a5a1f" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <span>3 objetos necesitan atención. <a href="#">Ver cuáles</a></span>
+              </div>
+              <div class="listhead"><h3>Todos los objetos</h3><span>47</span></div>
+              <ul class="hair">
+                <li><a href="#">
+                  <span class="txt"><b>Bombo legüero</b><span>Depósito Palermo · Sofía Benítez</span></span>
+                  <span class="tag tag-used">En uso</span>
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="m8 5 5 5-5 5" stroke="#cfc7b6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a></li>
+                <li><a href="#">
+                  <span class="txt"><b>Redoblante</b><span>Depósito Palermo · falta tensador</span></span>
+                  <span class="tag tag-rep">En reparación</span>
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="m8 5 5 5-5 5" stroke="#cfc7b6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a></li>
+                <li><a href="#">
+                  <span class="txt"><b>Trombón</b><span>Estante 3 · sin asignar</span></span>
+                  <span class="tag tag-free">Libre</span>
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="m8 5 5 5-5 5" stroke="#cfc7b6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a></li>
+              </ul>
+            </div>
+            <nav class="tabbar" aria-label="Accesos directos">
+              <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13h6V4h10v16H4z" stroke="currentColor" stroke-width="1.7"/></svg>Resumen</a>
+              <a href="#"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Inventario</a>
+              <a href="#"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M5 20c1.5-3.6 4-5 7-5s5.5 1.4 7 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Músicos</a>
+              <a href="#"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Ajustes</a>
+            </nav>
+          </div>
+        </div>
+        <figcaption class="note" style="margin-top:10px;width:390px">Sin ninguna superficie oscura: barra, secciones y pestañas en papel, con el verde marcando dónde estás.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Desktop · 1180 px · rail y contenido en la misma paleta</p>
+    <div class="desk">
+      <div class="shell">
+        <aside class="rail">
+          <div class="brand">
+            <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="25.6" height="25.6" rx="7" stroke="#1f4a3d" stroke-width="1.8"/><path d="M8.5 19V9.5L19.5 19V9.5" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round"/></svg>
+            <b>VDC · Comparsa</b>
+          </div>
+          <div>
+            <h4>Secciones</h4>
+            <ul>
+              <li><a href="#"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13h6V4h10v16H4z" stroke="currentColor" stroke-width="1.7"/></svg>Resumen</a></li>
+              <li><a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Inventario<span>47</span></a></li>
+              <li><a href="#"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="9" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M5 20c1.5-3.6 4-5 7-5s5.5 1.4 7 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Músicos<span>18</span></a></li>
+              <li><a href="#"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Ajustes</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Estado</h4>
+            <ul>
+              <li><a href="#">Libre<span>31</span></a></li>
+              <li><a href="#">En uso<span>12</span></a></li>
+              <li><a href="#">En reparación<span>3</span></a></li>
+              <li><a href="#">Falta<span>1</span></a></li>
+            </ul>
+          </div>
+          <div class="me">
+            <div class="avatar" aria-hidden="true">LF</div>
+            <div><b>Lucía Ferrer</b><span>Coordinación</span></div>
+          </div>
+        </aside>
+
+        <div class="main">
+          <div class="pagehead">
+            <div>
+              <h2>Todos los objetos</h2>
+              <p>47 objetos · 3 depósitos · actualizado hace 4 minutos</p>
+            </div>
+            <div class="toolbar">
+              <div class="search">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="#5f594c" stroke-width="1.7"/><path d="m13.5 13.5 3 3" stroke="#5f594c" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <input type="search" placeholder="Buscar…" aria-label="Buscar" />
+              </div>
+              <button class="btn btn-green" style="width:auto;min-height:40px;font-size:13.5px;padding:0 16px">Nuevo objeto</button>
+            </div>
+          </div>
+
+          <div class="chipsrow" role="group" aria-label="Filtros">
+            <button class="chip" aria-pressed="true">Todo <b>47</b></button>
+            <button class="chip" aria-pressed="false">Instrumentos <b>28</b></button>
+            <button class="chip" aria-pressed="false">Vestuario <b>19</b></button>
+            <button class="chip" aria-pressed="false">En reparación <b>3</b></button>
+            <button class="chip" aria-pressed="false">Nunca asignados <b>5</b></button>
+          </div>
+
+          <div class="list" role="table" aria-label="Objetos del inventario">
+            <div class="lhead" role="row">
+              <span role="columnheader">Objeto</span><span role="columnheader">Ubicación</span><span role="columnheader">Asignado a</span><span role="columnheader">Estado</span><span role="columnheader" style="text-align:right">N.º</span>
+            </div>
+            <div class="lrow" role="row"><span role="cell"><b>Bombo legüero</b></span><span role="cell">Depósito Palermo</span><span role="cell">Sofía Benítez</span><span role="cell"><span class="tag tag-used">En uso</span></span><span role="cell" class="num">VDC-0042</span></div>
+            <div class="lrow" role="row"><span role="cell"><b>Redoblante</b></span><span role="cell">Depósito Palermo</span><span role="cell">—</span><span role="cell"><span class="tag tag-rep">En reparación</span></span><span role="cell" class="num">VDC-0043</span></div>
+            <div class="lrow" role="row"><span role="cell"><b>Trombón</b></span><span role="cell">Estante 3</span><span role="cell">—</span><span role="cell"><span class="tag tag-free">Libre</span></span><span role="cell" class="num">VDC-0051</span></div>
+            <div class="lrow" role="row"><span role="cell"><b>Traje de gala · talle M</b></span><span role="cell">Vestuario taller</span><span role="cell">Martín Quiroga</span><span role="cell"><span class="tag tag-used">En uso</span></span><span role="cell" class="num">VDC-0107</span></div>
+            <div class="lrow" role="row"><span role="cell"><b>Camisa bordada</b></span><span role="cell">Vestuario taller</span><span role="cell">—</span><span role="cell"><span class="tag tag-rep">Falta</span></span><span role="cell" class="num">VDC-0112</span></div>
+          </div>
+          <div class="footline">
+            <span>Mostrando 5 de 47 objetos</span>
+            <span>Estado, ubicación y responsable salen del mismo registro: no hay cifras decorativas.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Desktop · 1180 px · login con el mismo sistema</p>
+    <div class="desk">
+      <div class="loginpage">
+        <div class="loginpane">
+          <b class="brandline">VDC · Comparsa</b>
+          <div style="margin-top:8px">
+            <h2>Todo lo que la comparsa toca y se pone.</h2>
+            <p style="margin-top:12px">Entra para ver quién tiene qué antes del próximo ensayo.</p>
+          </div>
+          <ul>
+            <li><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5" stroke="#e7ede9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Asignaciones con fecha de devolución</span></li>
+            <li><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5" stroke="#e7ede9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Estado de reparación por objeto</span></li>
+            <li><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5" stroke="#e7ede9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Historial de quién lo tuvo y cuándo</span></li>
+          </ul>
+        </div>
+        <div class="formpane">
+          <h3>Entrar</h3>
+          <p class="sub">Usa el correo con el que te registró coordinación.</p>
+          <form>
+            <div class="field">
+              <label for="hd1">Correo</label>
+              <input id="hd1" type="email" value="lucia@comparsa.ar" autocomplete="email" />
+            </div>
+            <div class="field">
+              <label for="hd2">Contraseña</label>
+              <input id="hd2" type="password" value="········" autocomplete="current-password" />
+            </div>
+            <button class="btn btn-green" type="submit" style="margin-top:18px;width:auto;padding:0 30px">Entrar</button>
+            <div style="margin-top:14px"><a class="link" href="#">Olvidé mi contraseña</a></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

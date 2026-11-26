@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>06 · Paridad de idiomas · es-ES / en</title>
+<style>
+  :root{
+    color-scheme: light;
+    /* ==== misma familia de tokens que la dirección 04 ==== */
+    --paper:#f7f5f0;
+    --card:#ffffff;
+    --line:#e2dccf;
+    --line-strong:#cfc7b6;
+    --ink:#1c1a16;
+    --ink-2:#5f594c;
+    --green:#1f4a3d;
+    --green-soft:#e7ede9;
+    --ochre:#8a5a1f;
+    --ochre-line:#b5732a;
+    --ok:#2f7d50;
+    --danger:#a83a2f;
+    --r-field:9px;
+    --r-card:10px;
+    --font:"Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e6e1d6;color:var(--ink);font-family:var(--font);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .board{width:1440px;margin:0 auto;padding:40px;display:flex;flex-direction:column;gap:32px}
+  .meta{display:grid;grid-template-columns:1fr 420px;gap:32px;align-items:start;padding-bottom:24px;border-bottom:1px solid var(--line-strong)}
+  .meta h1{margin:0 0 6px;font-size:28px;letter-spacing:-0.025em}
+  .meta p{margin:0;color:var(--ink-2);max-width:66ch}
+  .tradeoff{margin-top:14px;padding:12px 14px;border-left:3px solid var(--green);background:var(--green-soft);color:#20362e;font-size:13px;border-radius:0 6px 6px 0}
+  .rules{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--ink-2)}
+  .rules b{color:var(--ink);font-weight:650}
+  .frame-label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+  .pair{display:flex;gap:32px;align-items:flex-start}
+  .phone{width:390px;border:1px solid #b9b0a0;border-radius:24px;overflow:hidden;background:var(--paper);box-shadow:0 22px 44px -28px #3b3327}
+  .note{color:var(--ink-2);font-size:12.5px;margin:0}
+  .locale-tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);border:1px solid var(--line-strong);background:var(--card);border-radius:999px;padding:3px 8px;margin-bottom:8px}
+
+  /* navegación y campos */
+  .nav-bar{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:10px}
+  .nav-bar b{color:var(--ink);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+  .nav-bar .esc{margin-left:auto;font-size:12.5px;color:var(--ink-2);text-decoration:none}
+  .nav-bar .esc:hover{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+  .btn{appearance:none;font:inherit;font-weight:650;border-radius:var(--r-field);border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;font-size:15px;text-decoration:none}
+  .btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .btn-green{background:var(--green);color:#fff;width:100%}
+  .link{color:var(--green);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field + .field{margin-top:14px}
+  .field label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);font-weight:700}
+  .field input{appearance:none;width:100%;min-height:46px;padding:11px 12px;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-field)}
+  .field input::placeholder{color:#6f6857}
+  .field input:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .field .help{margin:0;font-size:12px;color:var(--ink-2)}
+
+  .loginphone{min-height:640px;display:flex;flex-direction:column;background:var(--paper)}
+  .loginbody{padding:24px 20px 28px;display:flex;flex-direction:column;gap:18px;flex:1}
+  .loginbody h2{margin:0;font-size:29px;line-height:1.12;letter-spacing:-0.03em;font-weight:650}
+  .loginbody .lede{margin:8px 0 0;color:var(--ink-2);max-width:34ch;font-size:13.5px}
+  .loginbody .foot{margin:auto 0 0;font-size:12.5px;color:var(--ink-2)}
+
+  .wizard{min-height:640px;display:flex;flex-direction:column;background:var(--paper)}
+  .wiz-head{padding:16px 20px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+  .wiz-head .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .wiz-head .top b{font-size:15px;letter-spacing:-0.01em}
+  .wiz-head .top span{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;text-align:right}
+  .bar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px 0 10px}
+  .bar i{height:4px;border-radius:999px;background:#e9e4d8}
+  .bar i.now{background:var(--ochre)}
+  .steps{list-style:none;margin:0;padding:0;display:flex;justify-content:space-between;gap:8px}
+  .steps li{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;color:var(--ink-2)}
+  .steps li .dot{width:17px;height:17px;border-radius:999px;display:grid;place-items:center;font-size:10px;font-weight:700;border:1px solid var(--line-strong);color:var(--ink-2);background:var(--paper);flex:0 0 auto}
+  .steps li[aria-current=step]{color:var(--ink)}
+  .steps li[aria-current=step] .dot{background:var(--card);border-color:var(--ochre-line);color:var(--ochre);border-width:2px}
+  .wiz-body{padding:20px;display:flex;flex-direction:column;gap:16px;flex:1}
+  .wiz-body h2{margin:0;font-size:22px;line-height:1.15;letter-spacing:-0.025em}
+  .wiz-body .lede{margin:6px 0 0;font-size:13.5px;color:var(--ink-2);max-width:36ch}
+  .wiz-foot{padding:12px 20px 16px;background:var(--card);border-top:1px solid var(--line)}
+  table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;font-size:13px}
+  th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line)}
+  thead th{background:#f2efe7;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);border-bottom:1px solid var(--line-strong)}
+  tbody tr:last-child td{border-bottom:0}
+  td code{font-family:var(--mono);font-size:11.5px;color:var(--ink-2)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="meta">
+    <div>
+      <h1>06 · Paridad de idiomas · es-ES / en</h1>
+      <p>Toda la interfaz existe completa en inglés y completa en español de España, con las mismas pantallas, el mismo orden y los mismos campos: no hay un idioma de primera y otro de segunda. El español usa tuteo (tú) en todas partes —nunca voseo ni formas regionales— y el inglés usa frases cortas en <i>sentence case</i>. Cada cadena vive en su archivo de traducción; ninguna queda escrita a mano en un componente.</p>
+      <div class="tradeoff"><b>Tradeoff:</b> la paridad obliga a revisar cada cadena nueva dos veces y a reservar espacio para la versión más larga; el precio de no hacerlo es un idioma que se rompe en silencio (etiquetas cortadas, botones que no crecen, «Atrás» que se queda sin sitio en el pie).</div>
+    </div>
+    <div>
+      <p class="frame-label">Reglas de redacción</p>
+      <ul class="rules">
+        <li><b>es-ES:</b> tuteo siempre. «Entra», «Puedes», «Pídele», «¿Has olvidado tu contraseña?». Prohibido «entrá», «podés», «pedile», «vos».</li>
+        <li><b>es-ES:</b> «Contraseña», «Correo electrónico», «Teléfono», «Código de invitación», «Iniciar sesión», «Crear cuenta», «Atrás», «Continuar».</li>
+        <li><b>en:</b> «Password», «Email address», «Phone number», «Invitation code», «Sign in», «Create account», «Back», «Continue».</li>
+        <li><b>Formato:</b> fechas DD/MM/AAAA y hora 24 h en ambos idiomas; en inglés se mantiene el orden europeo para no cambiar el dato.</li>
+        <li><b>Progreso:</b> «Paso 2 de 3» / «Step 2 of 3», nunca «2/3» pelado.</li>
+        <li><b>Sin truncar:</b> los botones crecen en alto y las etiquetas envuelven; nada de <code>text-overflow</code> en acciones.</li>
+        <li><b>Idioma declarado:</b> <code>&lt;html lang&gt;</code> cambia con la ruta <code>[lng]</code>; los errores de backend se traducen por código, nunca se muestran crudos.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Mobile · 390 px · la misma pantalla en los dos idiomas</p>
+    <div class="pair">
+      <figure style="margin:0">
+        <div class="phone">
+          <div class="loginphone">
+            <div class="nav-bar">
+              <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="25.6" height="25.6" rx="7" stroke="#1f4a3d" stroke-width="1.8"/><path d="M8.5 19V9.5L19.5 19V9.5" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round"/></svg>
+              <b lang="es">VDC Comparsa</b>
+            </div>
+            <div class="loginbody" lang="es">
+              <div>
+                <h2>Tu inventario, en orden.</h2>
+                <p class="lede">Instrumentos y vestuario: quién los tiene, dónde están y qué falta reponer.</p>
+              </div>
+              <form>
+                <div class="field">
+                  <label for="es1">Correo electrónico</label>
+                  <input id="es1" type="email" value="lucia@comparsa.es" autocomplete="email" />
+                </div>
+                <div class="field">
+                  <label for="es2">Contraseña</label>
+                  <input id="es2" type="password" value="········" autocomplete="current-password" />
+                </div>
+                <div style="margin-top:18px"><button class="btn btn-green" type="submit">Iniciar sesión</button></div>
+                <div style="display:flex;justify-content:space-between;gap:12px;margin-top:14px">
+                  <a class="link" href="#">¿Has olvidado tu contraseña?</a>
+                  <a class="link" href="#">Crear cuenta</a>
+                </div>
+              </form>
+              <p class="foot">¿Es tu primera vez? Pídele a coordinación que te habilite el acceso.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption style="margin-top:10px;width:390px">
+          <span class="locale-tag">es-ES · tuteo</span>
+          <p class="note">«Iniciar sesión», «Contraseña», «¿Has olvidado tu contraseña?»: pretérito perfecto y tú, sin voseo.</p>
+        </figcaption>
+      </figure>
+
+      <figure style="margin:0">
+        <div class="phone">
+          <div class="loginphone">
+            <div class="nav-bar">
+              <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="25.6" height="25.6" rx="7" stroke="#1f4a3d" stroke-width="1.8"/><path d="M8.5 19V9.5L19.5 19V9.5" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round"/></svg>
+              <b lang="en">VDC Comparsa</b>
+            </div>
+            <div class="loginbody" lang="en">
+              <div>
+                <h2>Your inventory, in order.</h2>
+                <p class="lede">Instruments and costumes: who has them, where they are and what needs replacing.</p>
+              </div>
+              <form>
+                <div class="field">
+                  <label for="en1">Email address</label>
+                  <input id="en1" type="email" value="lucia@comparsa.es" autocomplete="email" />
+                </div>
+                <div class="field">
+                  <label for="en2">Password</label>
+                  <input id="en2" type="password" value="········" autocomplete="current-password" />
+                </div>
+                <div style="margin-top:18px"><button class="btn btn-green" type="submit">Sign in</button></div>
+                <div style="display:flex;justify-content:space-between;gap:12px;margin-top:14px">
+                  <a class="link" href="#">Forgot your password?</a>
+                  <a class="link" href="#">Create account</a>
+                </div>
+              </form>
+              <p class="foot">First time here? Ask coordination to enable your access.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption style="margin-top:10px;width:390px">
+          <span class="locale-tag">en · sentence case</span>
+          <p class="note">«Email address» es la cadena más larga de la etiqueta: cabe en una línea a 390&nbsp;px y envuelve sin cortar a 200&nbsp;% de zum.</p>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Mobile · 390 px · registro, paso 1 en los dos idiomas</p>
+    <div class="pair">
+      <figure style="margin:0">
+        <div class="phone">
+          <div class="wizard">
+            <div class="nav-bar">
+              <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="25.6" height="25.6" rx="7" stroke="#1f4a3d" stroke-width="1.8"/><path d="M8.5 19V9.5L19.5 19V9.5" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round"/></svg>
+              <b lang="es">Crear cuenta</b>
+              <a class="esc" href="#">Salir</a>
+            </div>
+            <div class="wiz-head" lang="es">
+              <div class="top"><b>Invitación</b><span>Paso 1 de 3</span></div>
+              <div class="bar" role="img" aria-label="Progreso: paso 1 de 3"><i class="now"></i><i></i><i></i></div>
+              <ol class="steps" aria-label="Pasos del registro">
+                <li aria-current="step"><span class="dot">1</span>Invitación</li>
+                <li><span class="dot">2</span>Quién eres</li>
+                <li><span class="dot">3</span>Acceso y rol</li>
+              </ol>
+            </div>
+            <div class="wiz-body" lang="es">
+              <div>
+                <h2>Empecemos por tu invitación</h2>
+                <p class="lede">Coordinación te ha pasado un código. Lo validamos ahora para que no rellenes todo en vano.</p>
+              </div>
+              <div class="field" style="margin-top:2px">
+                <label for="es3">Código de invitación</label>
+                <input id="es3" type="text" value="CMP-2026-4F7A" />
+                <p class="help">Formato CMP-AÑO-CÓDIGO. Está en el correo de coordinación.</p>
+              </div>
+            </div>
+            <div class="wiz-foot"><button class="btn btn-green">Validar y continuar</button></div>
+          </div>
+        </div>
+        <figcaption style="margin-top:10px;width:390px">
+          <span class="locale-tag">es-ES</span>
+          <p class="note">«Validar y continuar» ocupa el ancho completo del pie: una sola acción primaria por paso.</p>
+        </figcaption>
+      </figure>
+
+      <figure style="margin:0">
+        <div class="phone">
+          <div class="wizard">
+            <div class="nav-bar">
+              <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="25.6" height="25.6" rx="7" stroke="#1f4a3d" stroke-width="1.8"/><path d="M8.5 19V9.5L19.5 19V9.5" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round"/></svg>
+              <b lang="en">Create account</b>
+              <a class="esc" href="#">Exit</a>
+            </div>
+            <div class="wiz-head" lang="en">
+              <div class="top"><b>Invitation</b><span>Step 1 of 3</span></div>
+              <div class="bar" role="img" aria-label="Progress: step 1 of 3"><i class="now"></i><i></i><i></i></div>
+              <ol class="steps" aria-label="Registration steps">
+                <li aria-current="step"><span class="dot">1</span>Invitation</li>
+                <li><span class="dot">2</span>About you</li>
+                <li><span class="dot">3</span>Access and role</li>
+              </ol>
+            </div>
+            <div class="wiz-body" lang="en">
+              <div>
+                <h2>Let’s start with your invitation</h2>
+                <p class="lede">Coordination has sent you a code. We validate it now so you don’t fill in everything for nothing.</p>
+              </div>
+              <div class="field" style="margin-top:2px">
+                <label for="en3">Invitation code</label>
+                <input id="en3" type="text" value="CMP-2026-4F7A" />
+                <p class="help">Format CMP-YEAR-CODE. It is in the email from coordination.</p>
+              </div>
+            </div>
+            <div class="wiz-foot"><button class="btn btn-green">Validate and continue</button></div>
+          </div>
+        </div>
+        <figcaption style="margin-top:10px;width:390px">
+          <span class="locale-tag">en</span>
+          <p class="note">«Step 1 of 3» y tres nombres de paso más largos: el indicador sigue entrando en una línea.</p>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Terminología fijada · mismas claves, dos idiomas</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Clave</th><th scope="col">es-ES</th><th scope="col">en</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>login.email</code></td><td>Correo electrónico</td><td>Email address</td></tr>
+        <tr><td><code>login.password</code></td><td>Contraseña</td><td>Password</td></tr>
+        <tr><td><code>login.button.text</code></td><td>Iniciar sesión</td><td>Sign in</td></tr>
+        <tr><td><code>registry.username</code></td><td>Nombre</td><td>First name</td></tr>
+        <tr><td><code>registry.surnames</code></td><td>Apellidos</td><td>Surnames</td></tr>
+        <tr><td><code>registry.phone</code></td><td>Teléfono</td><td>Phone number</td></tr>
+        <tr><td><code>registry.invitationToken</code></td><td>Código de invitación</td><td>Invitation code</td></tr>
+        <tr><td><code>registry.playedInstrumentTypes</code></td><td>¿Qué instrumentos tocas?</td><td>What do you play?</td></tr>
+        <tr><td><code>registry.button.text</code></td><td>Crear cuenta</td><td>Create account</td></tr>
+        <tr><td><code>registry.button.wait</code></td><td>Creando cuenta…</td><td>Creating account…</td></tr>
+        <tr><td>pasos</td><td>Paso 2 de 3</td><td>Step 2 of 3</td></tr>
+        <tr><td>navegación</td><td>Atrás / Continuar</td><td>Back / Continue</td></tr>
+        <tr><td>secciones</td><td>Resumen · Inventario · Músicos · Ajustes</td><td>Overview · Inventory · Members · Settings</td></tr>
+        <tr><td>estado</td><td>Libre · En uso · En reparación · Falta</td><td>Available · In use · Under repair · Missing</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

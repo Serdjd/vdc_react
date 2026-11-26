@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>05 · Registro multipasos</title>
+<style>
+  :root{
+    color-scheme: light;
+    /* ==== misma familia de tokens que la dirección 04 ==== */
+    --paper:#f7f5f0;
+    --card:#ffffff;
+    --line:#e2dccf;
+    --line-strong:#cfc7b6;
+    --ink:#1c1a16;
+    --ink-2:#5f594c;
+    --green:#1f4a3d;
+    --green-soft:#e7ede9;
+    --ochre:#8a5a1f;
+    --ochre-line:#b5732a;
+    --ok:#2f7d50;
+    --danger:#a83a2f;
+    --r-field:9px;
+    --r-card:10px;
+    --font:"Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e6e1d6;color:var(--ink);font-family:var(--font);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .board{width:1440px;margin:0 auto;padding:40px;display:flex;flex-direction:column;gap:32px}
+  .meta{display:grid;grid-template-columns:1fr 440px;gap:32px;align-items:start;padding-bottom:24px;border-bottom:1px solid var(--line-strong)}
+  .meta h1{margin:0 0 6px;font-size:28px;letter-spacing:-0.025em}
+  .meta p{margin:0;color:var(--ink-2);max-width:68ch}
+  .tradeoff{margin-top:14px;padding:12px 14px;border-left:3px solid var(--green);background:var(--green-soft);color:#20362e;font-size:13px;border-radius:0 6px 6px 0}
+  .fields-map{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2)}
+  .fields-map b{color:var(--ink);font-family:var(--mono);font-size:11.5px;font-weight:600}
+  .frame-label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+  .strip{display:flex;gap:24px;align-items:flex-start}
+  .phone{width:390px;border:1px solid #b9b0a0;border-radius:24px;overflow:hidden;background:var(--paper);box-shadow:0 22px 44px -28px #3b3327}
+  .desk{width:1180px;border:1px solid #b9b0a0;border-radius:12px;overflow:hidden;background:var(--paper);box-shadow:0 22px 44px -28px #3b3327;margin-left:auto;margin-right:auto}
+  .note{color:var(--ink-2);font-size:12.5px;margin:0}
+
+  /* navegación y campos: idénticos a la dirección 04 */
+  .nav-bar{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:10px}
+  .nav-bar b{color:var(--ink);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+  .nav-bar .esc{margin-left:auto;font-size:12.5px;color:var(--ink-2);text-decoration:none}
+  .nav-bar .esc:hover{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+  .avatar{width:32px;height:32px;border-radius:999px;background:var(--green-soft);border:1px solid #c4d4cb;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--green);flex:0 0 auto}
+  .btn{appearance:none;font:inherit;font-weight:650;border-radius:var(--r-field);border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;font-size:15px;text-decoration:none}
+  .btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-line{background:transparent;border-color:var(--line-strong);color:var(--ink)}
+  .btn-line:hover{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+  .link{color:var(--green);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field + .field{margin-top:14px}
+  .field label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);font-weight:700}
+  .field input{appearance:none;width:100%;min-height:46px;padding:11px 12px;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-field)}
+  .field input::placeholder{color:#6f6857}
+  .field input:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .field.invalid input{border-color:var(--danger);background:#fdf6f4}
+  .field.invalid input:focus-visible{outline-color:var(--danger)}
+  .field .help{margin:0;font-size:12px;color:var(--ink-2)}
+  .err{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:12.5px;color:var(--danger);font-weight:600}
+  .err svg{flex:0 0 auto;margin-top:2px}
+
+  /* ---------- indicador de pasos ---------- */
+  .wizard{min-height:690px;display:flex;flex-direction:column;background:var(--paper)}
+  .wiz-head{padding:16px 20px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+  .wiz-head .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .wiz-head .top b{font-size:15px;letter-spacing:-0.01em}
+  .wiz-head .top span{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .bar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px 0 10px}
+  .bar i{height:4px;border-radius:999px;background:#e9e4d8}
+  .bar i.done{background:var(--green)}
+  .bar i.now{background:var(--ochre)}
+  .steps{list-style:none;margin:0;padding:0;display:flex;justify-content:space-between;gap:8px}
+  .steps li{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;color:var(--ink-2);letter-spacing:.01em}
+  .steps li .dot{width:17px;height:17px;border-radius:999px;display:grid;place-items:center;font-size:10px;font-weight:700;border:1px solid var(--line-strong);color:var(--ink-2);background:var(--paper);flex:0 0 auto}
+  .steps li.done{color:var(--green)}
+  .steps li.done .dot{background:var(--green);border-color:var(--green);color:#fff}
+  .steps li[aria-current=step]{color:var(--ink)}
+  .steps li[aria-current=step] .dot{background:var(--card);border-color:var(--ochre-line);color:var(--ochre);border-width:2px}
+
+  .wiz-body{padding:20px;display:flex;flex-direction:column;gap:16px;flex:1}
+  .wiz-body h2{margin:0;font-size:23px;line-height:1.15;letter-spacing:-0.025em}
+  .wiz-body .lede{margin:6px 0 0;font-size:13.5px;color:var(--ink-2);max-width:34ch}
+  .wiz-foot{padding:12px 20px 16px;background:var(--card);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
+  .wiz-foot .btn-green{flex:1}
+  .wiz-foot .btn-line{flex:0 0 auto}
+
+  /* resumen de lo ya cargado */
+  .recap{border:1px solid var(--line-strong);border-radius:var(--r-card);background:var(--card);padding:11px 12px;display:flex;flex-direction:column;gap:2px}
+  .recap .rt{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .recap .rt b{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+  .recap .rt button{appearance:none;border:0;background:none;font:inherit;font-size:12.5px;font-weight:650;color:var(--green);cursor:pointer;padding:4px 2px;border-radius:4px}
+  .recap .rt button:hover{text-decoration:underline;text-underline-offset:3px}
+  .recap .rt button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .recap p{margin:0;font-size:13.5px;color:var(--ink);display:flex;align-items:center;gap:7px}
+  .recap p svg{flex:0 0 auto}
+
+  /* selector de instrumentos */
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{min-height:42px;display:inline-flex;align-items:center;gap:7px;padding:0 13px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink-2);font-size:13.5px;font-weight:600;cursor:pointer}
+  .chip:hover{border-color:var(--green);color:var(--green)}
+  .chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+  .chip[aria-pressed=true] svg{opacity:1}
+  .chip svg{opacity:0}
+  .chip:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+  /* ---------- desktop ---------- */
+  .wizarddesk{display:grid;grid-template-columns:420px 1fr;min-height:600px}
+  .steppane{background:var(--green);padding:34px 32px;display:flex;flex-direction:column;gap:22px}
+  .steppane .brandline{color:#c4d4cb;font-size:12.5px;letter-spacing:.15em;text-transform:uppercase}
+  .steppane h2{margin:0;color:#ffffff;font-size:27px;line-height:1.15;letter-spacing:-0.03em;font-weight:600}
+  .steppane .ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:0}
+  .steppane .ol li{display:flex;gap:12px;padding:12px 0;border-top:1px solid #6e9e8b}
+  .steppane .ol li:first-child{border-top:0}
+  .steppane .ol .dot{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font-size:11.5px;font-weight:700;flex:0 0 auto;border:1px solid #6e9e8b;color:#e7ede9}
+  .steppane .ol .t{display:flex;flex-direction:column;gap:1px}
+  .steppane .ol .t b{color:#ffffff;font-size:14px;font-weight:650}
+  .steppane .ol .t span{color:#c4d4cb;font-size:12.5px}
+  .steppane .ol li.done .dot{background:#e7ede9;border-color:#e7ede9;color:var(--green)}
+  .steppane .ol li.now .dot{background:var(--ochre-line);border-color:var(--ochre-line);color:#1c1a16}
+  .steppane .ol li.now .t b{outline-offset:2px}
+  .steppane .help{margin:auto 0 0;color:#e7ede9;font-size:12.5px;max-width:30ch}
+  .formpane{padding:38px 46px;display:flex;flex-direction:column;gap:16px;background:var(--paper);justify-content:center}
+  .formpane .head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+  .formpane .head h3{margin:0;font-size:25px;letter-spacing:-0.025em}
+  .formpane .head span{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .formpane .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .formpane form{display:flex;flex-direction:column;gap:14px;max-width:560px}
+  .formpane .row2 .field + .field{margin-top:0}
+  .formpane .actions{display:flex;gap:10px;align-items:center;margin-top:6px}
+  .formpane .actions .btn-green{padding:0 26px}
+  .formpane .keep{font-size:12.5px;color:var(--ink-2);margin:0;display:flex;align-items:center;gap:7px}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="meta">
+    <div>
+      <h1>05 · Registro multipasos</h1>
+      <p>Los 7 campos del registro real se reparten en 3 pasos con un criterio, no por azar: primero el permiso, después la persona, por último el acceso. El paso de invitación va primero porque un código inválido invalida todo lo demás; nadie carga cinco campos para descubrir al final que el código estaba usado. Cada paso tiene una sola acción primaria, validación propia y el resumen de lo ya cargado con su «Editar».</p>
+      <ul class="fields-map">
+        <li><b>Paso 1 · Invitación</b> — invitationToken</li>
+        <li><b>Paso 2 · Quién eres</b> — username, surnames, phone</li>
+        <li><b>Paso 3 · Acceso y rol</b> — email, password, playedInstrumentTypeIds</li>
+      </ul>
+      <div class="tradeoff"><b>Tradeoff:</b> menos campos por pantalla y errores tempranos; el precio es más estado en el cliente (borrador entre pasos) y que el alta deja de ser una sola llamada, así que el último paso tiene que confirmar contra el backend antes de crear la cuenta.</div>
+    </div>
+    <div>
+      <p class="frame-label">Reglas del componente</p>
+      <ul class="fields-map">
+        <li>· Progreso siempre visible: «Paso N de 3», barra y nombres con el paso actual anunciado.</li>
+        <li>· Sin «Atrás» en el paso 1; en los demás vuelve sin perder lo escrito.</li>
+        <li>· El error se muestra junto al campo, con el foco en el campo inválido, no como banner general.</li>
+        <li>· Paso 3 confirma y recién ahí crea la cuenta: «Crear cuenta» cambia a «Creando cuenta…» y queda deshabilitado.</li>
+        <li>· Instrumentos como selección múltiple real, no texto libre con ayuda.</li>
+        <li>· Salir del alta avisa que el borrador se conserva.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Mobile · 390 px · paso 1 con error, paso 2 y paso 3</p>
+    <div class="strip">
+      <!-- paso 1 -->
+      <figure style="margin:0">
+        <div class="phone">
+          <div class="wizard">
+            <div class="nav-bar">
+              <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="25.6" height="25.6" rx="7" stroke="#1f4a3d" stroke-width="1.8"/><path d="M8.5 19V9.5L19.5 19V9.5" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round"/></svg>
+              <b>Crear cuenta</b>
+              <a class="esc" href="#">Salir</a>
+            </div>
+            <div class="wiz-head">
+              <div class="top"><b>Invitación</b><span>Paso 1 de 3</span></div>
+              <div class="bar" role="img" aria-label="Progreso: paso 1 de 3"><i class="now"></i><i></i><i></i></div>
+              <ol class="steps" aria-label="Pasos del registro">
+                <li aria-current="step"><span class="dot">1</span>Invitación</li>
+                <li><span class="dot">2</span>Quién eres</li>
+                <li><span class="dot">3</span>Acceso</li>
+              </ol>
+            </div>
+            <div class="wiz-body">
+              <div>
+                <h2>Empecemos por tu invitación</h2>
+                <p class="lede">Coordinación te ha pasado un código. Lo validamos ahora para que no rellenes todo en vano.</p>
+              </div>
+              <div class="field invalid" style="margin-top:2px">
+                <label for="w1">Código de invitación</label>
+                <input id="w1" type="text" value="CMP-2026-4F7A" aria-invalid="true" aria-describedby="w1-help w1-err" />
+                <p class="err" id="w1-err" role="alert">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.4" stroke="#a83a2f" stroke-width="1.6"/><path d="M8 4.8v4M8 11v.4" stroke="#a83a2f" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  Ese código ya ha sido usado por otra persona.
+                </p>
+                <p class="help" id="w1-help">Formato CMP-AÑO-CÓDIGO. Está en el correo de coordinación.</p>
+              </div>
+            </div>
+            <div class="wiz-foot">
+              <button class="btn btn-green">Validar y seguir</button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="note" style="margin-top:10px;width:390px">Paso 1: una sola decisión y el error en el campo. Sin «Atrás» porque no hay a dónde volver.</figcaption>
+      </figure>
+
+      <!-- paso 2 -->
+      <figure style="margin:0">
+        <div class="phone">
+          <div class="wizard">
+            <div class="nav-bar">
+              <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="25.6" height="25.6" rx="7" stroke="#1f4a3d" stroke-width="1.8"/><path d="M8.5 19V9.5L19.5 19V9.5" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round"/></svg>
+              <b>Crear cuenta</b>
+              <a class="esc" href="#">Salir</a>
+            </div>
+            <div class="wiz-head">
+              <div class="top"><b>Quién eres</b><span>Paso 2 de 3</span></div>
+              <div class="bar" role="img" aria-label="Progreso: paso 2 de 3"><i class="done"></i><i class="now"></i><i></i></div>
+              <ol class="steps" aria-label="Pasos del registro">
+                <li class="done"><span class="dot"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" aria-hidden="true"><path d="m1.6 6.2 2.6 2.6L10.4 3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Invitación</li>
+                <li aria-current="step"><span class="dot">2</span>Quién eres</li>
+                <li><span class="dot">3</span>Acceso</li>
+              </ol>
+            </div>
+            <div class="wiz-body">
+              <div class="recap">
+                <div class="rt"><b>Paso 1</b><button type="button">Editar</button></div>
+                <p><svg viewBox="0 0 14 14" width="13" height="13" fill="none" aria-hidden="true"><path d="m2 7.4 3 3L12 3.6" stroke="#2f7d50" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>CMP-2026-4F7A · validada</p>
+              </div>
+              <div>
+                <h2>¿Cómo te llamas?</h2>
+                <p class="lede">Así te verá el resto de la comparsa cuando pidas un instrumento.</p>
+              </div>
+              <div>
+                <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                  <div class="field" style="margin-top:0">
+                    <label for="w2">Nombre</label>
+                    <input id="w2" type="text" value="Lucía" autocomplete="given-name" />
+                  </div>
+                  <div class="field" style="margin-top:0">
+                    <label for="w3">Apellidos</label>
+                    <input id="w3" type="text" value="Ferrer" autocomplete="family-name" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="w4">Teléfono</label>
+                  <input id="w4" type="tel" value="+54 9 11 5555 0142" autocomplete="tel" />
+                  <p class="help">Solo para avisos de devolución.</p>
+                </div>
+              </div>
+            </div>
+            <div class="wiz-foot">
+              <button class="btn btn-line">Atrás</button>
+              <button class="btn btn-green">Continuar</button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="note" style="margin-top:10px;width:390px">Paso 2: el paso anterior queda como resumen editable, no como campos repetidos. La acción primaria está al alcance del pulgar.</figcaption>
+      </figure>
+
+      <!-- paso 3 -->
+      <figure style="margin:0">
+        <div class="phone">
+          <div class="wizard">
+            <div class="nav-bar">
+              <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.2" y="1.2" width="25.6" height="25.6" rx="7" stroke="#1f4a3d" stroke-width="1.8"/><path d="M8.5 19V9.5L19.5 19V9.5" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round"/></svg>
+              <b>Crear cuenta</b>
+              <a class="esc" href="#">Salir</a>
+            </div>
+            <div class="wiz-head">
+              <div class="top"><b>Acceso y rol</b><span>Paso 3 de 3</span></div>
+              <div class="bar" role="img" aria-label="Progreso: paso 3 de 3"><i class="done"></i><i class="done"></i><i class="now"></i></div>
+              <ol class="steps" aria-label="Pasos del registro">
+                <li class="done"><span class="dot"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" aria-hidden="true"><path d="m1.6 6.2 2.6 2.6L10.4 3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Invitación</li>
+                <li class="done"><span class="dot"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" aria-hidden="true"><path d="m1.6 6.2 2.6 2.6L10.4 3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Quién eres</li>
+                <li aria-current="step"><span class="dot">3</span>Acceso</li>
+              </ol>
+            </div>
+            <div class="wiz-body">
+              <div class="recap">
+                <div class="rt"><b>Quién eres</b><button type="button">Editar</button></div>
+                <p><svg viewBox="0 0 14 14" width="13" height="13" fill="none" aria-hidden="true"><path d="m2 7.4 3 3L12 3.6" stroke="#2f7d50" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Lucía Ferrer · +54 9 11 5555 0142</p>
+              </div>
+              <div class="field" style="margin-top:0">
+                <label for="w5">Correo</label>
+                <input id="w5" type="email" value="lucia@comparsa.ar" autocomplete="email" />
+              </div>
+              <div class="field">
+                <label for="w6">Contraseña</label>
+                <input id="w6" type="password" value="············" autocomplete="new-password" />
+                <p class="help">Mínimo 10 caracteres. Puedes mostrarla antes de continuar.</p>
+              </div>
+              <div class="field">
+                <label id="w7-l">¿Qué tocas?</label>
+                <div class="chips" role="group" aria-labelledby="w7-l">
+                  <button class="chip" aria-pressed="true"><svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true"><path d="m1.6 6.2 2.6 2.6L10.4 3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Bombo legüero</button>
+                  <button class="chip" aria-pressed="true"><svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true"><path d="m1.6 6.2 2.6 2.6L10.4 3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Redoblante</button>
+                  <button class="chip" aria-pressed="false"><svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true"><path d="m1.6 6.2 2.6 2.6L10.4 3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Trombón</button>
+                  <button class="chip" aria-pressed="false"><svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true"><path d="m1.6 6.2 2.6 2.6L10.4 3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Platillos</button>
+                </div>
+                <p class="help">Puedes elegir más de uno. Coordinación lo ajusta después.</p>
+              </div>
+            </div>
+            <div class="wiz-foot">
+              <button class="btn btn-line">Atrás</button>
+              <button class="btn btn-green">Crear cuenta</button>
+            </div>
+          </div>
+        </div>
+        <figcaption class="note" style="margin-top:10px;width:390px">Paso 3: los instrumentos pasan de texto libre con ayuda a selección múltiple. Al confirmar, el botón pasa a «Creando cuenta…» y se deshabilita.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Desktop · 1180 px · paso 2 con el mapa de pasos a la vista</p>
+    <div class="desk">
+      <div class="wizarddesk">
+        <div class="steppane">
+          <b class="brandline">VDC · Comparsa · Alta</b>
+          <h2>Diez minutos y estás en la lista.</h2>
+          <ol class="ol" aria-label="Pasos del registro">
+            <li class="done">
+              <span class="dot"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" aria-hidden="true"><path d="m1.6 6.2 2.6 2.6L10.4 3" stroke="#1f4a3d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="t"><b>Invitación</b><span>CMP-2026-4F7A · validada</span></span>
+            </li>
+            <li class="now">
+              <span class="dot">2</span>
+              <span class="t"><b>Quién eres</b><span>Nombre, apellidos y teléfono</span></span>
+            </li>
+            <li>
+              <span class="dot">3</span>
+              <span class="t"><b>Acceso y rol</b><span>Correo, contraseña e instrumentos</span></span>
+            </li>
+          </ol>
+          <p class="help">Lo que rellenes queda guardado como borrador: puedes salir y volver con el mismo código.</p>
+        </div>
+
+        <div class="formpane">
+          <div class="head">
+            <h3>¿Cómo te llamas?</h3>
+            <span>Paso 2 de 3</span>
+          </div>
+          <form>
+            <div class="row2">
+              <div class="field">
+                <label for="d1">Nombre</label>
+                <input id="d1" type="text" value="Lucía" autocomplete="given-name" />
+              </div>
+              <div class="field">
+                <label for="d2">Apellidos</label>
+                <input id="d2" type="text" value="Ferrer" autocomplete="family-name" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="d3">Teléfono</label>
+              <input id="d3" type="tel" value="+54 9 11 5555 0142" autocomplete="tel" />
+              <p class="help">Solo para avisos de devolución.</p>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn-line">Atrás</button>
+              <button type="submit" class="btn btn-green">Continuar</button>
+              <p class="keep">
+                <svg viewBox="0 0 14 14" width="13" height="13" fill="none" aria-hidden="true"><path d="m2 7.4 3 3L12 3.6" stroke="#2f7d50" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Paso 1 completo
+              </p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
