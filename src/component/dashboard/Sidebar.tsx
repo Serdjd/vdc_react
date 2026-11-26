@@ -64,81 +64,100 @@ const SECTIONS: Section[] = [
   },
 ];
 
-export default function Sidebar({
-  open,
-  onClose,
-  onNavigate,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onNavigate: () => void;
-}) {
-  const { t } = useT("auth");
+/** Destination classes for both shapes: paper only, the active one filled green (S3, S4). */
+const ITEM_BASE =
+  "font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green";
+const ITEM_IDLE = "text-ink-2 hover:bg-green-soft hover:text-green";
+const ITEM_ACTIVE = "bg-green font-semibold text-white";
+const RAIL_ITEM = `flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm ${ITEM_BASE}`;
+const PILL_ITEM = `flex min-h-11 items-center whitespace-nowrap rounded-full px-3.5 text-sm ${ITEM_BASE}`;
+
+/**
+ * Locale, current path and the resolved state of every destination, so the rail and the mobile
+ * row cannot drift apart and both mark the active location the same way.
+ */
+function useDestinations() {
   const params = useParams<{ lng?: string }>();
   const pathname = usePathname();
   const lng = params?.lng ?? "es";
 
+  return SECTIONS.map((section) => {
+    const href = `/${lng}/${section.segment}`;
+    const active =
+      pathname === href ||
+      (section.segment !== "dashboard" && pathname.startsWith(`${href}/`));
+
+    return { ...section, href, active };
+  });
+}
+
+/**
+ * The desktop rail: a 248 px white column that replaces the old drawer, so no breakpoint opens or
+ * closes navigation. The rail paints the same paper as the content and stretches the whole grid
+ * column while its own frame stays put, which keeps the sections reachable on a long page.
+ */
+export default function Sidebar() {
+  const { t } = useT("auth");
+  const destinations = useDestinations();
+
   return (
-    <>
-      {open && (
-        <button
-          type="button"
-          aria-label={t("dashboard.nav.close")}
-          onClick={onClose}
-          className="fixed inset-0 z-30 bg-black/60 md:hidden"
-        />
-      )}
+    <aside className="hidden border-r border-border bg-surface md:block">
+      <div className="sticky top-0 flex h-screen flex-col overflow-y-auto px-3.5 py-5">
+        <p className="px-1.5 text-sm font-semibold tracking-tight text-ink">
+          {t("dashboard.nav.brand")}
+        </p>
 
-      <aside
-        aria-label={t("dashboard.nav.label")}
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-surface border-r border-border transition-transform duration-200 md:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="flex items-center justify-between gap-2 px-5 py-5 border-b border-border">
-          <p className="text-primary font-semibold tracking-tight">
-            {t("dashboard.nav.brand")}
-          </p>
-          <button
-            type="button"
-            aria-label={t("dashboard.nav.close")}
-            onClick={onClose}
-            className="md:hidden text-muted hover:text-primary text-xl leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50 rounded-lg px-1"
-          >
-            ×
-          </button>
-        </div>
-
-        <nav className="flex-1 overflow-y-auto p-3">
-          <ul className="flex flex-col gap-1">
-            {SECTIONS.map((section) => {
-              const href = `/${lng}/${section.segment}`;
-              const active =
-                pathname === href ||
-                (section.segment !== "dashboard" &&
-                  pathname.startsWith(`${href}/`));
-
-              return (
-                <li key={section.segment}>
-                  <Link
-                    href={href}
-                    onClick={onNavigate}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50 ${
-                      active
-                        ? "bg-yellow/10 text-yellow font-medium"
-                        : "text-muted hover:bg-raised hover:text-primary"
-                    }`}
-                  >
-                    {section.icon}
-                    <span className="truncate">{t(section.labelKey)}</span>
-                  </Link>
-                </li>
-              );
-            })}
+        <nav aria-label={t("dashboard.nav.label")} className="mt-5 flex-1">
+          <ul className="flex flex-col gap-0.5">
+            {destinations.map((destination) => (
+              <li key={destination.segment}>
+                <Link
+                  href={destination.href}
+                  aria-current={destination.active ? "page" : undefined}
+                  className={`${RAIL_ITEM} ${
+                    destination.active ? ITEM_ACTIVE : ITEM_IDLE
+                  }`}
+                >
+                  {destination.icon}
+                  <span className="truncate">{t(destination.labelKey)}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
-      </aside>
-    </>
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * The same destinations as a horizontally scrollable row of labelled pills for the phone, right
+ * under the header: the active location is on screen, nothing has to be opened (S2).
+ */
+export function SectionPills() {
+  const { t } = useT("auth");
+  const destinations = useDestinations();
+
+  return (
+    <nav
+      aria-label={t("dashboard.nav.label")}
+      className="sticky top-16 z-10 border-b border-border bg-surface md:hidden"
+    >
+      <ul className="flex gap-1 overflow-x-auto px-3 py-2">
+        {destinations.map((destination) => (
+          <li key={destination.segment} className="shrink-0">
+            <Link
+              href={destination.href}
+              aria-current={destination.active ? "page" : undefined}
+              className={`${PILL_ITEM} ${
+                destination.active ? ITEM_ACTIVE : ITEM_IDLE
+              }`}
+            >
+              {t(destination.labelKey)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
