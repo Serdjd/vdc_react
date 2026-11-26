@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useId } from "react";
-import { useFormStatus } from "react-dom";
+import { SubmitButton } from "@/component/ui/button";
+import { Card } from "@/component/ui/card";
+import { ErrorBanner } from "@/component/ui/error-banner";
+import { Field, LABEL_TEXT, Select, TextInput } from "@/component/ui/field";
+import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type ItemActionState, itemAction } from "./item-action";
 import {
@@ -19,64 +23,18 @@ const NONE = "—";
 /** State of the page before any form was submitted. */
 const INITIAL_STATE: ItemActionState = { status: "idle" };
 
-const FIELD_CLASS =
-  "rounded-xl border border-border bg-raised px-3 py-2 text-sm text-primary placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50";
-
-const LABEL_CLASS = "text-muted text-xs uppercase tracking-wide";
-
-const CARD_CLASS =
-  "flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5";
-
-function Field({ label, value }: { label: string; value?: string | null }) {
+/** One read-only field of the detail description list. */
+function DetailField({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | null;
+}) {
   return (
     <div className="flex flex-col gap-1">
-      <dt className="text-muted text-xs uppercase tracking-wide">{label}</dt>
+      <dt className={LABEL_TEXT}>{label}</dt>
       <dd className="text-primary text-sm">{value || NONE}</dd>
-    </div>
-  );
-}
-
-function Badge({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-full bg-raised px-2.5 py-1 text-xs text-muted">
-      {children}
-    </span>
-  );
-}
-
-/** Submit button of a card; it disables itself while that form is in flight. */
-function SubmitButton({ label }: { label: string }) {
-  const { t } = useT("auth");
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="self-start rounded-xl bg-yellow/10 px-3 py-2 text-sm font-medium text-yellow transition-colors enabled:hover:bg-yellow/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50"
-    >
-      {pending ? t("dashboard.forms.working") : label}
-    </button>
-  );
-}
-
-/** The single banner every card of this page shares. */
-function Failure({ state }: { state: ItemActionState }) {
-  const { t } = useT("auth");
-
-  if (state.status !== "error") return null;
-
-  return (
-    <div
-      role="alert"
-      className="rounded-2xl border border-danger/40 bg-danger/10 px-5 py-4"
-    >
-      <p className="text-danger text-sm">
-        {t(`dashboard.forms.errors.${state.code ?? "unknown"}`)}
-      </p>
-      {state.detail && (
-        <p className="text-muted text-xs mt-1 break-words">{state.detail}</p>
-      )}
     </div>
   );
 }
@@ -128,11 +86,11 @@ export default function ItemDetail({
     return (
       <div className="flex flex-col gap-6">
         <BackLink lng={lng} />
-        <div className="rounded-2xl border border-border bg-surface px-5 py-10 text-center">
+        <Card className="px-5 py-10 text-center">
           <p className="text-primary text-sm">
             {t("dashboard.detail.unavailable")}
           </p>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -173,48 +131,48 @@ export default function ItemDetail({
           <p className="text-muted text-sm mt-1 font-mono">{detail.code}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge>{t(`dashboard.inventory.tabs.${detail.type}`)}</Badge>
-          <Badge>{detail.status}</Badge>
+          <Tag>{t(`dashboard.inventory.tabs.${detail.type}`)}</Tag>
+          <StatusTag label={detail.status} />
           {detail.holder ? (
-            <span className="rounded-full bg-blue/10 px-2.5 py-1 text-xs text-blue">
+            <Tag tone="ok">
               {t("dashboard.detail.heldBy", { name: detail.holder })}
-            </span>
+            </Tag>
           ) : (
-            <Badge>{t("dashboard.detail.inStorage")}</Badge>
+            <Tag>{t("dashboard.detail.inStorage")}</Tag>
           )}
         </div>
       </div>
 
-      <section className="rounded-2xl border border-border bg-surface p-5">
+      <Card className="p-5">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field
+          <DetailField
             label={t("dashboard.detail.fields.category")}
             value={detail.category}
           />
-          <Field
+          <DetailField
             label={t("dashboard.detail.fields.status")}
             value={detail.status}
           />
-          <Field
+          <DetailField
             label={t("dashboard.detail.fields.location")}
             value={detail.location}
           />
-          <Field
+          <DetailField
             label={t("dashboard.detail.fields.brand")}
             value={detail.brand}
           />
-          <Field
+          <DetailField
             label={t("dashboard.detail.fields.size")}
             value={detail.size}
           />
-          <Field
+          <DetailField
             label={t("dashboard.detail.fields.tags")}
             value={detail.tags.join(", ")}
           />
         </dl>
-      </section>
+      </Card>
 
-      <section className="rounded-2xl border border-border bg-surface p-5 flex flex-col gap-3">
+      <Card className="p-5 flex flex-col gap-3">
         <h2 className="text-primary text-base font-medium">
           {t("dashboard.detail.holderTitle")}
         </h2>
@@ -232,12 +190,19 @@ export default function ItemDetail({
         ) : (
           <p className="text-muted text-sm">{t("dashboard.detail.noHolder")}</p>
         )}
-      </section>
+      </Card>
 
-      <Failure state={state} />
+      <ErrorBanner
+        message={
+          state.status === "error"
+            ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+            : null
+        }
+        detail={state.detail}
+      />
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <section className={CARD_CLASS}>
+        <Card className="flex flex-col gap-4 p-5">
           <h2 className="text-primary text-base font-medium">
             {t("dashboard.forms.item.editTitle")}
           </h2>
@@ -250,32 +215,24 @@ export default function ItemDetail({
               <input key={tagId} type="hidden" name="tagIds" value={tagId} />
             ))}
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor={nameId} className={LABEL_CLASS}>
-                {t("dashboard.forms.item.name")}
-              </label>
-              <input
+            <Field id={nameId} label={t("dashboard.forms.item.name")}>
+              <TextInput
                 id={nameId}
                 name="name"
                 required
                 maxLength={120}
                 defaultValue={detail.name}
-                className={`${FIELD_CLASS} w-full`}
               />
-            </div>
+            </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <label htmlFor={categoryId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.item.category")}
-                </label>
-                <select
+              <Field id={categoryId} label={t("dashboard.forms.item.category")}>
+                <Select
                   id={categoryId}
                   name="categoryId"
                   required
                   defaultValue={currentCategory?.id ?? ""}
                   disabled={categories.length === 0}
-                  className={`${FIELD_CLASS} w-full`}
                 >
                   <option value="" disabled>
                     {categories.length === 0
@@ -287,49 +244,40 @@ export default function ItemDetail({
                       {optionLabel(category, t("dashboard.forms.inactive"))}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
 
               {detail.type !== "uniform" && (
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={brandId} className={LABEL_CLASS}>
-                    {t("dashboard.forms.item.brand")}
-                  </label>
-                  <input
+                <Field id={brandId} label={t("dashboard.forms.item.brand")}>
+                  <TextInput
                     id={brandId}
                     name="brand"
                     maxLength={120}
                     defaultValue={detail.brand ?? ""}
-                    className={`${FIELD_CLASS} w-full`}
                   />
-                </div>
+                </Field>
               )}
 
               {detail.type !== "instrument" && (
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={sizeId} className={LABEL_CLASS}>
-                    {t("dashboard.forms.item.size")}
-                  </label>
-                  <input
+                <Field id={sizeId} label={t("dashboard.forms.item.size")}>
+                  <TextInput
                     id={sizeId}
                     name="size"
                     maxLength={32}
                     defaultValue={detail.size ?? ""}
-                    className={`${FIELD_CLASS} w-full`}
                   />
-                </div>
+                </Field>
               )}
 
               {locationEditable ? (
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={locationId} className={LABEL_CLASS}>
-                    {t("dashboard.forms.item.location")}
-                  </label>
-                  <select
+                <Field
+                  id={locationId}
+                  label={t("dashboard.forms.item.location")}
+                >
+                  <Select
                     id={locationId}
                     name="locationId"
                     defaultValue={currentLocation?.id ?? ""}
-                    className={`${FIELD_CLASS} w-full`}
                   >
                     <option value="">
                       {t("dashboard.forms.item.noLocation")}
@@ -339,11 +287,11 @@ export default function ItemDetail({
                         {optionLabel(location, t("dashboard.forms.inactive"))}
                       </option>
                     ))}
-                  </select>
-                </div>
+                  </Select>
+                </Field>
               ) : (
                 <div className="flex flex-col gap-1">
-                  <p className={LABEL_CLASS}>
+                  <p className={LABEL_TEXT}>
                     {t("dashboard.forms.item.location")}
                   </p>
                   <p className="text-muted text-sm">
@@ -359,11 +307,15 @@ export default function ItemDetail({
               {t("dashboard.forms.item.tagsReadOnly")}
             </p>
 
-            <SubmitButton label={t("dashboard.forms.item.edit")} />
+            <SubmitButton
+              label={t("dashboard.forms.item.edit")}
+              pendingLabel={t("dashboard.forms.working")}
+              className="self-start"
+            />
           </form>
-        </section>
+        </Card>
 
-        <section className={CARD_CLASS}>
+        <Card className="flex flex-col gap-4 p-5">
           <h2 className="text-primary text-base font-medium">
             {detail.holder
               ? t("dashboard.forms.item.returnTitle")
@@ -381,16 +333,12 @@ export default function ItemDetail({
                 <input type="hidden" name="lng" value={lng} />
                 <input type="hidden" name="id" value={detail.id} />
 
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={memberId} className={LABEL_CLASS}>
-                    {t("dashboard.forms.item.member")}
-                  </label>
-                  <select
+                <Field id={memberId} label={t("dashboard.forms.item.member")}>
+                  <Select
                     id={memberId}
                     name="personId"
                     required
                     defaultValue=""
-                    className={`${FIELD_CLASS} w-full`}
                   >
                     <option value="" disabled>
                       {t("dashboard.forms.item.memberPlaceholder")}
@@ -400,10 +348,14 @@ export default function ItemDetail({
                         {member.label}
                       </option>
                     ))}
-                  </select>
-                </div>
+                  </Select>
+                </Field>
 
-                <SubmitButton label={t("dashboard.forms.item.assign")} />
+                <SubmitButton
+                  label={t("dashboard.forms.item.assign")}
+                  pendingLabel={t("dashboard.forms.working")}
+                  className="self-start"
+                />
               </form>
             )
           ) : holderMember ? (
@@ -417,16 +369,20 @@ export default function ItemDetail({
                 {t("dashboard.detail.heldBy", { name: detail.holder })}
               </p>
 
-              <SubmitButton label={t("dashboard.forms.item.returnAction")} />
+              <SubmitButton
+                label={t("dashboard.forms.item.returnAction")}
+                pendingLabel={t("dashboard.forms.working")}
+                className="self-start"
+              />
             </form>
           ) : (
             <p className="text-muted text-sm">
               {t("dashboard.forms.item.holderUnknown", { name: detail.holder })}
             </p>
           )}
-        </section>
+        </Card>
 
-        <section className={CARD_CLASS}>
+        <Card className="flex flex-col gap-4 p-5">
           <h2 className="text-primary text-base font-medium">
             {t("dashboard.forms.item.statusTitle")}
           </h2>
@@ -441,16 +397,12 @@ export default function ItemDetail({
               <input type="hidden" name="lng" value={lng} />
               <input type="hidden" name="id" value={detail.id} />
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor={statusId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.item.status")}
-                </label>
-                <select
+              <Field id={statusId} label={t("dashboard.forms.item.status")}>
+                <Select
                   id={statusId}
                   name="statusId"
                   required
                   defaultValue={currentStatus?.id ?? ""}
-                  className={`${FIELD_CLASS} w-full`}
                 >
                   <option value="" disabled>
                     {t("dashboard.forms.item.statusPlaceholder")}
@@ -460,28 +412,28 @@ export default function ItemDetail({
                       {optionLabel(status, t("dashboard.forms.inactive"))}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor={noteId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.item.note")}
-                </label>
-                <input
+              <Field id={noteId} label={t("dashboard.forms.item.note")}>
+                <TextInput
                   id={noteId}
                   name="note"
                   maxLength={200}
                   placeholder={t("dashboard.forms.item.notePlaceholder")}
-                  className={`${FIELD_CLASS} w-full`}
                 />
-              </div>
+              </Field>
 
-              <SubmitButton label={t("dashboard.forms.item.changeStatus")} />
+              <SubmitButton
+                label={t("dashboard.forms.item.changeStatus")}
+                pendingLabel={t("dashboard.forms.working")}
+                className="self-start"
+              />
             </form>
           )}
-        </section>
+        </Card>
 
-        <section className={CARD_CLASS}>
+        <Card className="flex flex-col gap-4 p-5">
           <h2 className="text-primary text-base font-medium">
             {t("dashboard.forms.item.locationTitle")}
           </h2>
@@ -502,15 +454,11 @@ export default function ItemDetail({
               <input type="hidden" name="lng" value={lng} />
               <input type="hidden" name="id" value={detail.id} />
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor={moveId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.item.location")}
-                </label>
-                <select
+              <Field id={moveId} label={t("dashboard.forms.item.location")}>
+                <Select
                   id={moveId}
                   name="locationId"
                   defaultValue={currentLocation?.id ?? ""}
-                  className={`${FIELD_CLASS} w-full`}
                 >
                   <option value="">
                     {t("dashboard.forms.item.noLocation")}
@@ -520,29 +468,29 @@ export default function ItemDetail({
                       {optionLabel(location, t("dashboard.forms.inactive"))}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor={moveNoteId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.item.note")}
-                </label>
-                <input
+              <Field id={moveNoteId} label={t("dashboard.forms.item.note")}>
+                <TextInput
                   id={moveNoteId}
                   name="note"
                   maxLength={200}
                   placeholder={t("dashboard.forms.item.notePlaceholder")}
-                  className={`${FIELD_CLASS} w-full`}
                 />
-              </div>
+              </Field>
 
-              <SubmitButton label={t("dashboard.forms.item.changeLocation")} />
+              <SubmitButton
+                label={t("dashboard.forms.item.changeLocation")}
+                pendingLabel={t("dashboard.forms.working")}
+                className="self-start"
+              />
             </form>
           )}
-        </section>
+        </Card>
       </div>
 
-      <section className="rounded-2xl border border-border bg-surface overflow-hidden">
+      <Card className="overflow-hidden">
         <h2 className="text-primary text-base font-medium px-5 py-4 border-b border-border">
           {t("dashboard.detail.historyTitle")}
         </h2>
@@ -581,7 +529,7 @@ export default function ItemDetail({
             ))}
           </ul>
         )}
-      </section>
+      </Card>
     </div>
   );
 }
@@ -593,7 +541,7 @@ function BackLink({ lng }: { lng: string }) {
   return (
     <Link
       href={`/${lng}/dashboard/inventory`}
-      className="text-blue text-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50 rounded self-start"
+      className="text-green text-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green rounded self-start"
     >
       ← {t("dashboard.detail.back")}
     </Link>

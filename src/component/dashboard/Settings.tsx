@@ -2,7 +2,11 @@
 
 import { useParams } from "next/navigation";
 import { useActionState, useId } from "react";
-import { useFormStatus } from "react-dom";
+import { DangerButton, SubmitButton } from "@/component/ui/button";
+import { Card } from "@/component/ui/card";
+import { ErrorBanner } from "@/component/ui/error-banner";
+import { LABEL_TEXT, Select, TextInput } from "@/component/ui/field";
+import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type CatalogActionState, catalogAction } from "./action";
 import type { CatalogSectionView, CategoryView, SettingsView } from "./view";
@@ -18,43 +22,7 @@ import type { CatalogSectionView, CategoryView, SettingsView } from "./view";
 /** State of the page before any card was submitted. */
 const INITIAL_STATE: CatalogActionState = { status: "idle" };
 
-const FIELD_CLASS =
-  "rounded-xl border border-border bg-raised px-3 py-2 text-sm text-primary placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50";
-
-const BADGE_CLASS = "rounded-full px-2 py-0.5 text-xs";
-
 type FormAction = (formData: FormData) => void;
-
-/** Submit button of one card form; it disables itself while that form is in flight. */
-function SubmitButton({
-  label,
-  disabled = false,
-  title,
-  danger = false,
-}: {
-  label: string;
-  disabled?: boolean;
-  title?: string;
-  danger?: boolean;
-}) {
-  const { t } = useT("auth");
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      disabled={disabled || pending}
-      title={title}
-      className={`shrink-0 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50 disabled:opacity-40 disabled:cursor-not-allowed ${
-        danger
-          ? "border border-danger/40 text-danger enabled:hover:bg-danger/10"
-          : "bg-yellow/10 text-yellow enabled:hover:bg-yellow/20"
-      }`}
-    >
-      {pending ? t("dashboard.settings.working") : label}
-    </button>
-  );
-}
 
 /** Fields every catalog form carries, plus the values only some operations need. */
 function HiddenFields({
@@ -101,21 +69,14 @@ export default function Settings({ view }: { view: SettingsView }) {
         </p>
       </div>
 
-      {state.status === "error" && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-danger/40 bg-danger/10 px-5 py-4"
-        >
-          <p className="text-danger text-sm">
-            {t(`dashboard.settings.errors.${state.code ?? "unknown"}`)}
-          </p>
-          {state.detail && (
-            <p className="text-muted text-xs mt-1 break-words">
-              {state.detail}
-            </p>
-          )}
-        </div>
-      )}
+      <ErrorBanner
+        message={
+          state.status === "error"
+            ? t(`dashboard.settings.errors.${state.code ?? "unknown"}`)
+            : null
+        }
+        detail={state.detail}
+      />
 
       <div className="grid gap-6 xl:grid-cols-2">
         {view.entryCatalogs.map((section) => (
@@ -147,7 +108,7 @@ function EntryCatalogCard({
   const { t } = useT("auth");
 
   return (
-    <Card
+    <CatalogCard
       catalog={section.id}
       count={section.entries.length}
       countLabel={t("dashboard.settings.count", {
@@ -170,7 +131,7 @@ function EntryCatalogCard({
           lng={lng}
         />
       ))}
-    </Card>
+    </CatalogCard>
   );
 }
 
@@ -187,7 +148,7 @@ function CategoriesCard({
   const { t } = useT("auth");
 
   return (
-    <Card
+    <CatalogCard
       catalog="categories"
       count={view.categories.length}
       countLabel={t("dashboard.settings.categoryCount", {
@@ -206,7 +167,7 @@ function CategoriesCard({
           lng={lng}
         />
       ))}
-    </Card>
+    </CatalogCard>
   );
 }
 
@@ -223,7 +184,7 @@ function GroupsCard({
   const { t } = useT("auth");
 
   return (
-    <Card
+    <CatalogCard
       catalog="groups"
       count={view.groups.length}
       countLabel={t("dashboard.settings.groupCount", {
@@ -246,12 +207,12 @@ function GroupsCard({
           lng={lng}
         />
       ))}
-    </Card>
+    </CatalogCard>
   );
 }
 
 /** Frame every card shares: title, description, results line, rows and the add form. */
-function Card({
+function CatalogCard({
   catalog,
   count,
   countLabel,
@@ -273,7 +234,7 @@ function Card({
   const { t } = useT("auth");
 
   return (
-    <section className="flex flex-col rounded-2xl border border-border bg-surface overflow-hidden">
+    <Card as="section" className="flex flex-col overflow-hidden">
       <header className="px-5 py-4 border-b border-border">
         <h2 className="text-primary text-base font-medium">
           {t(`dashboard.settings.catalogs.${catalog}.title`)}
@@ -284,14 +245,12 @@ function Card({
       </header>
 
       <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-border">
-        <p className="text-muted text-xs uppercase tracking-wide">
-          {t("dashboard.settings.results")}
-        </p>
+        <p className={LABEL_TEXT}>{t("dashboard.settings.results")}</p>
         <p className="text-muted text-sm">{countLabel}</p>
       </div>
 
       {available && !includesInactive && (
-        <p className="text-yellow text-xs px-5 py-3 border-b border-border">
+        <p className="text-ochre text-xs px-5 py-3 border-b border-border">
           {t("dashboard.settings.activeOnly")}
         </p>
       )}
@@ -309,7 +268,7 @@ function Card({
       )}
 
       <AddForm catalog={catalog} formAction={formAction} lng={lng} />
-    </section>
+    </Card>
   );
 }
 
@@ -347,21 +306,16 @@ function EntryRow({
           {name}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`${BADGE_CLASS} ${
-              active ? "bg-success/10 text-success" : "bg-raised text-muted"
-            }`}
-          >
-            {t(
+          <StatusTag
+            label={t(
               active
                 ? "dashboard.settings.active"
                 : "dashboard.settings.inactive",
             )}
-          </span>
+            tone={active ? "ok" : "neutral"}
+          />
           {protectedEntry && (
-            <span className={`${BADGE_CLASS} bg-yellow/10 text-yellow`}>
-              {t("dashboard.settings.protected")}
-            </span>
+            <Tag tone="warn">{t("dashboard.settings.protected")}</Tag>
           )}
           {leader && (
             <span className="text-muted text-xs">
@@ -387,14 +341,17 @@ function EntryRow({
             <label htmlFor={nameId} className="sr-only">
               {t("dashboard.settings.renameLabel", { name })}
             </label>
-            <input
+            <TextInput
               id={nameId}
               name="name"
               defaultValue={name}
               maxLength={120}
-              className={`${FIELD_CLASS} w-40`}
+              className="w-40"
             />
-            <SubmitButton label={t("dashboard.settings.save")} />
+            <SubmitButton
+              label={t("dashboard.settings.save")}
+              pendingLabel={t("dashboard.settings.working")}
+            />
           </form>
 
           <form action={formAction}>
@@ -404,9 +361,9 @@ function EntryRow({
               lng={lng}
               id={id}
             />
-            <SubmitButton
+            <DangerButton
               label={t("dashboard.settings.deactivate")}
-              danger
+              pendingLabel={t("dashboard.settings.working")}
               disabled={protectedEntry}
               title={
                 protectedEntry
@@ -425,7 +382,10 @@ function EntryRow({
             id={id}
             name={name}
           />
-          <SubmitButton label={t("dashboard.settings.reactivate")} />
+          <SubmitButton
+            label={t("dashboard.settings.reactivate")}
+            pendingLabel={t("dashboard.settings.working")}
+          />
         </form>
       )}
     </li>
@@ -458,22 +418,15 @@ function CategoryRow({
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted font-mono text-xs">{entry.code}</span>
-          <span className={`${BADGE_CLASS} bg-raised text-muted`}>
-            {t(`dashboard.settings.types.${entry.type}`)}
-          </span>
-          <span
-            className={`${BADGE_CLASS} ${
-              entry.active
-                ? "bg-success/10 text-success"
-                : "bg-raised text-muted"
-            }`}
-          >
-            {t(
+          <Tag>{t(`dashboard.settings.types.${entry.type}`)}</Tag>
+          <StatusTag
+            label={t(
               entry.active
                 ? "dashboard.settings.active"
                 : "dashboard.settings.inactive",
             )}
-          </span>
+            tone={entry.active ? "ok" : "neutral"}
+          />
         </div>
       </div>
 
@@ -493,24 +446,27 @@ function CategoryRow({
             <label htmlFor={codeId} className="sr-only">
               {t("dashboard.settings.codeLabel")}
             </label>
-            <input
+            <TextInput
               id={codeId}
               name="code"
               defaultValue={entry.code}
               maxLength={32}
-              className={`${FIELD_CLASS} w-20`}
+              className="w-20"
             />
             <label htmlFor={nameId} className="sr-only">
               {t("dashboard.settings.renameLabel", { name: entry.name })}
             </label>
-            <input
+            <TextInput
               id={nameId}
               name="name"
               defaultValue={entry.name}
               maxLength={120}
-              className={`${FIELD_CLASS} w-36`}
+              className="w-36"
             />
-            <SubmitButton label={t("dashboard.settings.save")} />
+            <SubmitButton
+              label={t("dashboard.settings.save")}
+              pendingLabel={t("dashboard.settings.working")}
+            />
           </form>
 
           <form action={formAction}>
@@ -520,7 +476,10 @@ function CategoryRow({
               lng={lng}
               id={entry.id}
             />
-            <SubmitButton label={t("dashboard.settings.deactivate")} danger />
+            <DangerButton
+              label={t("dashboard.settings.deactivate")}
+              pendingLabel={t("dashboard.settings.working")}
+            />
           </form>
         </>
       ) : (
@@ -533,7 +492,10 @@ function CategoryRow({
             name={entry.name}
             code={entry.code}
           />
-          <SubmitButton label={t("dashboard.settings.reactivate")} />
+          <SubmitButton
+            label={t("dashboard.settings.reactivate")}
+            pendingLabel={t("dashboard.settings.working")}
+          />
         </form>
       )}
     </li>
@@ -568,12 +530,11 @@ function AddForm({
         <label htmlFor={nameId} className="sr-only">
           {t("dashboard.settings.addLabel", { catalog: catalogTitle })}
         </label>
-        <input
+        <TextInput
           id={nameId}
           name="name"
           placeholder={t("dashboard.settings.addPlaceholder")}
           maxLength={120}
-          className={`${FIELD_CLASS} w-full`}
         />
       </div>
 
@@ -583,24 +544,24 @@ function AddForm({
             <label htmlFor={codeId} className="sr-only">
               {t("dashboard.settings.codeLabel")}
             </label>
-            <input
+            <TextInput
               id={codeId}
               name="code"
               placeholder={t("dashboard.settings.codePlaceholder")}
               maxLength={32}
-              className={`${FIELD_CLASS} w-24`}
+              className="w-24"
             />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor={typeId} className="sr-only">
               {t("dashboard.settings.typeLabel")}
             </label>
-            <select
+            <Select
               id={typeId}
               name="type"
               defaultValue=""
               required
-              className={`${FIELD_CLASS} w-32`}
+              className="w-32"
             >
               <option value="" disabled>
                 {t("dashboard.settings.typePlaceholder")}
@@ -611,12 +572,15 @@ function AddForm({
               <option value="UNIFORM">
                 {t("dashboard.settings.types.UNIFORM")}
               </option>
-            </select>
+            </Select>
           </div>
         </>
       )}
 
-      <SubmitButton label={t("dashboard.settings.add")} />
+      <SubmitButton
+        label={t("dashboard.settings.add")}
+        pendingLabel={t("dashboard.settings.working")}
+      />
     </form>
   );
 }

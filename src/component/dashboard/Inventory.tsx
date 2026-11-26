@@ -3,8 +3,17 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
+import { Card } from "@/component/ui/card";
+import { ErrorBanner } from "@/component/ui/error-banner";
+import {
+  Field,
+  LABEL_TEXT,
+  SearchField,
+  Select,
+  TextInput,
+} from "@/component/ui/field";
 import { useT } from "@/lib/i18n/useT";
 import { type ItemActionState, itemAction } from "./item-action";
 import {
@@ -28,11 +37,6 @@ const KINDS: Kind[] = ["instrument", "uniform"];
 /** State of the page before any form was submitted. */
 const INITIAL_STATE: ItemActionState = { status: "idle" };
 
-const FIELD_CLASS =
-  "rounded-xl border border-border bg-raised px-3 py-2 text-sm text-primary placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50";
-
-const LABEL_CLASS = "text-muted text-xs uppercase tracking-wide";
-
 function distinct(values: (string | null | undefined)[]): string[] {
   return [...new Set(values.filter((value): value is string => !!value))].sort(
     (left, right) => left.localeCompare(right),
@@ -42,43 +46,6 @@ function distinct(values: (string | null | undefined)[]): string[] {
 /** Family a backend category belongs to. */
 function kindOfCategory(type: "INSTRUMENT" | "UNIFORM"): Kind {
   return type === "INSTRUMENT" ? "instrument" : "uniform";
-}
-
-/** Submit button of a form; it disables itself while that form is in flight. */
-function SubmitButton({ label }: { label: string }) {
-  const { t } = useT("auth");
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="rounded-xl bg-yellow/10 px-3 py-2 text-sm font-medium text-yellow transition-colors enabled:hover:bg-yellow/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50"
-    >
-      {pending ? t("dashboard.forms.working") : label}
-    </button>
-  );
-}
-
-/** The single banner the forms of this page share. */
-function Failure({ state }: { state: ItemActionState }) {
-  const { t } = useT("auth");
-
-  if (state.status !== "error") return null;
-
-  return (
-    <div
-      role="alert"
-      className="rounded-2xl border border-danger/40 bg-danger/10 px-5 py-4"
-    >
-      <p className="text-danger text-sm">
-        {t(`dashboard.forms.errors.${state.code ?? "unknown"}`)}
-      </p>
-      {state.detail && (
-        <p className="text-muted text-xs mt-1 break-words">{state.detail}</p>
-      )}
-    </div>
-  );
 }
 
 /** Inventory list: search, family tabs and status filter over the rows the page already read. */
@@ -162,36 +129,43 @@ export default function Inventory({
             {t("dashboard.inventory.subtitle")}
           </p>
         </div>
-        <button
+        <Button
           ref={newButtonRef}
           type="button"
           aria-expanded={creating}
           aria-controls={panelId}
           onClick={() => setCreating((open) => !open)}
-          className="rounded-xl bg-yellow/10 px-3 py-2 text-sm font-medium text-yellow transition-colors hover:bg-yellow/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50"
         >
           {t("dashboard.forms.item.new")}
-        </button>
+        </Button>
       </div>
 
       {creating && (
-        <section
+        <Card
+          as="section"
           id={panelId}
           aria-labelledby={panelTitleId}
-          className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+          className="flex flex-col gap-4 p-5"
         >
           <h2 id={panelTitleId} className="text-primary text-base font-medium">
             {t("dashboard.forms.item.newTitle")}
           </h2>
 
-          <Failure state={state} />
+          <ErrorBanner
+            message={
+              state.status === "error"
+                ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+                : null
+            }
+            detail={state.detail}
+          />
 
           <form action={formAction} className="flex flex-col gap-4">
             <input type="hidden" name="operation" value="create" />
             <input type="hidden" name="lng" value={lng} />
 
             <fieldset className="flex flex-col gap-2">
-              <legend className={LABEL_CLASS}>
+              <legend className={LABEL_TEXT}>
                 {t("dashboard.forms.item.kindLabel")}
               </legend>
               <div className="flex gap-2">
@@ -219,32 +193,24 @@ export default function Inventory({
             </fieldset>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="flex flex-col gap-1">
-                <label htmlFor={nameId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.item.name")}
-                </label>
-                <input
+              <Field id={nameId} label={t("dashboard.forms.item.name")}>
+                <TextInput
                   id={nameId}
                   name="name"
                   required
                   maxLength={120}
                   placeholder={t("dashboard.forms.item.namePlaceholder")}
-                  className={`${FIELD_CLASS} w-full`}
                 />
-              </div>
+              </Field>
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor={categoryId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.item.category")}
-                </label>
-                <select
+              <Field id={categoryId} label={t("dashboard.forms.item.category")}>
+                <Select
                   id={categoryId}
                   name="categoryId"
                   required
                   defaultValue=""
                   key={kind}
                   disabled={categories.length === 0}
-                  className={`${FIELD_CLASS} w-full`}
                 >
                   <option value="" disabled>
                     {categories.length === 0
@@ -256,48 +222,36 @@ export default function Inventory({
                       {optionLabel(category, t("dashboard.forms.inactive"))}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
 
               {kind === "uniform" ? (
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={sizeId} className={LABEL_CLASS}>
-                    {t("dashboard.forms.item.size")}
-                  </label>
-                  <input
+                <Field id={sizeId} label={t("dashboard.forms.item.size")}>
+                  <TextInput
                     id={sizeId}
                     name="size"
                     required
                     maxLength={32}
                     placeholder={t("dashboard.forms.item.sizePlaceholder")}
-                    className={`${FIELD_CLASS} w-full`}
                   />
-                </div>
+                </Field>
               ) : (
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={brandId} className={LABEL_CLASS}>
-                    {t("dashboard.forms.item.brand")}
-                  </label>
-                  <input
+                <Field id={brandId} label={t("dashboard.forms.item.brand")}>
+                  <TextInput
                     id={brandId}
                     name="brand"
                     maxLength={120}
                     placeholder={t("dashboard.forms.item.brandPlaceholder")}
-                    className={`${FIELD_CLASS} w-full`}
                   />
-                </div>
+                </Field>
               )}
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor={locationId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.item.location")}
-                </label>
-                <select
+              <Field id={locationId} label={t("dashboard.forms.item.location")}>
+                <Select
                   id={locationId}
                   name="locationId"
                   defaultValue=""
                   disabled={options.locations.length === 0}
-                  className={`${FIELD_CLASS} w-full`}
                 >
                   <option value="">
                     {t("dashboard.forms.item.noLocation")}
@@ -309,15 +263,18 @@ export default function Inventory({
                         {optionLabel(location, t("dashboard.forms.inactive"))}
                       </option>
                     ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
             </div>
 
             <div className="flex items-center gap-3">
-              <SubmitButton label={t("dashboard.forms.item.create")} />
+              <SubmitButton
+                label={t("dashboard.forms.item.create")}
+                pendingLabel={t("dashboard.forms.working")}
+              />
             </div>
           </form>
-        </section>
+        </Card>
       )}
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -345,19 +302,14 @@ export default function Inventory({
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="flex flex-col gap-1">
-            <label htmlFor={searchId} className="sr-only">
-              {t("dashboard.inventory.searchLabel")}
-            </label>
-            <input
-              id={searchId}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t("dashboard.inventory.search")}
-              className="w-full sm:w-64 rounded-xl border border-border bg-raised px-3 py-2.5 text-sm text-primary placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50"
-            />
-          </div>
+          <SearchField
+            id={searchId}
+            label={t("dashboard.inventory.searchLabel")}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t("dashboard.inventory.search")}
+            className="sm:w-64"
+          />
           <CustomSelect
             value={status}
             onChange={setStatus}
@@ -368,7 +320,7 @@ export default function Inventory({
         </div>
       </div>
 
-      <section className="rounded-2xl border border-border bg-surface overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-border">
           <p className="text-muted text-xs uppercase tracking-wide">
             {t("dashboard.inventory.results")}
@@ -429,7 +381,7 @@ export default function Inventory({
             )}
           </div>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }
