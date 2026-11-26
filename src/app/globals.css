@@ -25,19 +25,6 @@
   --color-ochre-line: #b5732a;
   --color-ok: #2f7d50;
 
-  /*
-   * Legacy aliases. The dashboard components still paint `primary`, `muted`, `blue`, `yellow`,
-   * `success` and `danger`, so those names keep pointing at the paper equivalents until T2/T5
-   * migrate them onto the shared primitives. `blue` and `yellow` resolve to the accent and the
-   * attention colour respectively; neither is a new colour.
-   */
-  --color-primary: #1c1a16;
-  --color-muted: #5f594c;
-  --color-blue: #1f4a3d;
-  --color-yellow: #8a5a1f;
-  --color-success: #2f7d50;
-  --color-danger: #a83a2f;
-
   --radius-field: 9px;
   --radius-card: 10px;
 

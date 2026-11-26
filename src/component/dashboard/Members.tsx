@@ -220,7 +220,7 @@ export default function Members({
               </Field>
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-muted">
+            <label className="flex items-center gap-2 text-sm text-ink-2">
               <input
                 type="checkbox"
                 name="federated"
@@ -421,7 +421,7 @@ export function Checkboxes({
   selected?: string[];
 }) {
   if (options.length === 0) {
-    return <p className="text-muted text-sm">{emptyLabel}</p>;
+    return <p className="text-ink-2 text-sm">{emptyLabel}</p>;
   }
 
   const chosen = selected.map(normalizeLabel);
@@ -431,7 +431,7 @@ export function Checkboxes({
       {options.map((option) => (
         <label
           key={option.id}
-          className="flex items-center gap-2 text-sm text-muted"
+          className="flex items-center gap-2 text-sm text-ink-2"
         >
           <input
             type="checkbox"

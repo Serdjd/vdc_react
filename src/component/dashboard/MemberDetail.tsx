@@ -193,7 +193,7 @@ export default function MemberDetail({
             </Field>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-muted">
+          <label className="flex items-center gap-2 text-sm text-ink-2">
             <input
               type="checkbox"
               name="federated"
