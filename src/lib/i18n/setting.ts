@@ -1,8 +1,6 @@
 import enAuth from "../../../public/locales/en/auth.json";
 import esAuth from "../../../public/locales/es/auth.json";
 import { defaultLanguage, languages } from "./locales";
-import enDashboard from "./resources/en/dashboard.json";
-import esDashboard from "./resources/es/dashboard.json";
 
 export { languages };
 
@@ -13,15 +11,15 @@ export const defaultNS = "auth";
 export { defaultLanguage };
 
 /**
- * Dashboard copy lives beside the i18n setup and is merged into the `auth` bundle, so every
- * component keeps using one namespace.
+ * All copy lives in `public/locales`: each language file carries the dashboard strings under its
+ * own `dashboard` key, so every component keeps using one namespace.
  */
 const resources = {
   en: {
-    auth: { ...enAuth, dashboard: enDashboard },
+    auth: enAuth,
   },
   es: {
-    auth: { ...esAuth, dashboard: esDashboard },
+    auth: esAuth,
   },
 };
 
