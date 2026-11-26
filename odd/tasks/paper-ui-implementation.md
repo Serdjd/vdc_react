@@ -18,6 +18,8 @@ Implementation of `design/vdc-rework/` on the real app: one paper token family, 
 
 **S7 — Paleta de papel.** El dueño: «mantén toda la paleta de papel». `paper #f7f5f0`, `card #ffffff`, `line #e2dccf` / `#cfc7b6`, `ink #1c1a16`, `ink-2 #5f594c`, `green #1f4a3d`, `green-soft #e7ede9`, `ochre #8a5a1f` / `#b5732a`, `ok #2f7d50`, `danger #a83a2f`. Contraste AA en todo par declarado.
 
+**S9 — Una sola fuente de i18n.** El dueño: «tienen que ir todas las i18n en locales o en libs, no en ambas, según la documentación en locales es más correcto». La copy vive solo en `public/locales/{es,en}/auth.json`, con `dashboard` como clave anidada; `src/lib/i18n/resources/` deja de existir y `setting.ts` no fusiona nada. Los call sites no cambian: siguen usando `t("dashboard.…")` con `defaultNS = "auth"`.
+
 **S8 — Un campo, un botón, un estado.** El dueño: «es todo poco intuitivo». `FIELD_CLASS` deja de estar copiado en cinco archivos y pasa a un primitivo; el botón de envío y el banner de error también.
 
 ## Tasks
@@ -33,6 +35,7 @@ Implementation of `design/vdc-rework/` on the real app: one paper token family, 
 | T6 | S6 | worker | i18n: voseo fuera de `src/lib/i18n/resources/es/dashboard.json`, claves del registro, sin copy hardcodeado (`public/locales/**` sigue bloqueado por la política hasta reiniciar) | corte 5 · feat/paper-auth-register |
 | T5c | S7 | inline | Retiro de los alias heredados (`primary`, `muted`, `blue`, `yellow`): las clases nombran los tokens de papel | corte 6 · refactor/retire-legacy-aliases |
 | T7 | S1–S8 | inline | `tsc --noEmit`, `lint`, `build` en cada corte y sobre HEAD; greps de aceptación | verificado |
+| T8 | S6 S9 | inline | Unificar la i18n en `public/locales`: mover `dashboard.*` de `src/lib/i18n/resources/{es,en}/dashboard.json` a `public/locales/{es,en}/auth.json`, borrar `resources/` y simplificar `setting.ts` | pendiente (bloqueado por acceso) |
 
 ## Decisions still open
 
@@ -66,3 +69,6 @@ Implementation of `design/vdc-rework/` on the real app: one paper token family, 
 - **L20** (cierre de implementación): 7 commits repartidos en 6 cortes encadenados, 2.430/1.323 sobre 29 archivos. Verificado sobre HEAD corte 6 · refactor/retire-legacy-aliases: `biome check` 87 archivos limpio, `tsc --noEmit` exit 0, `next build` ✓ con `/es|/en/login` (SSG), `/es|/en/register` (dinámica) y las seis rutas del dashboard. Greps de aceptación: cero `min-w-[...]`, cero hex en componentes, cero voseo, cero copy hardcodeada, cero clases con alias retirados.
 - **L21** (riesgos abiertos, sin verificación de runtime): (a) los tipos de instrumento del registro se leen sin sesión (`authenticated: false`); si el backend los exige, el paso 3 muestra el estado vacío y el alta sigue funcionando sin instrumentos; (b) el mapeo del error de invitación es heurístico (`invalidCredentials` → paso 1, `duplicateAccount` sólo si el detalle matchea /invit/i); (c) ningún chequeo visual en navegador a 375/768/1280: la evidencia mobile-first es estructural; (d) `pnpm-lock.yaml` sigue modificado en el árbol, sin commitear.
 - **L22** (forma de entrega): pendiente de publicación. Con 3.753 líneas en 7 cortes, la forma recomendada es una PR encadenada por corte (tokens → primitivos → shell → vistas → auth → limpieza), no una sola PR.
+
+- **L23** (pedido del dueño, tras publicar la cadena): «tienen que ir todas las i18n en locales o en libs, no en ambas, según la documentación en locales es más correcto» → T8, con `public/locales` como única fuente. **Bloqueado**: esta sesión no puede leer ni escribir `public/locales/{es,en}/auth.json` porque el parche del guard vive en disco pero la extensión en ejecución tiene cacheado el módulo anterior. El dueño eligió **reiniciar Gentle Shell** para destrabarlo, así que la migración arranca en la sesión siguiente.
+- **L24** (plan exacto de T8, para la próxima sesión): (1) confirmar acceso leyendo `public/locales/es/auth.json`; si sigue bloqueado, no continuar y reportarlo. (2) Leer los dos `auth.json` y los dos `resources/*/dashboard.json` (315 líneas cada uno, 21 secciones). (3) Escribir en cada `auth.json` una clave `dashboard` con el objeto completo del `dashboard.json` de su idioma. (4) Borrar `src/lib/i18n/resources/`. (5) `setting.ts`: `auth: esAuth` / `auth: enAuth`, sin spread ni import de resources. (6) Verificar `corepack pnpm exec tsc --noEmit`, `corepack pnpm lint`, `corepack pnpm build`, y que cada clave `dashboard.*` usada en `src` exista en los dos idiomas. (7) Commit en la rama `refactor/i18n-single-source` (creada desde `refactor/retire-legacy-aliases`) y PR #24 con base en esa rama.
