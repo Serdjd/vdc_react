@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design system · vdc_react (estado actual)</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --canvas:#101922; --surface:#0f172a; --raised:#1e293b; --border:#1e293b;
+    --primary:#ffffff; --muted:#94a3b8; --blue:#137fec; --yellow:#d4a84e;
+    --success:#22c55e; --danger:#ef4444;
+    --login-page:#2a4240; --login-card:#1a2c2b;
+    --font: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--canvas);color:var(--primary);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  header{padding:32px 40px 24px;border-bottom:1px solid #223041}
+  h1{margin:0 0 4px;font-size:22px;font-weight:600;letter-spacing:-0.01em}
+  header p{margin:0;color:var(--muted);max-width:70ch}
+  .warn{margin-top:12px;padding:10px 12px;border:1px solid rgba(212,168,78,.45);border-radius:10px;background:rgba(212,168,78,.08);color:#f0d9a8;font-size:13px;max-width:78ch}
+  main{padding:28px 40px 56px;display:flex;flex-direction:column;gap:32px}
+  section{display:flex;flex-direction:column;gap:14px}
+  h2{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .swatch{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+  .chip{height:56px}
+  .swatch dl{margin:0;padding:10px 12px;display:grid;gap:2px}
+  .swatch dt{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .swatch dd{margin:0;font-family:var(--mono);font-size:11px;color:var(--primary)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #223041;font-size:13px}
+  th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  tr:last-child td{border-bottom:none}
+  td code{font-family:var(--mono);font-size:12px;color:#cbd5e1}
+  .type div{display:flex;align-items:baseline;gap:16px;padding:8px 0;border-bottom:1px dashed #223041}
+  .type span{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:150px}
+  .comp{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  input[type=text],input[type=email],input[type=password]{appearance:none;width:100%;padding:8px 12px;font:inherit;font-size:14px;color:var(--primary);background:var(--raised);border:1px solid var(--border);border-radius:12px}
+  input::placeholder{color:var(--muted)}
+  input:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(212,168,78,.35);border-color:#d4a84e}
+  .btn{appearance:none;font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border-radius:10px;border:1px solid transparent;cursor:pointer}
+  .btn-primary{background:var(--yellow);color:#1b1405}
+  .btn-primary:focus-visible{outline:2px solid #e8f1ff;outline-offset:2px}
+  .btn-ghost{background:transparent;border-color:var(--border);color:var(--primary)}
+  .btn-danger{background:transparent;border-color:rgba(239,68,68,.5);color:#fca5a5}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--raised)}
+  .badge{font-size:11px;letter-spacing:.04em;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+  .badge-ok{color:#86efac}.badge-warn{color:#f0d9a8}.badge-danger{color:#fca5a5}
+  .nav{display:flex;flex-direction:column;gap:4px;width:220px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px}
+  .nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);text-decoration:none}
+  .nav a[aria-current=page]{background:var(--raised);color:var(--primary)}
+  .login{background:var(--login-page);border-radius:12px;padding:20px;display:flex;justify-content:center}
+  .login-card{background:var(--login-card);border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:24px;width:320px;box-shadow:0 10px 15px -3px rgba(0,0,0,.3)}
+  .login-card h3{margin:0 0 4px;font-size:26px;line-height:1.5;font-weight:700;text-align:center}
+  .login-card p{margin:0 0 16px;font-size:13px;font-weight:200;text-align:center;color:#e2e8f0}
+  .login-card input{background:var(--login-card);border-color:rgba(255,255,255,.5);border-radius:8px}
+  .notes{color:var(--muted);font-size:13px;max-width:80ch}
+  .notes code{font-family:var(--mono);font-size:12px;color:#cbd5e1}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>vdc_react · design system actual</h1>
+  <p>Captura de solo lectura de los tokens y patrones que hoy existen en el proyecto. Base de comparación para las direcciones de <code>design/vdc-rework/</code>; no es una recomendación.</p>
+  <p class="warn">Hallazgo estructural: <code>--color-border</code> y <code>--color-raised</code> comparten el valor <code>#1e293b</code>, así que un campo o una tarjeta sobre <code>raised</code> no tiene borde visible. Y el login no usa ningún token: pinta <code>#2a4240</code> y <code>#1a2c2b</code> a mano.</p>
+</header>
+<main>
+  <section>
+    <h2>Paleta del dashboard · globals.css:31-40</h2>
+    <div class="grid">
+      <div class="swatch"><div class="chip" style="background:var(--canvas)"></div><dl><dt>--color-canvas</dt><dd>#101922</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--surface)"></div><dl><dt>--color-surface</dt><dd>#0f172a</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--raised)"></div><dl><dt>--color-raised</dt><dd>#1e293b</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--border)"></div><dl><dt>--color-border</dt><dd>#1e293b</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--primary)"></div><dl><dt>--color-primary</dt><dd>#ffffff</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--muted)"></div><dl><dt>--color-muted</dt><dd>#94a3b8</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--blue)"></div><dl><dt>--color-blue</dt><dd>#137fec</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--yellow)"></div><dl><dt>--color-yellow</dt><dd>#d4a84e</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--success)"></div><dl><dt>--color-success</dt><dd>#22c55e</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--danger)"></div><dl><dt>--color-danger</dt><dd>#ef4444</dd></dl></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Paleta del login · fuera del sistema</h2>
+    <div class="grid">
+      <div class="swatch"><div class="chip" style="background:var(--login-page)"></div><dl><dt>page bg</dt><dd>#2a4240</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--login-card)"></div><dl><dt>card / input bg</dt><dd>#1a2c2b</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:#ffffff"></div><dl><dt>texto de cuerpo</dt><dd>#ffffff</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:#6b7280"></div><dl><dt>texto secundario</dt><dd>gray-500</dd></dl></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tipografía</h2>
+    <div class="cols">
+      <div class="type">
+        <div><span>login h1 · 30/1.5 · 700</span><b style="font-size:30px;line-height:1.5">¡Hola de nuevo!</b></div>
+        <div><span>page title · 24 · 600</span><b style="font-size:24px;font-weight:600">Inventario</b></div>
+        <div><span>section · 14 · 600</span><b style="font-size:14px;font-weight:600">Asignaciones activas</b></div>
+        <div><span>body · 14 · 400</span><span style="font-family:var(--font);font-size:14px;color:var(--primary)">Bombo legüero · En reparación</span></div>
+        <div><span>label · 12 · 500 · caps</span><span style="font-family:var(--font);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">Ubicación</span></div>
+        <div><span>mono · 14</span><code style="font-family:var(--mono);font-size:14px">VDC-0042</code></div>
+      </div>
+      <div class="comp">
+        <div class="field"><span class="label">Campo (FIELD_CLASS)</span><input type="text" value="Redoblante" /></div>
+        <div class="field"><span class="label">Búsqueda — usa py-2.5 en su lugar</span><input type="text" placeholder="Buscar instrumento…" /></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary">Guardar</button>
+          <button class="btn btn-ghost">Cancelar</button>
+          <button class="btn btn-danger">Eliminar</button>
+        </div>
+        <div class="row"><span>Bombo legüero</span><span class="badge badge-warn">En reparación</span></div>
+        <p class="notes" style="margin:0">El mismo botón ámbar se reescribe en 5 vistas del dashboard y una vez más en el login.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Componentes observados</h2>
+    <div class="cols">
+      <div class="comp">
+        <span class="label">Navegación lateral · activo = filled row</span>
+        <nav class="nav" aria-label="Ejemplo de navegación">
+          <a href="#" aria-current="page">Resumen</a>
+          <a href="#">Inventario</a>
+          <a href="#">Músicos</a>
+          <a href="#">Ajustes</a>
+        </nav>
+        <p class="notes" style="margin:0">En mobile es un drawer off-canvas con overlay; el shell desplaza el contenido con <code>md:pl-64</code>.</p>
+      </div>
+      <div class="comp">
+        <span class="label">Login · tarjeta actual</span>
+        <div class="login">
+          <div class="login-card">
+            <h3>¡Hola de nuevo!</h3>
+            <p>Accede a tu panel de gestión.</p>
+            <div class="field" style="margin-bottom:12px"><input type="email" placeholder=" " aria-label="Correo" value="lucia@comparsa.ar" /></div>
+            <div class="field"><input type="password" placeholder=" " aria-label="Contraseña" value="········" /></div>
+          </div>
+        </div>
+        <p class="notes" style="margin:0">Formulario <code>w-96</code> fijo dentro de una página <code>h-screen</code>: en un teléfono de 375&nbsp;px desborda y no puede scrollear.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Escala y ritmo observados</h2>
+    <table>
+      <thead><tr><th>Rol</th><th>Valor</th><th>Origen</th></tr></thead>
+      <tbody>
+        <tr><td>Radio de campo y tarjeta</td><td><code>rounded-xl</code> (12px)</td><td>FIELD_CLASS · Inventory.tsx:31</td></tr>
+        <tr><td>Radio del login</td><td><code>rounded-lg</code> (8px)</td><td>login/page.tsx:13</td></tr>
+        <tr><td>Padding del shell</td><td><code>px-4 py-6</code> / <code>md:px-8 md:py-8</code></td><td>DashboardShell.tsx:68</td></tr>
+        <tr><td>Ancho del rail</td><td><code>w-64</code> (256px)</td><td>Sidebar.tsx:94</td></tr>
+        <tr><td>Ancho mínimo de lista</td><td><code>640 / 720 / 760px</code></td><td>Overview:139 · Members:292 · Inventory:382</td></tr>
+        <tr><td>Altura de header</td><td><code>h-16</code> (64px)</td><td>DashboardShell.tsx:30</td></tr>
+        <tr><td>Sombras</td><td><code>shadow-lg</code> solo en el login</td><td>login/page.tsx:13</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>

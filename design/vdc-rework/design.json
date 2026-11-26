@@ -1,0 +1,27 @@
+{
+  "title": "Rework visual y UX — comparsa VDC",
+  "brief": "Unificar login y dashboard bajo una sola lengua visual mobile-first: paleta coherente, navegación de pulgar, estados legibles y un patrón de lista/objeto compartido.",
+  "artboards": [
+    {
+      "file": "04-papel-homogeneo.html",
+      "title": "Papel homogéneo",
+      "tradeoff": "Coherencia total y cero superficies oscuras compitiendo con los datos; el precio es que la jerarquía ya no se apoya en el contraste del marco sino en tipografía, espaciado y el verde de estado activo",
+      "width": 1440,
+      "height": 2460
+    },
+    {
+      "file": "05-registro-multipaso.html",
+      "title": "Registro multipasos",
+      "tradeoff": "Menos campos por pantalla y errores tempranos sobre el código de invitación; el precio es estado de borrador entre pasos y un último paso que confirma contra el backend antes de crear la cuenta",
+      "width": 1440,
+      "height": 1900
+    },
+    {
+      "file": "06-locales-es-en.html",
+      "title": "Paridad de idiomas es-ES / en",
+      "tradeoff": "Misma pantalla, mismo orden y mismos campos en los dos idiomas; el precio es revisar cada cadena dos veces y reservar el espacio de la versión más larga",
+      "width": 1440,
+      "height": 2000
+    }
+  ]
+}
