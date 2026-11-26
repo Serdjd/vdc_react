@@ -3,8 +3,17 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
+import { Card } from "@/component/ui/card";
+import { ErrorBanner } from "@/component/ui/error-banner";
+import {
+  Field,
+  LABEL_TEXT,
+  SearchField,
+  Select,
+  TextInput,
+} from "@/component/ui/field";
 import { useT } from "@/lib/i18n/useT";
 import { type MemberActionState, memberAction } from "./member-action";
 import type { MemberFormOptions, MemberRow } from "./view";
@@ -14,30 +23,9 @@ const ALL = "all";
 /** State of the page before the form was submitted. */
 const INITIAL_STATE: MemberActionState = { status: "idle" };
 
-const FIELD_CLASS =
-  "rounded-xl border border-border bg-raised px-3 py-2 text-sm text-primary placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50";
-
-const LABEL_CLASS = "text-muted text-xs uppercase tracking-wide";
-
 function distinct(values: string[]): string[] {
   return [...new Set(values.filter(Boolean))].sort((left, right) =>
     left.localeCompare(right),
-  );
-}
-
-/** Submit button of the member form; it disables itself while the form is in flight. */
-function SubmitButton({ label }: { label: string }) {
-  const { t } = useT("auth");
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="rounded-xl bg-yellow/10 px-3 py-2 text-sm font-medium text-yellow transition-colors enabled:hover:bg-yellow/20 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50"
-    >
-      {pending ? t("dashboard.forms.working") : label}
-    </button>
   );
 }
 
@@ -114,74 +102,59 @@ export default function Members({
             {t("dashboard.membersPage.subtitle")}
           </p>
         </div>
-        <button
+        <Button
           ref={newButtonRef}
           type="button"
           aria-expanded={creating}
           aria-controls={panelId}
           onClick={() => setCreating((open) => !open)}
-          className="rounded-xl bg-yellow/10 px-3 py-2 text-sm font-medium text-yellow transition-colors hover:bg-yellow/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50"
         >
           {t("dashboard.forms.member.new")}
-        </button>
+        </Button>
       </div>
 
       {creating && (
-        <section
+        <Card
+          as="section"
           id={panelId}
           aria-labelledby={panelTitleId}
-          className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+          className="flex flex-col gap-4 p-5"
         >
           <h2 id={panelTitleId} className="text-primary text-base font-medium">
             {t("dashboard.forms.member.newTitle")}
           </h2>
 
-          {state.status === "error" && (
-            <div
-              role="alert"
-              className="rounded-2xl border border-danger/40 bg-danger/10 px-5 py-4"
-            >
-              <p className="text-danger text-sm">
-                {t(`dashboard.forms.errors.${state.code ?? "unknown"}`)}
-              </p>
-              {state.detail && (
-                <p className="text-muted text-xs mt-1 break-words">
-                  {state.detail}
-                </p>
-              )}
-            </div>
-          )}
+          <ErrorBanner
+            message={
+              state.status === "error"
+                ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+                : null
+            }
+            detail={state.detail}
+          />
 
           <form action={formAction} className="flex flex-col gap-4">
             <input type="hidden" name="operation" value="create" />
             <input type="hidden" name="lng" value={lng} />
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="flex flex-col gap-1">
-                <label htmlFor={nameId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.member.name")}
-                </label>
-                <input
+              <Field id={nameId} label={t("dashboard.forms.member.name")}>
+                <TextInput
                   id={nameId}
                   name="fullName"
                   required
                   maxLength={120}
                   placeholder={t("dashboard.forms.member.namePlaceholder")}
-                  className={`${FIELD_CLASS} w-full`}
                 />
-              </div>
+              </Field>
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor={groupId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.member.group")}
-                </label>
-                <select
+              <Field id={groupId} label={t("dashboard.forms.member.group")}>
+                <Select
                   id={groupId}
                   name="groupId"
                   required
                   defaultValue=""
                   disabled={options.groups.length === 0}
-                  className={`${FIELD_CLASS} w-full`}
                 >
                   <option value="" disabled>
                     {options.groups.length === 0
@@ -195,21 +168,17 @@ export default function Members({
                         {option.label}
                       </option>
                     ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor={phoneId} className={LABEL_CLASS}>
-                  {t("dashboard.forms.member.phone")}
-                </label>
-                <input
+              <Field id={phoneId} label={t("dashboard.forms.member.phone")}>
+                <TextInput
                   id={phoneId}
                   name="phone"
                   maxLength={40}
                   placeholder={t("dashboard.forms.member.phonePlaceholder")}
-                  className={`${FIELD_CLASS} w-full`}
                 />
-              </div>
+              </Field>
             </div>
 
             <label className="flex items-center gap-2 text-sm text-muted">
@@ -217,14 +186,14 @@ export default function Members({
                 type="checkbox"
                 name="federated"
                 value="true"
-                className="size-4 rounded border-border accent-yellow"
+                className="size-4 rounded border-border accent-green"
               />
               {t("dashboard.forms.member.federated")}
             </label>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <fieldset className="flex flex-col gap-2">
-                <legend className={LABEL_CLASS}>
+                <legend className={LABEL_TEXT}>
                   {t("dashboard.forms.member.tags")}
                 </legend>
                 <Checkboxes
@@ -235,7 +204,7 @@ export default function Members({
               </fieldset>
 
               <fieldset className="flex flex-col gap-2">
-                <legend className={LABEL_CLASS}>
+                <legend className={LABEL_TEXT}>
                   {t("dashboard.forms.member.played")}
                 </legend>
                 <Checkboxes
@@ -249,26 +218,24 @@ export default function Members({
             </div>
 
             <div>
-              <SubmitButton label={t("dashboard.forms.member.create")} />
+              <SubmitButton
+                label={t("dashboard.forms.member.create")}
+                pendingLabel={t("dashboard.forms.working")}
+              />
             </div>
           </form>
-        </section>
+        </Card>
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={searchId} className="sr-only">
-            {t("dashboard.membersPage.searchLabel")}
-          </label>
-          <input
-            id={searchId}
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("dashboard.membersPage.search")}
-            className="w-full sm:w-64 rounded-xl border border-border bg-raised px-3 py-2.5 text-sm text-primary placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50"
-          />
-        </div>
+        <SearchField
+          id={searchId}
+          label={t("dashboard.membersPage.searchLabel")}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder={t("dashboard.membersPage.search")}
+          className="sm:w-64"
+        />
         <CustomSelect
           value={group}
           onChange={setGroup}
@@ -278,7 +245,7 @@ export default function Members({
         />
       </div>
 
-      <section className="rounded-2xl border border-border bg-surface overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-border">
           <p className="text-muted text-xs uppercase tracking-wide">
             {t("dashboard.membersPage.results")}
@@ -332,7 +299,7 @@ export default function Members({
             )}
           </div>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }
@@ -374,7 +341,7 @@ export function Checkboxes({
             name={name}
             value={option.id}
             defaultChecked={chosen.includes(normalizeLabel(option.label))}
-            className="size-4 rounded border-border accent-yellow"
+            className="size-4 rounded border-border accent-green"
           />
           {option.inactive
             ? `${option.label} · ${inactiveSuffix}`

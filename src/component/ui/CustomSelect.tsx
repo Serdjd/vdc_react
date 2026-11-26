@@ -93,16 +93,14 @@ export default function CustomSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
-        className={`w-full flex items-center justify-between gap-2 bg-raised border rounded-xl px-3 py-2.5 text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50 ${
-          open ? "border-yellow" : "border-border hover:border-border/80"
+        className={`w-full flex min-h-11 items-center justify-between gap-2 bg-surface border rounded-field px-3 py-2 text-[15px] text-ink transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green md:text-sm ${
+          open ? "border-green" : "border-border-strong hover:border-green"
         }`}
       >
-        <span
-          className={selected ? "text-primary truncate" : "text-muted truncate"}
-        >
+        <span className={selected ? "truncate" : "text-ink-2 truncate"}>
           {selected?.label ?? placeholder}
         </span>
-        <span className="text-muted">
+        <span className="text-ink-2">
           <ChevronDown open={open} />
         </span>
       </button>
@@ -113,7 +111,7 @@ export default function CustomSelect({
           id={listId}
           role="listbox"
           aria-label="Opciones"
-          className={`absolute top-[calc(100%+4px)] left-0 right-0 bg-raised border border-border rounded-xl shadow-2xl overflow-hidden z-50 overscroll-contain ${dropdownClass}`}
+          className={`absolute top-[calc(100%+4px)] left-0 right-0 bg-surface border border-border-strong rounded-card shadow-2xl overflow-hidden z-50 overscroll-contain ${dropdownClass}`}
         >
           <div className="max-h-56 overflow-y-auto py-1">
             {options.map((opt) => {
@@ -135,10 +133,10 @@ export default function CustomSelect({
                       setOpen(false);
                     }
                   }}
-                  className={`flex items-center justify-between px-3 py-2 text-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:bg-yellow/10 ${
+                  className={`flex min-h-11 items-center justify-between px-3 py-2 text-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:bg-green-soft ${
                     isActive
-                      ? "bg-yellow/10 text-yellow font-medium"
-                      : "text-primary hover:bg-border/40"
+                      ? "bg-green-soft text-green font-medium"
+                      : "text-ink hover:bg-border/40"
                   }`}
                 >
                   <span>{opt.label}</span>
