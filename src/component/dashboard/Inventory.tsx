@@ -14,6 +14,7 @@ import {
   Select,
   TextInput,
 } from "@/component/ui/field";
+import { StatusTag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type ItemActionState, itemAction } from "./item-action";
 import {
@@ -37,6 +38,10 @@ const KINDS: Kind[] = ["instrument", "uniform"];
 /** State of the page before any form was submitted. */
 const INITIAL_STATE: ItemActionState = { status: "idle" };
 
+/** The header cell shared by every column of the desktop table. */
+const TH =
+  "px-5 py-2.5 text-left text-xs font-normal uppercase tracking-wide text-ink-2";
+
 function distinct(values: (string | null | undefined)[]): string[] {
   return [...new Set(values.filter((value): value is string => !!value))].sort(
     (left, right) => left.localeCompare(right),
@@ -46,6 +51,35 @@ function distinct(values: (string | null | undefined)[]): string[] {
 /** Family a backend category belongs to. */
 function kindOfCategory(type: "INSTRUMENT" | "UNIFORM"): Kind {
   return type === "INSTRUMENT" ? "instrument" : "uniform";
+}
+
+/** The one line of context a row carries below md, where the table columns cannot fit. */
+function rowContext(row: InventoryRow): string {
+  return [row.code, row.category, row.location, row.holder]
+    .filter((part): part is string => !!part)
+    .join(" · ");
+}
+
+function Chevron() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        d="m8 5 5 5-5 5"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 /** Inventory list: search, family tabs and status filter over the rows the page already read. */
@@ -120,21 +154,23 @@ export default function Inventory({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-primary text-2xl font-semibold">
+          <h1 className="text-ink text-2xl font-semibold">
             {t("dashboard.inventory.title")}
           </h1>
-          <p className="text-muted text-sm mt-1">
+          <p className="text-ink-2 text-sm mt-1">
             {t("dashboard.inventory.subtitle")}
           </p>
         </div>
+        {/* The primary action sits under the title below sm, where the thumb reaches it. */}
         <Button
           ref={newButtonRef}
           type="button"
           aria-expanded={creating}
           aria-controls={panelId}
           onClick={() => setCreating((open) => !open)}
+          className="w-full sm:w-auto"
         >
           {t("dashboard.forms.item.new")}
         </Button>
@@ -145,9 +181,9 @@ export default function Inventory({
           as="section"
           id={panelId}
           aria-labelledby={panelTitleId}
-          className="flex flex-col gap-4 p-5"
+          className="flex flex-col gap-4 p-4 sm:p-5"
         >
-          <h2 id={panelTitleId} className="text-primary text-base font-medium">
+          <h2 id={panelTitleId} className="text-ink text-base font-medium">
             {t("dashboard.forms.item.newTitle")}
           </h2>
 
@@ -172,10 +208,10 @@ export default function Inventory({
                 {KINDS.map((option) => (
                   <label
                     key={option}
-                    className={`cursor-pointer rounded-xl border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-yellow/50 ${
+                    className={`cursor-pointer rounded-field border px-3 py-2 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-green ${
                       kind === option
-                        ? "border-yellow bg-yellow/10 text-yellow"
-                        : "border-border text-muted hover:text-primary"
+                        ? "border-green bg-green-soft text-green"
+                        : "border-border-strong text-ink-2 hover:text-ink"
                     }`}
                   >
                     <input
@@ -267,120 +303,162 @@ export default function Inventory({
               </Field>
             </div>
 
-            <div className="flex items-center gap-3">
-              <SubmitButton
-                label={t("dashboard.forms.item.create")}
-                pendingLabel={t("dashboard.forms.working")}
-              />
-            </div>
+            <SubmitButton
+              label={t("dashboard.forms.item.create")}
+              pendingLabel={t("dashboard.forms.working")}
+              className="w-full sm:w-auto sm:self-start"
+            />
           </form>
         </Card>
       )}
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          role="tablist"
+      <div className="flex flex-col gap-3">
+        {/* Filters stay one scrollable row on a phone instead of wrapping into a block. */}
+        <fieldset
           aria-label={t("dashboard.inventory.tabsLabel")}
-          className="flex gap-1 rounded-xl border border-border bg-surface p-1"
+          className="flex min-w-0 flex-nowrap gap-2 overflow-x-auto"
         >
           {FAMILIES.map((option) => (
             <button
               key={option}
               type="button"
-              role="tab"
-              aria-selected={family === option}
+              aria-pressed={family === option}
               onClick={() => setFamily(option)}
-              className={`rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow/50 ${
+              className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green ${
                 family === option
-                  ? "bg-yellow/10 text-yellow font-medium"
-                  : "text-muted hover:text-primary"
+                  ? "border-green bg-green text-white"
+                  : "border-border-strong bg-surface text-ink-2 hover:border-green hover:text-green"
               }`}
             >
               {t(`dashboard.inventory.tabs.${option}`)}
             </button>
           ))}
-        </div>
+        </fieldset>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SearchField
             id={searchId}
             label={t("dashboard.inventory.searchLabel")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t("dashboard.inventory.search")}
-            className="sm:w-64"
+            className="w-full sm:w-64"
           />
           <CustomSelect
             value={status}
             onChange={setStatus}
             options={statusOptions}
             placeholder={t("dashboard.inventory.filters.status")}
-            className="sm:w-48"
+            className="w-full sm:w-48"
           />
         </div>
       </div>
 
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-border">
-          <p className="text-muted text-xs uppercase tracking-wide">
-            {t("dashboard.inventory.results")}
-          </p>
-          <p className="text-muted text-sm">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border sm:px-5">
+          <p className={LABEL_TEXT}>{t("dashboard.inventory.results")}</p>
+          <p className="text-ink-2 text-sm tabular-nums">
             {t("dashboard.inventory.count", { count: filtered.length })}
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <div className="min-w-[760px]">
-            <div className="grid grid-cols-6 gap-3 px-5 py-3 text-xs uppercase tracking-wide text-muted border-b border-border">
-              <p>{t("dashboard.inventory.columns.code")}</p>
-              <p className="col-span-2">
-                {t("dashboard.inventory.columns.name")}
-              </p>
-              <p>{t("dashboard.inventory.columns.status")}</p>
-              <p>{t("dashboard.inventory.columns.location")}</p>
-              <p>{t("dashboard.inventory.columns.holder")}</p>
-            </div>
-
-            {rows === null ? (
-              <p className="px-5 py-8 text-center text-sm text-muted">
-                {t("dashboard.inventory.unavailable")}
-              </p>
-            ) : filtered.length === 0 ? (
-              <p className="px-5 py-8 text-center text-sm text-muted">
-                {t("dashboard.inventory.empty")}
-              </p>
-            ) : (
-              filtered.map((row) => (
-                <Link
-                  key={row.id}
-                  href={`/${lng}/dashboard/inventory/${row.id}`}
-                  className="grid grid-cols-6 gap-3 px-5 py-3 text-sm text-muted border-b border-border/60 last:border-b-0 hover:bg-raised focus-visible:outline-none focus-visible:bg-raised"
-                >
-                  <p className="font-mono text-xs text-muted self-center">
-                    {row.code}
-                  </p>
-                  <p className="col-span-2 truncate text-primary">
-                    {row.name}
-                    <span className="block text-xs text-muted">
-                      {row.category}
-                    </span>
-                  </p>
-                  <p className="truncate self-center">{row.status}</p>
-                  <p className="truncate self-center">{row.location ?? "—"}</p>
-                  <p className="truncate self-center">
-                    {row.holder ?? "—"}
-                    {row.holder && row.holderSince && (
-                      <span className="block text-xs text-muted">
-                        {formatDate(row.holderSince, lng)}
+        {rows === null ? (
+          <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
+            {t("dashboard.inventory.unavailable")}
+          </p>
+        ) : filtered.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
+            {t("dashboard.inventory.empty")}
+          </p>
+        ) : (
+          <>
+            {/* Below md the six columns would need a sideways scroll: each item becomes one
+                navigable row with its name, its context and its status word. */}
+            <ul className="divide-y divide-border md:hidden">
+              {filtered.map((row) => (
+                <li key={row.id}>
+                  <Link
+                    href={`/${lng}/dashboard/inventory/${row.id}`}
+                    className="hover:bg-canvas flex min-h-16 items-center gap-3 px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="text-ink truncate text-[15px] font-medium">
+                        {row.name}
                       </span>
-                    )}
-                  </p>
-                </Link>
-              ))
-            )}
-          </div>
-        </div>
+                      <span className="text-ink-2 truncate text-xs">
+                        {rowContext(row)}
+                      </span>
+                    </span>
+                    <StatusTag label={row.status} />
+                    <span className="text-ink-2/60">
+                      <Chevron />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <table className="hidden w-full text-sm md:table">
+              <thead>
+                <tr className="border-b border-border bg-canvas">
+                  <th scope="col" className={TH}>
+                    {t("dashboard.inventory.columns.name")}
+                  </th>
+                  <th scope="col" className={TH}>
+                    {t("dashboard.inventory.columns.location")}
+                  </th>
+                  <th scope="col" className={TH}>
+                    {t("dashboard.inventory.columns.holder")}
+                  </th>
+                  <th scope="col" className={TH}>
+                    {t("dashboard.inventory.columns.status")}
+                  </th>
+                  <th scope="col" className={`${TH} text-right`}>
+                    {t("dashboard.inventory.columns.code")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="hover:bg-canvas relative border-b border-border last:border-b-0"
+                  >
+                    <td className="px-5 py-3 align-middle">
+                      {/* The link stretches over the whole row, so the row is the target. */}
+                      <Link
+                        href={`/${lng}/dashboard/inventory/${row.id}`}
+                        className="text-ink rounded font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-green"
+                      >
+                        {row.name}
+                        <span className="text-ink-2 block text-xs font-normal">
+                          {row.category}
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="text-ink-2 px-5 py-3 align-middle">
+                      {row.location ?? "—"}
+                    </td>
+                    <td className="text-ink-2 px-5 py-3 align-middle">
+                      {row.holder ?? "—"}
+                      {row.holder && row.holderSince && (
+                        <span className="block text-xs">
+                          {formatDate(row.holderSince, lng)}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3 align-middle">
+                      <StatusTag label={row.status} />
+                    </td>
+                    <td className="text-ink-2 px-5 py-3 text-right align-middle font-mono text-xs tabular-nums">
+                      {row.code}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
       </Card>
     </div>
   );

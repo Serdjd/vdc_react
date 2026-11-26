@@ -61,10 +61,10 @@ export default function Settings({ view }: { view: SettingsView }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-primary text-2xl font-semibold">
+        <h1 className="text-ink text-2xl font-semibold">
           {t("dashboard.settings.title")}
         </h1>
-        <p className="text-muted text-sm mt-1">
+        <p className="text-ink-2 text-sm mt-1">
           {t("dashboard.settings.subtitle")}
         </p>
       </div>
@@ -235,32 +235,32 @@ function CatalogCard({
 
   return (
     <Card as="section" className="flex flex-col overflow-hidden">
-      <header className="px-5 py-4 border-b border-border">
-        <h2 className="text-primary text-base font-medium">
+      <header className="px-4 py-4 border-b border-border sm:px-5">
+        <h2 className="text-ink text-base font-medium">
           {t(`dashboard.settings.catalogs.${catalog}.title`)}
         </h2>
-        <p className="text-muted text-sm mt-1">
+        <p className="text-ink-2 text-sm mt-1">
           {t(`dashboard.settings.catalogs.${catalog}.description`)}
         </p>
       </header>
 
-      <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-border">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border sm:px-5">
         <p className={LABEL_TEXT}>{t("dashboard.settings.results")}</p>
-        <p className="text-muted text-sm">{countLabel}</p>
+        <p className="text-ink-2 text-sm tabular-nums">{countLabel}</p>
       </div>
 
       {available && !includesInactive && (
-        <p className="text-ochre text-xs px-5 py-3 border-b border-border">
+        <p className="text-ochre text-xs px-4 py-3 border-b border-border sm:px-5">
           {t("dashboard.settings.activeOnly")}
         </p>
       )}
 
       {!available ? (
-        <p className="px-5 py-8 text-center text-sm text-muted">
+        <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
           {t("dashboard.settings.unavailable")}
         </p>
       ) : count === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-muted">
+        <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
           {t("dashboard.settings.empty")}
         </p>
       ) : (
@@ -296,11 +296,11 @@ function EntryRow({
   const nameId = useId();
 
   return (
-    <li className="flex flex-wrap items-center gap-3 px-5 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <li className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:gap-4 md:px-5 md:py-3">
+      <div className="flex min-w-0 flex-col gap-1 md:flex-1">
         <p
           className={`truncate text-sm ${
-            active ? "text-primary" : "text-muted line-through"
+            active ? "text-ink" : "text-ink-2 line-through"
           }`}
         >
           {name}
@@ -318,7 +318,7 @@ function EntryRow({
             <Tag tone="warn">{t("dashboard.settings.protected")}</Tag>
           )}
           {leader && (
-            <span className="text-muted text-xs">
+            <span className="text-ink-2 text-xs">
               {t("dashboard.settings.leader")}: {leader}
             </span>
           )}
@@ -330,7 +330,7 @@ function EntryRow({
           <form
             action={formAction}
             key={`rename-${name}`}
-            className="flex items-center gap-2"
+            className="flex flex-col gap-2 sm:flex-row sm:items-center md:flex-1"
           >
             <HiddenFields
               operation="rename"
@@ -341,20 +341,22 @@ function EntryRow({
             <label htmlFor={nameId} className="sr-only">
               {t("dashboard.settings.renameLabel", { name })}
             </label>
-            <TextInput
-              id={nameId}
-              name="name"
-              defaultValue={name}
-              maxLength={120}
-              className="w-40"
-            />
+            <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+              <TextInput
+                id={nameId}
+                name="name"
+                defaultValue={name}
+                maxLength={120}
+              />
+            </div>
             <SubmitButton
               label={t("dashboard.settings.save")}
               pendingLabel={t("dashboard.settings.working")}
+              className="sm:shrink-0"
             />
           </form>
 
-          <form action={formAction}>
+          <form action={formAction} className="md:shrink-0">
             <HiddenFields
               operation="deactivate"
               catalog={catalog}
@@ -370,11 +372,12 @@ function EntryRow({
                   ? t("dashboard.settings.protectedHint")
                   : undefined
               }
+              className="w-full sm:w-auto"
             />
           </form>
         </>
       ) : (
-        <form action={formAction}>
+        <form action={formAction} className="md:shrink-0">
           <HiddenFields
             operation="reactivate"
             catalog={catalog}
@@ -385,6 +388,7 @@ function EntryRow({
           <SubmitButton
             label={t("dashboard.settings.reactivate")}
             pendingLabel={t("dashboard.settings.working")}
+            className="w-full sm:w-auto"
           />
         </form>
       )}
@@ -407,17 +411,17 @@ function CategoryRow({
   const nameId = useId();
 
   return (
-    <li className="flex flex-wrap items-center gap-3 px-5 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <li className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:gap-4 md:px-5 md:py-3">
+      <div className="flex min-w-0 flex-col gap-1 md:flex-1">
         <p
           className={`truncate text-sm ${
-            entry.active ? "text-primary" : "text-muted line-through"
+            entry.active ? "text-ink" : "text-ink-2 line-through"
           }`}
         >
           {entry.name}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted font-mono text-xs">{entry.code}</span>
+          <span className="text-ink-2 font-mono text-xs">{entry.code}</span>
           <Tag>{t(`dashboard.settings.types.${entry.type}`)}</Tag>
           <StatusTag
             label={t(
@@ -435,7 +439,7 @@ function CategoryRow({
           <form
             action={formAction}
             key={`rename-${entry.code}-${entry.name}`}
-            className="flex items-center gap-2"
+            className="flex flex-col gap-2 sm:flex-row sm:items-center md:flex-1"
           >
             <HiddenFields
               operation="rename"
@@ -446,30 +450,33 @@ function CategoryRow({
             <label htmlFor={codeId} className="sr-only">
               {t("dashboard.settings.codeLabel")}
             </label>
-            <TextInput
-              id={codeId}
-              name="code"
-              defaultValue={entry.code}
-              maxLength={32}
-              className="w-20"
-            />
+            <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+              <TextInput
+                id={codeId}
+                name="code"
+                defaultValue={entry.code}
+                maxLength={32}
+              />
+            </div>
             <label htmlFor={nameId} className="sr-only">
               {t("dashboard.settings.renameLabel", { name: entry.name })}
             </label>
-            <TextInput
-              id={nameId}
-              name="name"
-              defaultValue={entry.name}
-              maxLength={120}
-              className="w-36"
-            />
+            <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+              <TextInput
+                id={nameId}
+                name="name"
+                defaultValue={entry.name}
+                maxLength={120}
+              />
+            </div>
             <SubmitButton
               label={t("dashboard.settings.save")}
               pendingLabel={t("dashboard.settings.working")}
+              className="sm:shrink-0"
             />
           </form>
 
-          <form action={formAction}>
+          <form action={formAction} className="md:shrink-0">
             <HiddenFields
               operation="deactivate"
               catalog="categories"
@@ -479,11 +486,12 @@ function CategoryRow({
             <DangerButton
               label={t("dashboard.settings.deactivate")}
               pendingLabel={t("dashboard.settings.working")}
+              className="w-full sm:w-auto"
             />
           </form>
         </>
       ) : (
-        <form action={formAction}>
+        <form action={formAction} className="md:shrink-0">
           <HiddenFields
             operation="reactivate"
             catalog="categories"
@@ -495,6 +503,7 @@ function CategoryRow({
           <SubmitButton
             label={t("dashboard.settings.reactivate")}
             pendingLabel={t("dashboard.settings.working")}
+            className="w-full sm:w-auto"
           />
         </form>
       )}
@@ -522,11 +531,11 @@ function AddForm({
   return (
     <form
       action={formAction}
-      className="mt-auto flex flex-wrap items-end gap-2 px-5 py-4 border-t border-border"
+      className="mt-auto flex flex-col gap-2 px-4 py-4 border-t border-border sm:flex-row sm:flex-wrap sm:items-end sm:px-5"
     >
       <HiddenFields operation="create" catalog={catalog} lng={lng} />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
         <label htmlFor={nameId} className="sr-only">
           {t("dashboard.settings.addLabel", { catalog: catalogTitle })}
         </label>
@@ -540,7 +549,7 @@ function AddForm({
 
       {isCategory && (
         <>
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
             <label htmlFor={codeId} className="sr-only">
               {t("dashboard.settings.codeLabel")}
             </label>
@@ -549,20 +558,13 @@ function AddForm({
               name="code"
               placeholder={t("dashboard.settings.codePlaceholder")}
               maxLength={32}
-              className="w-24"
             />
           </div>
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
             <label htmlFor={typeId} className="sr-only">
               {t("dashboard.settings.typeLabel")}
             </label>
-            <Select
-              id={typeId}
-              name="type"
-              defaultValue=""
-              required
-              className="w-32"
-            >
+            <Select id={typeId} name="type" defaultValue="" required>
               <option value="" disabled>
                 {t("dashboard.settings.typePlaceholder")}
               </option>
@@ -580,6 +582,7 @@ function AddForm({
       <SubmitButton
         label={t("dashboard.settings.add")}
         pendingLabel={t("dashboard.settings.working")}
+        className="sm:shrink-0"
       />
     </form>
   );
