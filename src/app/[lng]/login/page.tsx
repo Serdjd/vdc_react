@@ -1,27 +1,49 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import Login from "@/component/login/Login";
-import Registry from "@/component/login/Registry";
-import Tabs from "@/component/login/Tabs";
+import { Card } from "@/component/ui/card";
+import { useT } from "@/lib/i18n/useT";
 
-export default function Home() {
-  const [activeTab, setActiveTab] = useState(0);
+/**
+ * The sign-in screen on the paper system (S1, S2).
+ *
+ * One column, on a paper canvas, with the shared field and button primitives: the login wears the
+ * same palette, radii and focus ring as the dashboard. The old fixed-width card and its two tabs
+ * are gone — signing up has its own route, so the only affordance left here is a link to it.
+ */
+export default function LoginPage() {
+  const { t } = useT("auth");
+  const params = useParams<{ lng?: string }>();
+  const lng = params?.lng ?? "es";
 
   return (
-    <div className="flex flex-col h-screen w-screen justify-center items-center bg-[#2a4240] ">
-      <div className="bg-[#1a2c2b] border-white/50 rounded-lg shadow-lg">
-        <div className="flex flex-col items-center m-4">
-          <h1 className="text-3xl/loose font-bold">¡Hola de nuevo!</h1>
-          <p className="text-sm font-thin">Accede a tu panel de gestión.</p>
+    <main className="bg-canvas flex min-h-svh items-center justify-center px-4 py-8">
+      <Card className="flex w-full max-w-md flex-col gap-5 p-5 sm:p-7">
+        <div className="flex flex-col gap-1.5">
+          <p className="text-ink-2 text-xs font-semibold uppercase tracking-[0.14em]">
+            {t("dashboard.login.brandLine")}
+          </p>
+          <h1 className="text-ink text-[30px] leading-[1.1] font-semibold tracking-tight">
+            {t("dashboard.login.title")}
+          </h1>
+          <p className="text-ink-2 text-sm">{t("dashboard.login.lede")}</p>
         </div>
-        <Tabs
-          tabs={[{ label: "Iniciar Sesión" }, { label: "Registrarse" }]}
-          activeIndex={activeTab}
-          setActiveIndex={setActiveTab}
-        />
-        {activeTab === 0 ? <Login /> : <Registry />}
-      </div>
-    </div>
+
+        <Login />
+
+        <div className="border-t border-border pt-4">
+          <Link
+            href={`/${lng}/register`}
+            className="text-green text-sm font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+          >
+            {t("dashboard.login.createAccount")}
+          </Link>
+        </div>
+
+        <p className="text-ink-2 text-xs">{t("dashboard.login.firstTime")}</p>
+      </Card>
+    </main>
   );
 }

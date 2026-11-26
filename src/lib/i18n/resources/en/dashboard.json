@@ -23,9 +23,61 @@
     "overview": "Overview",
     "inventory": "Inventory",
     "members": "Members",
-    "settings": "Settings",
-    "open": "Open menu",
-    "close": "Close menu"
+    "settings": "Settings"
+  },
+  "login": {
+    "brandLine": "VDC · Comparsa",
+    "title": "Your inventory, in order.",
+    "lede": "Instruments and costumes: who has them, where they are and what needs replacing.",
+    "createAccount": "Create account",
+    "firstTime": "First time here? Ask coordination to enable your access.",
+    "showPassword": "Show",
+    "hidePassword": "Hide"
+  },
+  "register": {
+    "title": "Create account",
+    "exit": "Exit",
+    "stepsLabel": "Registration steps",
+    "progress": "Step {{current}} of {{total}}",
+    "progressLabel": "Registration progress: step {{current}} of {{total}}",
+    "steps": {
+      "invitation": "Invitation",
+      "person": "About you",
+      "access": "Access and role"
+    },
+    "edit": "Edit",
+    "back": "Back",
+    "continue": "Continue",
+    "phoneHint": "Only for return reminders.",
+    "passwordHint": "Between 8 and 16 characters, with one uppercase letter, one lowercase letter, one number and one symbol.",
+    "instrumentsHint": "You can pick more than one. Coordination adjusts it later.",
+    "noInstruments": "The server returned no instruments. You can create the account without picking them.",
+    "step": {
+      "invitation": {
+        "title": "Let’s start with your invitation",
+        "lede": "Coordination has sent you a code. We check it now so you don’t fill in everything for nothing.",
+        "hint": "Format CMP-YEAR-CODE, as it appears in the email from coordination.",
+        "action": "Validate and continue"
+      },
+      "person": {
+        "title": "What is your name?",
+        "lede": "This is how the rest of the band will see you when you ask for an instrument.",
+        "action": "Continue"
+      },
+      "access": {
+        "title": "Access and role",
+        "lede": "These details open your account and say which instruments you play."
+      }
+    },
+    "errors": {
+      "invitationFormat": "That code does not have the CMP-YEAR-CODE format.",
+      "invitation": "That invitation code is not valid or has already been used.",
+      "required": "Fill in this field.",
+      "email": "Write a valid email address.",
+      "emailTaken": "That email address already has an account.",
+      "password": "The password does not meet the requirements.",
+      "backend": "We could not create the account. Try again in a moment."
+    }
   },
   "inventory": {
     "title": "Inventory",
