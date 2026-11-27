@@ -44,7 +44,7 @@ export function PasswordField({
           aria-describedby={
             error ? `${id}-error` : hint ? `${id}-hint` : undefined
           }
-          className="pr-20"
+          className="w-full pr-20"
         />
         <button
           type="button"

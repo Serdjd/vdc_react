@@ -34,14 +34,17 @@ pnpm format    # biome format --write
 - Editable catalogs (locations, statuses, tags, categories, played instrument types, groups) are the backend's; the settings page reads them through the `/admin/*` variants and falls back to the public readers when those are unavailable.
 
 ## i18n
-- Only the `auth` namespace exists (`public/locales/{en,es}/auth.json`). Dashboard copy lives in `src/lib/i18n/resources/{en,es}/dashboard.json` and is merged into the `auth` bundle under the `dashboard.` prefix (`setting.ts`), so components keep using one namespace. The login and register screens are the only copy still hardcoded in Spanish.
+- One source of copy: `public/locales/{en,es}/auth.json`, the only namespace (`auth`). Dashboard copy lives there under the nested `dashboard` key, so components keep using `t("dashboard.…")`; `src/lib/i18n/setting.ts` wires the file straight into the bundle with no merge step. Never reintroduce a second copy location.
+- Login, register and dashboard copy all go through i18next; nothing is hardcoded in a component.
+- Spanish is Spain Spanish (tuteo: «Entra», «Puedes», «Pídele»), never voseo, and English is complete: both files carry the same key set. Fixed vocabulary lives in `design/vdc-rework/06-locales-es-en.html`.
 - Client components use `useT('auth')` (`src/lib/i18n/useT.ts`); server code uses `initI18nServer(lng)`.
 - Never call `i18next.changeLanguage` during render — `I18nProvider` does it in `useEffect` to avoid a setState-during-render warning (see `src/lib/i18n/client.ts`).
 - Dashboard/settings UI copy goes through i18next (`t("dashboard.…")`), not hardcoded strings.
 
 ## Styling
-- Tailwind v4 via PostCSS. Theme tokens in `src/app/globals.css` `@theme`: `canvas`, `surface`, `raised`, `border`, `primary`, `muted`, `blue`, `yellow`, `success`, `danger` → use `bg-canvas`, `bg-surface`, `text-muted`, `border-border`, etc. Ignore hex values from older docs. The page colour is `canvas` and not `base` on purpose: a colour named `base` collides with Tailwind's `text-base` font size.
-- Style native `<select>` with the same field classes the forms use (`FIELD_CLASS` in the dashboard components); there is no `sel` class in `globals.css`.
+- Tailwind v4 via PostCSS. Theme tokens in `src/app/globals.css` `@theme`: `canvas` (paper `#f7f5f0`), `surface` (cards `#ffffff`), `border`, `border-strong`, `ink`, `ink-2`, `green`, `green-soft`, `ochre`, `ochre-line`, `ok`, `danger` → use `bg-canvas`, `bg-surface`, `text-ink`, `text-ink-2`, `border-border-strong`, etc. `canvas` rather than `base` on purpose: a colour named `base` collides with Tailwind's `text-base` font size.
+- Fields, buttons, tags, cards and error banners come from `src/component/ui/`; do not copy their classes into a view. Fields use `border-strong` for a boundary that clears WCAG 1.4.11 (3.43:1), which plain `border` does not.
+- Mobile-first: every list renders rows below `md` and a real table from `md` up; never reintroduce a `min-w-[…]` inside `overflow-x-auto`.
 - Icons are SVGs in `public/icons/` referenced as `/icons/*.svg`; new icons are inline JSX.
 
 ## Conventions
