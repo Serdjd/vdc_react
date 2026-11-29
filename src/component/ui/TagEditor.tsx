@@ -58,6 +58,13 @@ export default function TagEditor({
   emptyCatalogLabel: string;
   options: TagChoice[];
   defaultSelected: number[];
+  /**
+   * Hidden field that tells the Server Action the editor was rendered.
+   *
+   * `member-action` reads the stored values back when a section did not render, so a caller whose
+   * form can hide this control must pass `{ name: "tagSection" }` (or `playedSection`) or the save
+   * preserves the old list instead of the one the user just edited.
+   */
   sectionMarker?: { name: string };
 }) {
   // Seeded once, and kept as `TagChoice` so the chip keeps a label even if the catalog changes
@@ -122,7 +129,10 @@ export default function TagEditor({
 
       {options.length === 0 ? (
         <p className="text-xs text-ink-2">{emptyCatalogLabel}</p>
-      ) : (
+      ) : addable.length ===
+        0 ? // Nothing left to add: the chips already say it, and a picker here would open onto an
+      // empty listbox with no explanation.
+      null : (
         <CustomSelect
           label={label}
           // Always on the placeholder: choosing a tag adds a chip instead of filling the trigger.
