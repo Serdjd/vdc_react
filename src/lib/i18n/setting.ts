@@ -1,5 +1,5 @@
-import enAuth from "../../../public/locales/en/auth.json";
-import esAuth from "../../../public/locales/es/auth.json";
+import enAuth from "../../../public/locales/en/i18n.json";
+import esAuth from "../../../public/locales/es/i18n.json";
 import { defaultLanguage, languages } from "./locales";
 
 export { languages };

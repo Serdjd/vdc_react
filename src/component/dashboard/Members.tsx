@@ -278,6 +278,7 @@ export default function Members({
         <CustomSelect
           value={group}
           onChange={setGroup}
+          label={t("dashboard.membersPage.filters.group")}
           options={groupOptions}
           placeholder={t("dashboard.membersPage.filters.group")}
           className="w-full sm:w-56"

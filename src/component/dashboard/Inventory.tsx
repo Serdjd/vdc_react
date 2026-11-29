@@ -347,6 +347,7 @@ export default function Inventory({
           <CustomSelect
             value={status}
             onChange={setStatus}
+            label={t("dashboard.inventory.filters.status")}
             options={statusOptions}
             placeholder={t("dashboard.inventory.filters.status")}
             className="w-full sm:w-48"
