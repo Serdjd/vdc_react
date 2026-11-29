@@ -1,5 +1,5 @@
-import enAuth from "../../../public/locales/en/i18n.json";
-import esAuth from "../../../public/locales/es/i18n.json";
+import enBundle from "../../../public/locales/en/i18n.json";
+import esBundle from "../../../public/locales/es/i18n.json";
 import { defaultLanguage, languages } from "./locales";
 
 export { languages };
@@ -16,10 +16,10 @@ export { defaultLanguage };
  */
 const resources = {
   en: {
-    auth: enAuth,
+    auth: enBundle,
   },
   es: {
-    auth: esAuth,
+    auth: esBundle,
   },
 };
 
