@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n/useT";
  * alone instead of this component.
  */
 export default function LoadingScreen({ full = false }: { full?: boolean }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
 
   return (
     <output
