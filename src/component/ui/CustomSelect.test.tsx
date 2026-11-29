@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { FormEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 import CustomSelect from "./CustomSelect";
 
@@ -148,7 +149,7 @@ describe("CustomSelect", () => {
   });
 
   it("refuses an empty submit when it is required and names the problem", () => {
-    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
 
     render(
       <form onSubmit={onSubmit}>
@@ -171,7 +172,7 @@ describe("CustomSelect", () => {
   });
 
   it("never blocks a form whose required selector is disabled", () => {
-    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
 
     render(
       <form onSubmit={onSubmit}>
@@ -197,8 +198,26 @@ describe("CustomSelect", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("lets a submit button opt out of validation with formNoValidate", () => {
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+
+    render(
+      <form onSubmit={onSubmit}>
+        <CustomSelect {...COPY} options={OPTIONS} name="categoryId" required />
+        <button type="submit" formNoValidate>
+          Guardar
+        </button>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("leaves a noValidate form to the server", () => {
-    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
 
     render(
       <form onSubmit={onSubmit} noValidate>
