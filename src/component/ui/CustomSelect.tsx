@@ -360,6 +360,8 @@ export default function CustomSelect({
                       tabIndex={-1}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => choose(option)}
+                      // The combobox drives selection; this keeps a focused option answering the
+                      // keyboard too, which the option role asks for.
                       onKeyDown={(event) => {
                         if (event.key !== "Enter" && event.key !== " ") return;
 
