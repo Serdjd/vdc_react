@@ -10,10 +10,11 @@ pnpm build
 pnpm start
 pnpm lint      # biome check — read-only (lint + format check)
 pnpm format    # biome format --write
+pnpm test      # vitest run (jsdom + Testing Library)
 ```
 - **pnpm is canonical** (`pnpm-lock.yaml`, Dockerfile). A stale `package-lock.json` is also tracked — never run `npm install`/`npm ci`; it desyncs the tree.
 - No `typecheck` script: use `pnpm exec tsc --noEmit`.
-- No test suite and no CI. Do not add test scripts unless asked.
+- Tests: vitest + jsdom + Testing Library (`vitest.config.ts`, `src/test/setup.ts`). Test files are `src/**/*.test.ts[x]`; components that read copy render through `renderWithI18n` (`src/test/render.tsx`). Tests cover component behaviour (no layout engine in jsdom), so visual/layout claims still need the dev server. No CI.
 
 ## Environment
 - `BACKEND_URL` (default `http://localhost:8080`) is read only in server code: `src/lib/api/config.ts` (`backendBaseUrl`) and `src/lib/auth/rotation.ts` (through this client). No client component may import them.
@@ -34,7 +35,7 @@ pnpm format    # biome format --write
 - Editable catalogs (locations, statuses, tags, categories, played instrument types, groups) are the backend's; the settings page reads them through the `/admin/*` variants and falls back to the public readers when those are unavailable.
 
 ## i18n
-- One source of copy: `public/locales/{en,es}/auth.json`, the only namespace (`auth`). Dashboard copy lives there under the nested `dashboard` key, so components keep using `t("dashboard.…")`; `src/lib/i18n/setting.ts` wires the file straight into the bundle with no merge step. Never reintroduce a second copy location.
+- One source of copy: `public/locales/{en,es}/i18n.json`, the only namespace (`auth`). Dashboard copy lives there under the nested `dashboard` key, so components keep using `t("dashboard.…")`; `src/lib/i18n/setting.ts` wires the file straight into the bundle with no merge step. Never reintroduce a second copy location.
 - Login, register and dashboard copy all go through i18next; nothing is hardcoded in a component.
 - Spanish is Spain Spanish (tuteo: «Entra», «Puedes», «Pídele»), never voseo, and English is complete: both files carry the same key set. Fixed vocabulary lives in `design/vdc-rework/06-locales-es-en.html`.
 - Client components use `useT('auth')` (`src/lib/i18n/useT.ts`); server code uses `initI18nServer(lng)`.
@@ -44,10 +45,15 @@ pnpm format    # biome format --write
 ## Styling
 - Tailwind v4 via PostCSS. Theme tokens in `src/app/globals.css` `@theme`: `canvas` (paper `#f7f5f0`), `surface` (cards `#ffffff`), `border`, `border-strong`, `ink`, `ink-2`, `green`, `green-soft`, `ochre`, `ochre-line`, `ok`, `danger` → use `bg-canvas`, `bg-surface`, `text-ink`, `text-ink-2`, `border-border-strong`, etc. `canvas` rather than `base` on purpose: a colour named `base` collides with Tailwind's `text-base` font size.
 - Fields, buttons, tags, cards and error banners come from `src/component/ui/`; do not copy their classes into a view. Fields use `border-strong` for a boundary that clears WCAG 1.4.11 (3.43:1), which plain `border` does not.
+- Every list of choices is `CustomSelect` (`src/component/ui/CustomSelect.tsx`), never a native `<select>`: it paints the list itself in a portal, so it survives a card's `overflow-hidden`, and it carries `name` so a Server Action still receives the value. Pass its copy in (`label`, `placeholder`, `requiredMessage`, `noOptionsLabel`) — the component holds no strings.
+- Multi-value catalog fields (tags, played instrument types) are `TagEditor` (`src/component/ui/TagEditor.tsx`): chips with a 24x24 ✕ plus a `CustomSelect` picker restricted to catalog entries not yet attached, and one hidden `name` field per id — the repeated shape `item-action.ts`/`member-action.ts` read. Members must pass `sectionMarker` (`tagSection`/`playedSection`) or the action reads the stored values back and ignores the edit. Only real booleans (`federated`) stay checkboxes.
+- Waiting states use `BandLoader`/`LoadingScreen` (`src/component/ui/`) with the band crest at `public/logo-banda.jpg`, wired through `src/app/[lng]/loading.tsx` and `src/app/[lng]/dashboard/loading.tsx`. The root layout's `Suspense` fallback uses `BandLoader` alone: it renders outside `I18nProvider`, so it cannot read copy.
 - Mobile-first: every list renders rows below `md` and a real table from `md` up; never reintroduce a `min-w-[…]` inside `overflow-x-auto`.
 - Icons are SVGs in `public/icons/` referenced as `/icons/*.svg`; new icons are inline JSX.
 
 ## Conventions
+- A rejected write is classified in `src/lib/api/errors.ts` (`failureCodeFor`: 400/422 `invalid`, 403 `forbidden`, 404 `notFound`, else `backend`) and the banner renders `dashboard.forms.errors.<code>` / `dashboard.settings.errors.<code>`. The `detail` shown to the user comes from the backend's `ProblemDetail.detail`, then `title`.
+
 - Biome (not ESLint/Prettier): 2-space indent, double quotes, import organizing on. Run `pnpm format` before committing.
 - `@/*` maps to `src/*`.
 - React Compiler is enabled: don't add `useMemo`/`useCallback` for performance by default.
