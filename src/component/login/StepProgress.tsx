@@ -18,7 +18,7 @@ export function StepProgress({
   /** The name of every step, in order. */
   labels: string[];
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const total = labels.length;
 
   return (

@@ -68,7 +68,7 @@ export default function Overview({
 }: {
   summary: DashboardSummary | null;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
 

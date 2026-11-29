@@ -89,7 +89,7 @@ export default function Inventory({
   rows: InventoryRow[] | null;
   options: ItemFormOptions;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
   const searchId = useId();
