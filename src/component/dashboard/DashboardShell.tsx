@@ -18,7 +18,7 @@ export default function DashboardShell({
   userName?: string;
   children: React.ReactNode;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
 
   return (
     <div className="min-h-screen bg-canvas text-ink md:grid md:grid-cols-[248px_1fr]">

@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n/useT";
  * are gone — signing up has its own route, so the only affordance left here is a link to it.
  */
 export default function LoginPage() {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
 

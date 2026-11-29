@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FormEvent } from "react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import CustomSelect from "./CustomSelect";
 
@@ -235,6 +236,45 @@ describe("CustomSelect", () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("drops the warning when a controlled parent supplies a value", () => {
+    function Harness() {
+      const [chosen, setChosen] = useState("");
+
+      return (
+        <form onSubmit={(event) => event.preventDefault()}>
+          <CustomSelect
+            {...COPY}
+            options={OPTIONS}
+            name="categoryId"
+            value={chosen}
+            onChange={setChosen}
+            required
+          />
+          <button type="submit">Guardar</button>
+          <button type="button" onClick={() => setChosen("2")}>
+            externo
+          </button>
+        </form>
+      );
+    }
+
+    render(<Harness />);
+
+    const form = screen
+      .getByRole("button", { name: "Guardar" })
+      .closest("form");
+    if (!form) throw new Error("the test form disappeared");
+
+    fireEvent.submit(form);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "externo" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.getByRole("combobox", { name: COPY.label }),
+    ).not.toHaveAttribute("aria-invalid");
   });
 
   it("cannot be opened while disabled, and submits nothing", async () => {

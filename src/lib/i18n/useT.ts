@@ -2,6 +2,6 @@
 
 import { useTranslation } from "react-i18next";
 
-export function useT(ns = "auth") {
+export function useT(ns = "app") {
   return useTranslation(ns);
 }

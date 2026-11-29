@@ -17,7 +17,7 @@ import { PasswordField } from "./PasswordField";
  * still fits a 375 px screen (S2). Every copy string is an i18n key.
  */
 export default function Login() {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const emailId = useId();
   const passwordId = useId();
