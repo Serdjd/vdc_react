@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createPerson, person, updatePerson } from "@/lib/api/endpoints/people";
-import { isApiError } from "@/lib/api/errors";
+import { type FailureCode, failureCodeFor, isApiError } from "@/lib/api/errors";
 import type { PersonUpsertRequest } from "@/lib/api/types";
 import { languages } from "@/lib/i18n/setting";
 
@@ -22,7 +22,7 @@ export interface MemberActionState {
     | "missingGroup"
     | "missingId"
     | "unknown"
-    | "backend"
+    | FailureCode
     | "offline";
   detail?: string;
 }
@@ -171,7 +171,7 @@ async function perform(
   try {
     personId = await write();
   } catch (error) {
-    if (isApiError(error)) return failure("backend", error.message);
+    if (isApiError(error)) return failure(failureCodeFor(error), error.message);
 
     console.error("[dashboard] the backend did not answer", error);
     return failure("offline");

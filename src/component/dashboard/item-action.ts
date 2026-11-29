@@ -10,7 +10,7 @@ import {
   returnItem,
   updateItem,
 } from "@/lib/api/endpoints/items";
-import { isApiError } from "@/lib/api/errors";
+import { type FailureCode, failureCodeFor, isApiError } from "@/lib/api/errors";
 import { languages } from "@/lib/i18n/setting";
 
 /**
@@ -32,7 +32,7 @@ export interface ItemActionState {
     | "missingId"
     | "missingStatus"
     | "unknown"
-    | "backend"
+    | FailureCode
     | "offline";
   detail?: string;
 }
@@ -264,7 +264,7 @@ async function perform(
   try {
     itemId = await write();
   } catch (error) {
-    if (isApiError(error)) return failure("backend", error.message);
+    if (isApiError(error)) return failure(failureCodeFor(error), error.message);
 
     console.error("[dashboard] the backend did not answer", error);
     return failure("offline");

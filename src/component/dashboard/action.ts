@@ -25,7 +25,7 @@ import {
   deactivateGroup,
   updateGroup,
 } from "@/lib/api/endpoints/groups";
-import { isApiError } from "@/lib/api/errors";
+import { type FailureCode, failureCodeFor, isApiError } from "@/lib/api/errors";
 import type { CatalogEntryRequest } from "@/lib/api/types";
 import { languages } from "@/lib/i18n/setting";
 
@@ -46,7 +46,7 @@ export interface CatalogActionState {
     | "missingCode"
     | "missingType"
     | "unknown"
-    | "backend"
+    | FailureCode
     | "offline";
   detail?: string;
 }
@@ -191,7 +191,7 @@ async function perform(
   try {
     await write();
   } catch (error) {
-    if (isApiError(error)) return failure("backend", error.message);
+    if (isApiError(error)) return failure(failureCodeFor(error), error.message);
 
     console.error("[settings] the backend did not answer", error);
     return failure("offline");

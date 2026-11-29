@@ -30,14 +30,47 @@ export class ApiError extends Error {
   }
 }
 
-/** Body fields the backend uses to explain a rejection. */
-const EXPLANATION_FIELDS = [
+/**
+ * Body fields the backend uses to explain a rejection, most useful first.
+ *
+ * The contract answers failures with a `ProblemDetail`, whose `detail` is the specific reason and
+ * whose `title` is the generic one; the older endpoints answer with `message`/`error`. Both are
+ * read, the problem fields winning so a caller shows the backend's own explanation.
+ */
+export const EXPLANATION_FIELDS = [
+  "detail",
+  "title",
   "message",
   "error",
-  "detail",
   "description",
-  "title",
 ] as const;
+
+/** How a rejected call is shown to the user, decided by the status of the answer. */
+export type FailureCode = "invalid" | "forbidden" | "notFound" | "backend";
+
+/**
+ * The stable code a Server Action reports for a rejected write.
+ *
+ * Classification is by status alone: `400`/`422` mean the request was unacceptable, `403` means the
+ * caller is not allowed, `404` means the record is gone, and anything else (including an error that
+ * never reached the backend) is the generic backend failure. Whether a `403` really is an expired
+ * token is a rotation question, not a copy question, so it stays with `isAuthenticationFailure`.
+ */
+export function failureCodeFor(error: unknown): FailureCode {
+  if (!isApiError(error)) return "backend";
+
+  switch (error.status) {
+    case 400:
+    case 422:
+      return "invalid";
+    case 403:
+      return "forbidden";
+    case 404:
+      return "notFound";
+    default:
+      return "backend";
+  }
+}
 
 /** Wording this backend uses when the JWT it received is no longer valid. */
 const EXPIRED_TOKEN_PATTERN =

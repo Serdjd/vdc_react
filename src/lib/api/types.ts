@@ -23,13 +23,7 @@ export type PersonItemAssignmentRequest =
   Schemas["PersonItemAssignmentRequest"];
 export type AssignmentResponse = Schemas["AssignmentResponse"];
 
-export type Item = Schemas["Item"];
-export type ItemAssignment = Schemas["ItemAssignment"];
-export type ItemStatus = Schemas["ItemStatus"];
 export type ItemUpdateRequest = Schemas["ItemUpdateRequest"];
-export type Category = Schemas["Category"];
-export type Location = Schemas["Location"];
-export type Tag = Schemas["Tag"];
 export type InstrumentCreationDto = Schemas["InstrumentCreationDto"];
 export type UniformCreationDto = Schemas["UniformCreationDto"];
 export type InventoryItemResponse = Schemas["InventoryItemResponse"];
