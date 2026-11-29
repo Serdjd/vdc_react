@@ -28,7 +28,7 @@ export function PasswordField({
   error?: string;
   inputRef?: Ref<HTMLInputElement>;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const [visible, setVisible] = useState(false);
 
   return (

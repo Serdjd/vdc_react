@@ -97,7 +97,7 @@ export default function Registry({
   lng: string;
   instrumentTypes: InstrumentTypeOption[];
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const invitationId = useId();
   const usernameId = useId();
   const surnamesId = useId();

@@ -123,13 +123,19 @@ export default function CustomSelect({
   defaultValue?: string;
   onChange?: (v: string) => void;
   placeholder?: string;
-  required?: boolean;
+  /**
+   * The guard that replaces the native `required` attribute.
+   *
+   * `requiredMessage` is the only feedback a refused submit can give, so the pair is typed as a
+   * union: asking for `required` without a message does not compile.
+   */
   requiredMessage?: string;
+  required?: boolean;
   noOptionsLabel?: string;
   disabled?: boolean;
   className?: string;
   dropdownClass?: string;
-}) {
+} & ({ required?: false } | { required: true; requiredMessage: string })) {
   const [open, setOpen] = useState(false);
   const [internalValue, setInternalValue] = useState(defaultValue);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -146,6 +152,9 @@ export default function CustomSelect({
 
   const current = value ?? internalValue;
   const selected = options.find((option) => option.value === current);
+  // Derived, not stored: a controlled parent that supplies a value after a refused submit clears
+  // the warning without a second state to keep in sync.
+  const showMissing = missing && current === "";
   const empty = options.length === 0;
 
   function commit(next: string) {
@@ -316,15 +325,15 @@ export default function CustomSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
-        aria-invalid={missing || undefined}
-        aria-describedby={missing ? errorId : undefined}
+        aria-invalid={showMissing || undefined}
+        aria-describedby={showMissing ? errorId : undefined}
         aria-activedescendant={
           open && options[activeIndex] ? `${listId}-${activeIndex}` : undefined
         }
         className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-field border bg-surface py-2 pl-3 pr-3 text-left text-[15px] text-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green disabled:cursor-not-allowed disabled:opacity-60 md:text-sm ${
           open
             ? "border-green"
-            : missing
+            : showMissing
               ? "border-danger"
               : "border-border-strong hover:border-green"
         }`}
@@ -357,6 +366,8 @@ export default function CustomSelect({
                   const isActive = index === activeIndex;
 
                   return (
+                    /* biome-ignore lint/a11y/useKeyWithClickEvents: the combobox owns keyboard
+                       selection; an option is never focused (tabIndex -1, mousedown prevented). */
                     <div
                       key={option.value}
                       ref={(node) => {
@@ -368,14 +379,6 @@ export default function CustomSelect({
                       tabIndex={-1}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => choose(option)}
-                      // The combobox drives selection; this keeps a focused option answering the
-                      // keyboard too, which the option role asks for.
-                      onKeyDown={(event) => {
-                        if (event.key !== "Enter" && event.key !== " ") return;
-
-                        event.preventDefault();
-                        choose(option);
-                      }}
                       onMouseEnter={() => setActiveIndex(index)}
                       title={option.label}
                       className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm transition-colors ${
@@ -407,7 +410,7 @@ export default function CustomSelect({
           document.body,
         )}
 
-      {missing && requiredMessage && (
+      {showMissing && (
         <p id={errorId} role="alert" className="mt-1 text-xs text-danger">
           {requiredMessage}
         </p>
