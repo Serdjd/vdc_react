@@ -53,7 +53,7 @@ function HiddenFields({
 }
 
 export default function Settings({ view }: { view: SettingsView }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
   const [state, formAction] = useActionState(catalogAction, INITIAL_STATE);
@@ -105,7 +105,7 @@ function EntryCatalogCard({
   formAction: FormAction;
   lng: string;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
 
   return (
     <CatalogCard
@@ -145,7 +145,7 @@ function CategoriesCard({
   formAction: FormAction;
   lng: string;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
 
   return (
     <CatalogCard
@@ -181,7 +181,7 @@ function GroupsCard({
   formAction: FormAction;
   lng: string;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
 
   return (
     <CatalogCard
@@ -231,7 +231,7 @@ function CatalogCard({
   lng: string;
   children: React.ReactNode;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
 
   return (
     <Card as="section" className="flex flex-col overflow-hidden">
@@ -292,7 +292,7 @@ function EntryRow({
   formAction: FormAction;
   lng: string;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const nameId = useId();
 
   return (
@@ -406,7 +406,7 @@ function CategoryRow({
   formAction: FormAction;
   lng: string;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const codeId = useId();
   const nameId = useId();
 
@@ -521,7 +521,7 @@ function AddForm({
   formAction: FormAction;
   lng: string;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const nameId = useId();
   const codeId = useId();
   const typeId = useId();
