@@ -229,8 +229,16 @@ export default function CustomSelect({
 
     function handleSubmit(event: Event) {
       // Native parity: a disabled control is barred from constraint validation, so it must not block
-      // the submit, and a form marked `noValidate` asked for no client validation at all.
-      if (disabled || current !== "" || form?.noValidate) return;
+      // the submit; a form marked `noValidate`, or a submitter that opted out with `formNoValidate`,
+      // asked for no client validation at all.
+      const submitter = (event as SubmitEvent).submitter;
+      if (
+        disabled ||
+        current !== "" ||
+        form?.noValidate ||
+        (submitter instanceof HTMLButtonElement && submitter.formNoValidate)
+      )
+        return;
 
       event.preventDefault();
       event.stopPropagation();
