@@ -170,6 +170,54 @@ describe("CustomSelect", () => {
     );
   });
 
+  it("never blocks a form whose required selector is disabled", () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+
+    render(
+      <form onSubmit={onSubmit}>
+        <CustomSelect
+          {...COPY}
+          options={OPTIONS}
+          name="categoryId"
+          required
+          disabled
+        />
+        <button type="submit">Guardar</button>
+      </form>,
+    );
+
+    const form = screen
+      .getByRole("button", { name: "Guardar" })
+      .closest("form");
+    if (!form) throw new Error("the test form disappeared");
+
+    fireEvent.submit(form);
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("leaves a noValidate form to the server", () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+
+    render(
+      <form onSubmit={onSubmit} noValidate>
+        <CustomSelect {...COPY} options={OPTIONS} name="categoryId" required />
+        <button type="submit">Guardar</button>
+      </form>,
+    );
+
+    const form = screen
+      .getByRole("button", { name: "Guardar" })
+      .closest("form");
+    if (!form) throw new Error("the test form disappeared");
+
+    fireEvent.submit(form);
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("cannot be opened while disabled, and submits nothing", async () => {
     const user = userEvent.setup();
     render(
