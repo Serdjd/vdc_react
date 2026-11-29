@@ -37,6 +37,12 @@ export async function itemDetail(
           record.locationId != null && record.location
             ? { id: record.locationId, label: record.location }
             : null,
+        // The tags the item carries now, so the edit form offers them even when the tag catalog
+        // omits them; without this the update would silently replace the list on save.
+        tagRefs: (record.tags ?? []).map((tag) => ({
+          id: tag.id,
+          label: tag.name,
+        })),
       };
     },
     next,

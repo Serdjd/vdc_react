@@ -33,6 +33,7 @@ export default async function ItemDetailPage({
           },
           status: detail.statusRef,
           location: detail.locationRef,
+          tags: detail.tagRefs,
         },
   );
 
