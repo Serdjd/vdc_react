@@ -6,7 +6,7 @@ export { languages };
 
 export const fallbackLng = "en";
 
-export const defaultNS = "auth";
+export const defaultNS = "app";
 
 export { defaultLanguage };
 
@@ -16,10 +16,10 @@ export { defaultLanguage };
  */
 const resources = {
   en: {
-    auth: enBundle,
+    app: enBundle,
   },
   es: {
-    auth: esBundle,
+    app: esBundle,
   },
 };
 
