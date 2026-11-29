@@ -97,7 +97,7 @@ function useDestinations() {
  * column while its own frame stays put, which keeps the sections reachable on a long page.
  */
 export default function Sidebar() {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const destinations = useDestinations();
 
   return (
@@ -135,7 +135,7 @@ export default function Sidebar() {
  * under the header: the active location is on screen, nothing has to be opened (S2).
  */
 export function SectionPills() {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const destinations = useDestinations();
 
   return (
