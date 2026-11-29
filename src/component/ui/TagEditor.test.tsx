@@ -88,6 +88,23 @@ describe("TagEditor", () => {
     ).toHaveTextContent(COPY.addLabel);
   });
 
+  it("hides the picker once every catalog tag is attached", async () => {
+    const { container } = render(
+      <TagEditor
+        {...COPY}
+        options={OPTIONS}
+        defaultSelected={OPTIONS.map((o) => o.id)}
+      />,
+    );
+
+    expect(container.querySelector('input[name="tagIds"]')).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Quitar/ })).toHaveLength(
+      OPTIONS.length,
+    );
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText(COPY.emptyCatalogLabel as string)).toBeNull();
+  });
+
   it("reports an empty catalog instead of a picker", () => {
     render(<TagEditor {...COPY} options={[]} defaultSelected={[]} />);
 
