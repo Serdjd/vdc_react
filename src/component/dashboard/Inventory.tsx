@@ -11,7 +11,6 @@ import {
   Field,
   LABEL_TEXT,
   SearchField,
-  Select,
   TextInput,
 } from "@/component/ui/field";
 import { StatusTag } from "@/component/ui/tag";
@@ -240,25 +239,24 @@ export default function Inventory({
               </Field>
 
               <Field id={categoryId} label={t("dashboard.forms.item.category")}>
-                <Select
+                <CustomSelect
                   id={categoryId}
                   name="categoryId"
+                  label={t("dashboard.forms.item.category")}
+                  placeholder={t("dashboard.forms.item.categoryPlaceholder")}
+                  noOptionsLabel={t("dashboard.forms.item.noCategories")}
                   required
+                  requiredMessage={t(
+                    "dashboard.forms.item.categoryPlaceholder",
+                  )}
                   defaultValue=""
                   key={kind}
                   disabled={categories.length === 0}
-                >
-                  <option value="" disabled>
-                    {categories.length === 0
-                      ? t("dashboard.forms.item.noCategories")
-                      : t("dashboard.forms.item.categoryPlaceholder")}
-                  </option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {optionLabel(category, t("dashboard.forms.inactive"))}
-                    </option>
-                  ))}
-                </Select>
+                  options={categories.map((category) => ({
+                    value: String(category.id),
+                    label: optionLabel(category, t("dashboard.forms.inactive")),
+                  }))}
+                />
               </Field>
 
               {kind === "uniform" ? (
@@ -283,23 +281,26 @@ export default function Inventory({
               )}
 
               <Field id={locationId} label={t("dashboard.forms.item.location")}>
-                <Select
+                <CustomSelect
                   id={locationId}
                   name="locationId"
+                  label={t("dashboard.forms.item.location")}
+                  placeholder={t("dashboard.forms.item.noLocation")}
                   defaultValue=""
                   disabled={options.locations.length === 0}
-                >
-                  <option value="">
-                    {t("dashboard.forms.item.noLocation")}
-                  </option>
-                  {options.locations
-                    .filter((location) => !location.inactive)
-                    .map((location) => (
-                      <option key={location.id} value={location.id}>
-                        {optionLabel(location, t("dashboard.forms.inactive"))}
-                      </option>
-                    ))}
-                </Select>
+                  options={[
+                    { value: "", label: t("dashboard.forms.item.noLocation") },
+                    ...options.locations
+                      .filter((location) => !location.inactive)
+                      .map((location) => ({
+                        value: String(location.id),
+                        label: optionLabel(
+                          location,
+                          t("dashboard.forms.inactive"),
+                        ),
+                      })),
+                  ]}
+                />
               </Field>
             </div>
 

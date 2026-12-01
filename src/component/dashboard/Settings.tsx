@@ -1,11 +1,12 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useActionState, useId } from "react";
-import { DangerButton, SubmitButton } from "@/component/ui/button";
+import { useActionState, useId, useState } from "react";
+import { Button, DangerButton, SubmitButton } from "@/component/ui/button";
+import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
 import { ErrorBanner } from "@/component/ui/error-banner";
-import { LABEL_TEXT, Select, TextInput } from "@/component/ui/field";
+import { LABEL_TEXT, TextInput } from "@/component/ui/field";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type CatalogActionState, catalogAction } from "./action";
@@ -78,7 +79,7 @@ export default function Settings({ view }: { view: SettingsView }) {
         detail={state.detail}
       />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="flex flex-col gap-6">
         {view.entryCatalogs.map((section) => (
           <EntryCatalogCard
             key={section.id}
@@ -234,7 +235,7 @@ function CatalogCard({
   const { t } = useT("app");
 
   return (
-    <Card as="section" className="flex flex-col overflow-hidden">
+    <Card as="section" className="flex min-w-0 flex-col overflow-hidden">
       <header className="px-4 py-4 border-b border-border sm:px-5">
         <h2 className="text-ink text-base font-medium">
           {t(`dashboard.settings.catalogs.${catalog}.title`)}
@@ -271,8 +272,7 @@ function CatalogCard({
     </Card>
   );
 }
-
-/** One editable entry: rename and deactivate while active, reactivate once deactivated. */
+/** One editable entry: rename on demand and deactivate while active, reactivate once deactivated. */
 function EntryRow({
   catalog,
   id,
@@ -294,101 +294,116 @@ function EntryRow({
 }) {
   const { t } = useT("app");
   const nameId = useId();
+  const formId = useId();
+  const [editing, setEditing] = useState(false);
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:gap-4 md:px-5 md:py-3">
-      <div className="flex min-w-0 flex-col gap-1 md:flex-1">
-        <p
-          className={`truncate text-sm ${
-            active ? "text-ink" : "text-ink-2 line-through"
-          }`}
-        >
-          {name}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusTag
-            label={t(
-              active
-                ? "dashboard.settings.active"
-                : "dashboard.settings.inactive",
+    <li className="flex flex-col gap-3 px-4 py-4 md:px-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <p
+            className={`truncate text-sm ${
+              active ? "text-ink" : "text-ink-2 line-through"
+            }`}
+          >
+            {name}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusTag
+              label={t(
+                active
+                  ? "dashboard.settings.active"
+                  : "dashboard.settings.inactive",
+              )}
+              tone={active ? "ok" : "neutral"}
+            />
+            {protectedEntry && (
+              <Tag tone="warn">{t("dashboard.settings.protected")}</Tag>
             )}
-            tone={active ? "ok" : "neutral"}
-          />
-          {protectedEntry && (
-            <Tag tone="warn">{t("dashboard.settings.protected")}</Tag>
+            {leader && (
+              <span className="min-w-0 break-words text-ink-2 text-xs">
+                {t("dashboard.settings.leader")}: {leader}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {active && (
+            <Button
+              type="button"
+              aria-expanded={editing}
+              aria-controls={formId}
+              onClick={() => setEditing(!editing)}
+            >
+              {editing
+                ? t("dashboard.forms.cancel")
+                : t("dashboard.settings.rename")}
+            </Button>
           )}
-          {leader && (
-            <span className="text-ink-2 text-xs">
-              {t("dashboard.settings.leader")}: {leader}
-            </span>
+
+          {active ? (
+            <form action={formAction}>
+              <HiddenFields
+                operation="deactivate"
+                catalog={catalog}
+                lng={lng}
+                id={id}
+              />
+              <DangerButton
+                label={t("dashboard.settings.deactivate")}
+                pendingLabel={t("dashboard.settings.working")}
+                disabled={protectedEntry}
+                title={
+                  protectedEntry
+                    ? t("dashboard.settings.protectedHint")
+                    : undefined
+                }
+              />
+            </form>
+          ) : (
+            <form action={formAction}>
+              <HiddenFields
+                operation="reactivate"
+                catalog={catalog}
+                lng={lng}
+                id={id}
+                name={name}
+              />
+              <SubmitButton
+                label={t("dashboard.settings.reactivate")}
+                pendingLabel={t("dashboard.settings.working")}
+              />
+            </form>
           )}
         </div>
       </div>
 
-      {active ? (
-        <>
-          <form
-            action={formAction}
-            key={`rename-${name}`}
-            className="flex flex-col gap-2 sm:flex-row sm:items-center md:flex-1"
-          >
-            <HiddenFields
-              operation="rename"
-              catalog={catalog}
-              lng={lng}
-              id={id}
-            />
-            <label htmlFor={nameId} className="sr-only">
-              {t("dashboard.settings.renameLabel", { name })}
-            </label>
-            <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
-              <TextInput
-                id={nameId}
-                name="name"
-                defaultValue={name}
-                maxLength={120}
-              />
-            </div>
-            <SubmitButton
-              label={t("dashboard.settings.save")}
-              pendingLabel={t("dashboard.settings.working")}
-              className="sm:shrink-0"
-            />
-          </form>
-
-          <form action={formAction} className="md:shrink-0">
-            <HiddenFields
-              operation="deactivate"
-              catalog={catalog}
-              lng={lng}
-              id={id}
-            />
-            <DangerButton
-              label={t("dashboard.settings.deactivate")}
-              pendingLabel={t("dashboard.settings.working")}
-              disabled={protectedEntry}
-              title={
-                protectedEntry
-                  ? t("dashboard.settings.protectedHint")
-                  : undefined
-              }
-              className="w-full sm:w-auto"
-            />
-          </form>
-        </>
-      ) : (
-        <form action={formAction} className="md:shrink-0">
+      {active && editing && (
+        <form
+          id={formId}
+          action={formAction}
+          key={`rename-${name}`}
+          className="grid gap-2 sm:grid-cols-[minmax(0,26rem)_auto] sm:items-end sm:justify-start"
+        >
           <HiddenFields
-            operation="reactivate"
+            operation="rename"
             catalog={catalog}
             lng={lng}
             id={id}
-            name={name}
+          />
+          <label htmlFor={nameId} className="sr-only">
+            {t("dashboard.settings.renameLabel", { name })}
+          </label>
+          <TextInput
+            id={nameId}
+            name="name"
+            defaultValue={name}
+            maxLength={120}
           />
           <SubmitButton
-            label={t("dashboard.settings.reactivate")}
+            label={t("dashboard.settings.save")}
             pendingLabel={t("dashboard.settings.working")}
-            className="w-full sm:w-auto"
           />
         </form>
       )}
@@ -409,101 +424,116 @@ function CategoryRow({
   const { t } = useT("app");
   const codeId = useId();
   const nameId = useId();
+  const formId = useId();
+  const [editing, setEditing] = useState(false);
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:gap-4 md:px-5 md:py-3">
-      <div className="flex min-w-0 flex-col gap-1 md:flex-1">
-        <p
-          className={`truncate text-sm ${
-            entry.active ? "text-ink" : "text-ink-2 line-through"
-          }`}
-        >
-          {entry.name}
-        </p>
+    <li className="flex flex-col gap-3 px-4 py-4 md:px-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <p
+            className={`truncate text-sm ${
+              entry.active ? "text-ink" : "text-ink-2 line-through"
+            }`}
+          >
+            {entry.name}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 break-all text-ink-2 font-mono text-xs">
+              {entry.code}
+            </span>
+            <Tag>{t(`dashboard.settings.types.${entry.type}`)}</Tag>
+            <StatusTag
+              label={t(
+                entry.active
+                  ? "dashboard.settings.active"
+                  : "dashboard.settings.inactive",
+              )}
+              tone={entry.active ? "ok" : "neutral"}
+            />
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-ink-2 font-mono text-xs">{entry.code}</span>
-          <Tag>{t(`dashboard.settings.types.${entry.type}`)}</Tag>
-          <StatusTag
-            label={t(
-              entry.active
-                ? "dashboard.settings.active"
-                : "dashboard.settings.inactive",
-            )}
-            tone={entry.active ? "ok" : "neutral"}
-          />
+          {entry.active && (
+            <Button
+              type="button"
+              aria-expanded={editing}
+              aria-controls={formId}
+              onClick={() => setEditing(!editing)}
+            >
+              {editing
+                ? t("dashboard.forms.cancel")
+                : t("dashboard.settings.rename")}
+            </Button>
+          )}
+
+          {entry.active ? (
+            <form action={formAction}>
+              <HiddenFields
+                operation="deactivate"
+                catalog="categories"
+                lng={lng}
+                id={entry.id}
+              />
+              <DangerButton
+                label={t("dashboard.settings.deactivate")}
+                pendingLabel={t("dashboard.settings.working")}
+              />
+            </form>
+          ) : (
+            <form action={formAction}>
+              <HiddenFields
+                operation="reactivate"
+                catalog="categories"
+                lng={lng}
+                id={entry.id}
+                name={entry.name}
+                code={entry.code}
+              />
+              <SubmitButton
+                label={t("dashboard.settings.reactivate")}
+                pendingLabel={t("dashboard.settings.working")}
+              />
+            </form>
+          )}
         </div>
       </div>
 
-      {entry.active ? (
-        <>
-          <form
-            action={formAction}
-            key={`rename-${entry.code}-${entry.name}`}
-            className="flex flex-col gap-2 sm:flex-row sm:items-center md:flex-1"
-          >
-            <HiddenFields
-              operation="rename"
-              catalog="categories"
-              lng={lng}
-              id={entry.id}
-            />
-            <label htmlFor={codeId} className="sr-only">
-              {t("dashboard.settings.codeLabel")}
-            </label>
-            <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
-              <TextInput
-                id={codeId}
-                name="code"
-                defaultValue={entry.code}
-                maxLength={32}
-              />
-            </div>
-            <label htmlFor={nameId} className="sr-only">
-              {t("dashboard.settings.renameLabel", { name: entry.name })}
-            </label>
-            <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
-              <TextInput
-                id={nameId}
-                name="name"
-                defaultValue={entry.name}
-                maxLength={120}
-              />
-            </div>
-            <SubmitButton
-              label={t("dashboard.settings.save")}
-              pendingLabel={t("dashboard.settings.working")}
-              className="sm:shrink-0"
-            />
-          </form>
-
-          <form action={formAction} className="md:shrink-0">
-            <HiddenFields
-              operation="deactivate"
-              catalog="categories"
-              lng={lng}
-              id={entry.id}
-            />
-            <DangerButton
-              label={t("dashboard.settings.deactivate")}
-              pendingLabel={t("dashboard.settings.working")}
-              className="w-full sm:w-auto"
-            />
-          </form>
-        </>
-      ) : (
-        <form action={formAction} className="md:shrink-0">
+      {entry.active && editing && (
+        <form
+          id={formId}
+          action={formAction}
+          key={`rename-${entry.code}-${entry.name}`}
+          className="grid gap-2 sm:grid-cols-[minmax(0,9rem)_minmax(0,24rem)_auto] sm:items-end sm:justify-start"
+        >
           <HiddenFields
-            operation="reactivate"
+            operation="rename"
             catalog="categories"
             lng={lng}
             id={entry.id}
-            name={entry.name}
-            code={entry.code}
+          />
+          <label htmlFor={codeId} className="sr-only">
+            {t("dashboard.settings.codeLabel")}
+          </label>
+          <TextInput
+            id={codeId}
+            name="code"
+            defaultValue={entry.code}
+            maxLength={32}
+          />
+          <label htmlFor={nameId} className="sr-only">
+            {t("dashboard.settings.renameLabel", { name: entry.name })}
+          </label>
+          <TextInput
+            id={nameId}
+            name="name"
+            defaultValue={entry.name}
+            maxLength={120}
           />
           <SubmitButton
-            label={t("dashboard.settings.reactivate")}
+            label={t("dashboard.settings.save")}
             pendingLabel={t("dashboard.settings.working")}
-            className="w-full sm:w-auto"
           />
         </form>
       )}
@@ -535,7 +565,7 @@ function AddForm({
     >
       <HiddenFields operation="create" catalog={catalog} lng={lng} />
 
-      <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+      <div className="flex min-w-0 flex-col gap-1 sm:flex-[1_1_10rem]">
         <label htmlFor={nameId} className="sr-only">
           {t("dashboard.settings.addLabel", { catalog: catalogTitle })}
         </label>
@@ -549,7 +579,7 @@ function AddForm({
 
       {isCategory && (
         <>
-          <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-[1_1_10rem]">
             <label htmlFor={codeId} className="sr-only">
               {t("dashboard.settings.codeLabel")}
             </label>
@@ -560,21 +590,28 @@ function AddForm({
               maxLength={32}
             />
           </div>
-          <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-[1_1_10rem]">
             <label htmlFor={typeId} className="sr-only">
               {t("dashboard.settings.typeLabel")}
             </label>
-            <Select id={typeId} name="type" defaultValue="" required>
-              <option value="" disabled>
-                {t("dashboard.settings.typePlaceholder")}
-              </option>
-              <option value="INSTRUMENT">
-                {t("dashboard.settings.types.INSTRUMENT")}
-              </option>
-              <option value="UNIFORM">
-                {t("dashboard.settings.types.UNIFORM")}
-              </option>
-            </Select>
+            <CustomSelect
+              id={typeId}
+              name="type"
+              label={t("dashboard.settings.typeLabel")}
+              placeholder={t("dashboard.settings.typePlaceholder")}
+              required
+              requiredMessage={t("dashboard.settings.typePlaceholder")}
+              options={[
+                {
+                  value: "INSTRUMENT",
+                  label: t("dashboard.settings.types.INSTRUMENT"),
+                },
+                {
+                  value: "UNIFORM",
+                  label: t("dashboard.settings.types.UNIFORM"),
+                },
+              ]}
+            />
           </div>
         </>
       )}
