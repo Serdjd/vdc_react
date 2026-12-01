@@ -90,7 +90,7 @@ export default function Inventory({
   rows: InventoryRow[] | null;
   options: ItemFormOptions;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
   const searchId = useId();
@@ -347,6 +347,7 @@ export default function Inventory({
           <CustomSelect
             value={status}
             onChange={setStatus}
+            label={t("dashboard.inventory.filters.status")}
             options={statusOptions}
             placeholder={t("dashboard.inventory.filters.status")}
             className="w-full sm:w-48"

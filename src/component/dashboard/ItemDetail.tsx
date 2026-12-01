@@ -69,7 +69,7 @@ export default function ItemDetail({
   detail: ItemDetailView | null;
   options: ItemFormOptions;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
   const [state, formAction] = useActionState(itemAction, INITIAL_STATE);
@@ -539,7 +539,7 @@ export default function ItemDetail({
 
 /** The link back to the inventory list. */
 function BackLink({ lng }: { lng: string }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
 
   return (
     <Link

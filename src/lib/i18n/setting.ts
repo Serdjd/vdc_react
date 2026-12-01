@@ -1,12 +1,12 @@
-import enAuth from "../../../public/locales/en/auth.json";
-import esAuth from "../../../public/locales/es/auth.json";
+import enBundle from "../../../public/locales/en/i18n.json";
+import esBundle from "../../../public/locales/es/i18n.json";
 import { defaultLanguage, languages } from "./locales";
 
 export { languages };
 
 export const fallbackLng = "en";
 
-export const defaultNS = "auth";
+export const defaultNS = "app";
 
 export { defaultLanguage };
 
@@ -16,10 +16,10 @@ export { defaultLanguage };
  */
 const resources = {
   en: {
-    auth: enAuth,
+    app: enBundle,
   },
   es: {
-    auth: esAuth,
+    app: esBundle,
   },
 };
 

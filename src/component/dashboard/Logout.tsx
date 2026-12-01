@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n/useT";
 
 function LogoutButton() {
   const { pending } = useFormStatus();
-  const { t } = useT("auth");
+  const { t } = useT("app");
 
   return (
     <button

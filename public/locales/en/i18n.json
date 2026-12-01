@@ -218,7 +218,10 @@
         "missingGroup": "Pick the group of the member.",
         "unknown": "We could not understand that action. Please try again.",
         "backend": "The server rejected the change.",
-        "offline": "We could not reach the server. Try again in a moment."
+        "offline": "We could not reach the server. Try again in a moment.",
+        "forbidden": "Your account is not allowed to make this change.",
+        "invalid": "Some data is missing or invalid.",
+        "notFound": "That record no longer exists."
       },
       "item": {
         "new": "New item",
@@ -283,7 +286,14 @@
         "editTitle": "Edit details",
         "edit": "Save changes"
       },
-      "inactive": "Inactive"
+      "inactive": "Inactive",
+      "edit": "Edit",
+      "cancel": "Cancel",
+      "tags": "Tags",
+      "addTag": "Add a tag",
+      "removeTagLabel": "Remove «{{name}}»",
+      "tagsCatalogEmpty": "The tag catalog is empty.",
+      "addPlayed": "Add an instrument"
     },
     "settings": {
       "title": "Settings",
@@ -351,8 +361,13 @@
         "missingType": "Pick the type of the category.",
         "unknown": "We could not understand that action. Please try again.",
         "backend": "The server rejected the change.",
-        "offline": "We could not reach the server. Try again in a moment."
-      }
-    }
+        "offline": "We could not reach the server. Try again in a moment.",
+        "forbidden": "Your account is not allowed to change the catalogs.",
+        "invalid": "The server rejected the data: check the name and the code.",
+        "notFound": "That entry no longer exists. Reload the page."
+      },
+      "rename": "Rename"
+    },
+    "loading": "Loading…"
   }
 }

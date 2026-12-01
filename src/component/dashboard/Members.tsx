@@ -74,7 +74,7 @@ export default function Members({
   rows: MemberRow[] | null;
   options: MemberFormOptions;
 }) {
-  const { t } = useT("auth");
+  const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
   const searchId = useId();
@@ -278,6 +278,7 @@ export default function Members({
         <CustomSelect
           value={group}
           onChange={setGroup}
+          label={t("dashboard.membersPage.filters.group")}
           options={groupOptions}
           placeholder={t("dashboard.membersPage.filters.group")}
           className="w-full sm:w-56"

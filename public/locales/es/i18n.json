@@ -218,7 +218,10 @@
         "missingGroup": "Elige el grupo del miembro.",
         "unknown": "No pudimos entender esa acción. Vuelve a intentarlo.",
         "backend": "El servidor rechazó el cambio.",
-        "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato."
+        "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato.",
+        "forbidden": "Tu cuenta no tiene permiso para este cambio.",
+        "invalid": "Faltan datos o alguno no es válido.",
+        "notFound": "Ese registro ya no existe."
       },
       "item": {
         "new": "Nuevo ítem",
@@ -283,7 +286,14 @@
         "editTitle": "Editar datos",
         "edit": "Guardar cambios"
       },
-      "inactive": "Inactiva"
+      "inactive": "Inactiva",
+      "edit": "Editar",
+      "cancel": "Cancelar",
+      "tags": "Etiquetas",
+      "addTag": "Añadir una etiqueta",
+      "removeTagLabel": "Quitar «{{name}}»",
+      "tagsCatalogEmpty": "No hay etiquetas en el catálogo.",
+      "addPlayed": "Añadir un instrumento"
     },
     "settings": {
       "title": "Ajustes",
@@ -351,8 +361,13 @@
         "missingType": "Elige el tipo de la categoría.",
         "unknown": "No pudimos entender esa acción. Vuelve a intentarlo.",
         "backend": "El servidor rechazó el cambio.",
-        "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato."
-      }
-    }
+        "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato.",
+        "forbidden": "Tu cuenta no tiene permiso para cambiar los catálogos.",
+        "invalid": "El servidor rechazó los datos: revisa el nombre y el código.",
+        "notFound": "Ese elemento ya no existe. Recarga la página."
+      },
+      "rename": "Renombrar"
+    },
+    "loading": "Cargando…"
   }
 }
