@@ -11,9 +11,9 @@ import {
   Field,
   LABEL_TEXT,
   SearchField,
-  Select,
   TextInput,
 } from "@/component/ui/field";
+import TagEditor from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type MemberActionState, memberAction } from "./member-action";
@@ -188,26 +188,23 @@ export default function Members({
               </Field>
 
               <Field id={groupId} label={t("dashboard.forms.member.group")}>
-                <Select
+                <CustomSelect
                   id={groupId}
                   name="groupId"
+                  label={t("dashboard.forms.member.group")}
+                  placeholder={t("dashboard.forms.member.groupPlaceholder")}
+                  noOptionsLabel={t("dashboard.forms.member.noGroups")}
                   required
+                  requiredMessage={t("dashboard.forms.member.groupPlaceholder")}
                   defaultValue=""
                   disabled={options.groups.length === 0}
-                >
-                  <option value="" disabled>
-                    {options.groups.length === 0
-                      ? t("dashboard.forms.member.noGroups")
-                      : t("dashboard.forms.member.groupPlaceholder")}
-                  </option>
-                  {options.groups
+                  options={options.groups
                     .filter((option) => !option.inactive)
-                    .map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                </Select>
+                    .map((option) => ({
+                      value: String(option.id),
+                      label: option.label,
+                    }))}
+                />
               </Field>
 
               <Field id={phoneId} label={t("dashboard.forms.member.phone")}>
@@ -230,30 +227,36 @@ export default function Members({
               {t("dashboard.forms.member.federated")}
             </label>
 
+            {/* Both multi-value fields are tag editors: chips plus a catalog picker, no checkboxes.
+                A create form has nothing to preserve, so it carries no section marker. */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <fieldset className="flex flex-col gap-2">
-                <legend className={LABEL_TEXT}>
-                  {t("dashboard.forms.member.tags")}
-                </legend>
-                <Checkboxes
-                  name="tagIds"
-                  options={options.tags.filter((option) => !option.inactive)}
-                  emptyLabel={t("dashboard.forms.member.noTags")}
-                />
-              </fieldset>
+              <TagEditor
+                name="tagIds"
+                label={t("dashboard.forms.member.tags")}
+                addLabel={t("dashboard.forms.addTag")}
+                removeLabel={(tagName) =>
+                  t("dashboard.forms.removeTagLabel", { name: tagName })
+                }
+                emptyCatalogLabel={t("dashboard.forms.member.noTags")}
+                options={options.tags
+                  .filter((option) => !option.inactive)
+                  .map((option) => ({ id: option.id, name: option.label }))}
+                defaultSelected={[]}
+              />
 
-              <fieldset className="flex flex-col gap-2">
-                <legend className={LABEL_TEXT}>
-                  {t("dashboard.forms.member.played")}
-                </legend>
-                <Checkboxes
-                  name="playedInstrumentTypeIds"
-                  options={options.playedInstrumentTypes.filter(
-                    (option) => !option.inactive,
-                  )}
-                  emptyLabel={t("dashboard.forms.member.noPlayed")}
-                />
-              </fieldset>
+              <TagEditor
+                name="playedInstrumentTypeIds"
+                label={t("dashboard.forms.member.played")}
+                addLabel={t("dashboard.forms.addPlayed")}
+                removeLabel={(tagName) =>
+                  t("dashboard.forms.removeTagLabel", { name: tagName })
+                }
+                emptyCatalogLabel={t("dashboard.forms.member.noPlayed")}
+                options={options.playedInstrumentTypes
+                  .filter((option) => !option.inactive)
+                  .map((option) => ({ id: option.id, name: option.label }))}
+                defaultSelected={[]}
+              />
             </div>
 
             <div>
@@ -398,54 +401,6 @@ export default function Members({
           </>
         )}
       </Card>
-    </div>
-  );
-}
-
-/** Comparison that ignores blanks and case, so a catalog rename does not drop a current value. */
-function normalizeLabel(value: string): string {
-  return value.trim().toLowerCase();
-}
-
-/** The repeated checkboxes a multi-value member field submits. */
-export function Checkboxes({
-  name,
-  options,
-  emptyLabel,
-  inactiveSuffix = "",
-  selected = [],
-}: {
-  name: string;
-  options: { id: number; label: string; inactive?: boolean }[];
-  emptyLabel: string;
-  inactiveSuffix?: string;
-  selected?: string[];
-}) {
-  if (options.length === 0) {
-    return <p className="text-ink-2 text-sm">{emptyLabel}</p>;
-  }
-
-  const chosen = selected.map(normalizeLabel);
-
-  return (
-    <div className="flex flex-wrap gap-3">
-      {options.map((option) => (
-        <label
-          key={option.id}
-          className="flex items-center gap-2 text-sm text-ink-2"
-        >
-          <input
-            type="checkbox"
-            name={name}
-            value={option.id}
-            defaultChecked={chosen.includes(normalizeLabel(option.label))}
-            className="size-4 rounded border-border accent-green"
-          />
-          {option.inactive
-            ? `${option.label} · ${inactiveSuffix}`
-            : option.label}
-        </label>
-      ))}
     </div>
   );
 }

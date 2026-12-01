@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useActionState, useId } from "react";
-import { SubmitButton } from "@/component/ui/button";
+import { useActionState, useId, useState } from "react";
+import { Button, SubmitButton } from "@/component/ui/button";
+import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
 import { ErrorBanner } from "@/component/ui/error-banner";
-import { Field, LABEL_TEXT, Select, TextInput } from "@/component/ui/field";
+import { Field, LABEL_TEXT, TextInput } from "@/component/ui/field";
+import TagEditor from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
-import { Checkboxes } from "./Members";
 import { type MemberActionState, memberAction } from "./member-action";
 import {
   formatDate,
@@ -17,6 +18,7 @@ import {
   type MemberFormOptions,
   type Option,
   optionLabel,
+  type Reference,
 } from "./view";
 
 const NONE = "—";
@@ -50,6 +52,35 @@ function findOption(options: Option[], name: string): Option | null {
   );
 }
 
+/**
+ * The choices of a multi-value editor: the catalog plus every value the member already carries.
+ *
+ * A ref keeps a value the member has even when the active catalog omits it (deactivated, or the
+ * backend did not return it), so the union is what lets an attached value render as a chip that can
+ * be removed; the catalog alone is what the picker may add. Deduplicated by id, catalog order
+ * first, and each choice mapped to the `{ id, name }` the editor paints.
+ */
+function editorChoices(
+  catalog: Option[],
+  refs: Reference[],
+  inactiveSuffix: string,
+): { id: number; name: string }[] {
+  const choices = catalog.map((option) => ({
+    id: option.id,
+    name: optionLabel(option, inactiveSuffix),
+  }));
+  const present = new Set(choices.map((choice) => choice.id));
+
+  for (const ref of refs) {
+    if (present.has(ref.id)) continue;
+
+    present.add(ref.id);
+    choices.push({ id: ref.id, name: ref.label });
+  }
+
+  return choices;
+}
+
 /** One member: their profile, the writes it accepts and the items they hold today. */
 export default function MemberDetail({
   member,
@@ -62,7 +93,10 @@ export default function MemberDetail({
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
   const [state, formAction] = useActionState(memberAction, INITIAL_STATE);
+  // The detail card opens read-only: the fields are mounted only while the Edit button is pressed.
+  const [editing, setEditing] = useState(false);
 
+  const formId = useId();
   const nameId = useId();
   const groupId = useId();
   const phoneId = useId();
@@ -81,6 +115,18 @@ export default function MemberDetail({
   }
 
   const currentGroup = findOption(options.groups, member.group);
+  const tagOptions = editorChoices(
+    options.tags,
+    member.tagRefs,
+    t("dashboard.forms.inactive"),
+  );
+  const selectedTagIds = member.tagRefs.map((ref) => ref.id);
+  const playedOptions = editorChoices(
+    options.playedInstrumentTypes,
+    member.playedRefs,
+    t("dashboard.forms.inactive"),
+  );
+  const selectedPlayedIds = member.playedRefs.map((ref) => ref.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,134 +161,151 @@ export default function MemberDetail({
             label={t("dashboard.member.fields.played")}
             value={member.playedInstrumentTypes.join(", ")}
           />
-          <DetailField
-            label={t("dashboard.member.fields.tags")}
-            value={member.tags.join(", ")}
-          />
         </dl>
       </Card>
 
       <Card className="flex flex-col gap-4 p-4 sm:p-5">
-        <h2 className="text-ink text-base font-medium">
-          {t("dashboard.forms.member.editTitle")}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-ink text-base font-medium">
+            {t("dashboard.forms.member.editTitle")}
+          </h2>
+          {!editing && (
+            <Button
+              type="button"
+              aria-expanded={false}
+              aria-controls={formId}
+              onClick={() => setEditing(true)}
+            >
+              {t("dashboard.forms.edit")}
+            </Button>
+          )}
+        </div>
 
-        <ErrorBanner
-          message={
-            state.status === "error"
-              ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
-              : null
-          }
-          detail={state.detail}
-        />
-
-        <form action={formAction} className="flex flex-col gap-4">
-          <input type="hidden" name="operation" value="update" />
-          <input type="hidden" name="lng" value={lng} />
-          <input type="hidden" name="id" value={member.id} />
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id={nameId} label={t("dashboard.forms.member.name")}>
-              <TextInput
-                id={nameId}
-                name="fullName"
-                required
-                maxLength={120}
-                defaultValue={member.name}
-              />
-            </Field>
-
-            <div className="flex flex-col gap-1">
-              <Field id={groupId} label={t("dashboard.forms.member.group")}>
-                <Select
-                  id={groupId}
-                  name="groupId"
-                  required
-                  defaultValue={currentGroup?.id ?? ""}
-                  disabled={options.groups.length === 0}
-                >
-                  <option value="" disabled>
-                    {options.groups.length === 0
-                      ? t("dashboard.forms.member.noGroups")
-                      : t("dashboard.forms.member.groupPlaceholder")}
-                  </option>
-                  {options.groups.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {optionLabel(option, t("dashboard.forms.inactive"))}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              {member.group && !currentGroup && (
-                <p className="text-ochre text-xs">
-                  {t("dashboard.forms.member.groupUnknown", {
-                    name: member.group,
-                  })}
-                </p>
-              )}
-            </div>
-
-            <Field id={phoneId} label={t("dashboard.forms.member.phone")}>
-              <TextInput
-                id={phoneId}
-                name="phone"
-                maxLength={40}
-                defaultValue={member.phone ?? ""}
-                placeholder={t("dashboard.forms.member.phonePlaceholder")}
-              />
-            </Field>
-          </div>
-
-          <label className="flex items-center gap-2 text-sm text-ink-2">
-            <input
-              type="checkbox"
-              name="federated"
-              value="true"
-              defaultChecked={member.federated}
-              className="size-4 rounded border-border accent-green"
+        {editing && (
+          <>
+            <ErrorBanner
+              message={
+                state.status === "error"
+                  ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+                  : null
+              }
+              detail={state.detail}
             />
-            {t("dashboard.forms.member.federated")}
-          </label>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <fieldset className="flex flex-col gap-2">
-              <legend className={LABEL_TEXT}>
-                {t("dashboard.forms.member.tags")}
-              </legend>
-              {options.tags.length > 0 && (
-                <input type="hidden" name="tagSection" value="1" />
-              )}
-              <Checkboxes
-                name="tagIds"
-                options={options.tags}
-                emptyLabel={t("dashboard.forms.member.noTags")}
-                inactiveSuffix={t("dashboard.forms.inactive")}
-                selected={member.tags}
-              />
-            </fieldset>
+            <form
+              id={formId}
+              action={formAction}
+              className="flex flex-col gap-4"
+            >
+              <input type="hidden" name="operation" value="update" />
+              <input type="hidden" name="lng" value={lng} />
+              <input type="hidden" name="id" value={member.id} />
 
-            <fieldset className="flex flex-col gap-2">
-              <legend className={LABEL_TEXT}>
-                {t("dashboard.forms.member.played")}
-              </legend>
-              {options.playedInstrumentTypes.length > 0 && (
-                <input type="hidden" name="playedSection" value="1" />
-              )}
-              <Checkboxes
-                name="playedInstrumentTypeIds"
-                options={options.playedInstrumentTypes}
-                emptyLabel={t("dashboard.forms.member.noPlayed")}
-                inactiveSuffix={t("dashboard.forms.inactive")}
-                selected={member.playedInstrumentTypes}
-              />
-            </fieldset>
-          </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id={nameId} label={t("dashboard.forms.member.name")}>
+                  <TextInput
+                    id={nameId}
+                    name="fullName"
+                    required
+                    maxLength={120}
+                    defaultValue={member.name}
+                  />
+                </Field>
 
-          <SubmitButton
-            label={t("dashboard.forms.member.edit")}
-            pendingLabel={t("dashboard.forms.working")}
-          />
-        </form>
+                <div className="flex flex-col gap-1">
+                  <Field id={groupId} label={t("dashboard.forms.member.group")}>
+                    <CustomSelect
+                      id={groupId}
+                      name="groupId"
+                      label={t("dashboard.forms.member.group")}
+                      placeholder={t("dashboard.forms.member.groupPlaceholder")}
+                      noOptionsLabel={t("dashboard.forms.member.noGroups")}
+                      required
+                      requiredMessage={t(
+                        "dashboard.forms.member.groupPlaceholder",
+                      )}
+                      defaultValue={currentGroup ? String(currentGroup.id) : ""}
+                      disabled={options.groups.length === 0}
+                      options={options.groups.map((option) => ({
+                        value: String(option.id),
+                        label: optionLabel(
+                          option,
+                          t("dashboard.forms.inactive"),
+                        ),
+                      }))}
+                    />
+                  </Field>
+                  {member.group && !currentGroup && (
+                    <p className="text-ochre text-xs">
+                      {t("dashboard.forms.member.groupUnknown", {
+                        name: member.group,
+                      })}
+                    </p>
+                  )}
+                </div>
+
+                <Field id={phoneId} label={t("dashboard.forms.member.phone")}>
+                  <TextInput
+                    id={phoneId}
+                    name="phone"
+                    maxLength={40}
+                    defaultValue={member.phone ?? ""}
+                    placeholder={t("dashboard.forms.member.phonePlaceholder")}
+                  />
+                </Field>
+              </div>
+
+              <label className="flex items-center gap-2 text-sm text-ink-2">
+                <input
+                  type="checkbox"
+                  name="federated"
+                  value="true"
+                  defaultChecked={member.federated}
+                  className="size-4 rounded border-border accent-green"
+                />
+                {t("dashboard.forms.member.federated")}
+              </label>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TagEditor
+                  name="tagIds"
+                  sectionMarker={{ name: "tagSection" }}
+                  label={t("dashboard.forms.tags")}
+                  addLabel={t("dashboard.forms.addTag")}
+                  removeLabel={(tagName) =>
+                    t("dashboard.forms.removeTagLabel", { name: tagName })
+                  }
+                  emptyCatalogLabel={t("dashboard.forms.tagsCatalogEmpty")}
+                  options={tagOptions}
+                  defaultSelected={selectedTagIds}
+                />
+
+                <TagEditor
+                  name="playedInstrumentTypeIds"
+                  sectionMarker={{ name: "playedSection" }}
+                  label={t("dashboard.forms.member.played")}
+                  addLabel={t("dashboard.forms.addPlayed")}
+                  removeLabel={(name) =>
+                    t("dashboard.forms.removeTagLabel", { name })
+                  }
+                  emptyCatalogLabel={t("dashboard.forms.member.noPlayed")}
+                  options={playedOptions}
+                  defaultSelected={selectedPlayedIds}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <SubmitButton
+                  label={t("dashboard.forms.member.edit")}
+                  pendingLabel={t("dashboard.forms.working")}
+                />
+                <Button type="button" onClick={() => setEditing(false)}>
+                  {t("dashboard.forms.cancel")}
+                </Button>
+              </div>
+            </form>
+          </>
+        )}
       </Card>
 
       <Card className="overflow-hidden">

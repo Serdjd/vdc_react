@@ -23,7 +23,7 @@ export const LABEL_TEXT = "text-ink-2 text-xs uppercase tracking-wide";
 
 /**
  * Label, control, optional hint and inline error. `children` is the control itself, so a
- * `<TextInput>`, a `<Select>` or a `CustomSelect` can sit inside without a wrapper prop.
+ * `<TextInput>` or a `CustomSelect` can sit inside without a wrapper prop.
  *
  * When `hint` or `error` is set, the control points at it with
  * `aria-describedby={`${id}-hint`}` / `${id}-error`.
@@ -80,11 +80,6 @@ export function TextArea({
   return (
     <textarea {...props} className={`${CONTROL_CLASS} min-h-24 ${className}`} />
   );
-}
-
-/** The native select, on the same boundary as the text fields. */
-export function Select({ className = "", ...props }: ComponentProps<"select">) {
-  return <select {...props} className={`${CONTROL_CLASS} ${className}`} />;
 }
 
 /**
