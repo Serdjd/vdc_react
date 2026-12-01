@@ -8,7 +8,11 @@ import {
   saveSession,
 } from "@/lib/auth/session";
 import { apiUrl } from "./config";
-import { ApiError, isAuthenticationFailure } from "./errors";
+import {
+  ApiError,
+  EXPLANATION_FIELDS,
+  isAuthenticationFailure,
+} from "./errors";
 
 /**
  * Typed fetch layer for the auth backend.
@@ -246,7 +250,8 @@ function errorMessage(payload: unknown, answer: Answer): string {
   if (typeof payload === "string" && payload.trim()) return payload;
   if (payload && typeof payload === "object") {
     const record = payload as Record<string, unknown>;
-    for (const key of ["message", "error", "detail", "title"]) {
+    // `ProblemDetail.detail`, then `title`, then the fields the older endpoints use.
+    for (const key of EXPLANATION_FIELDS) {
       const value = record[key];
       if (typeof value === "string" && value.trim()) return value;
     }
