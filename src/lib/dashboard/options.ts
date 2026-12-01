@@ -47,6 +47,7 @@ export interface ItemKeptValues {
   category?: CategoryReference;
   status?: Reference;
   location?: Reference | null;
+  tags?: Reference[];
 }
 
 /** Associations the member being edited must be able to keep. */
@@ -59,7 +60,7 @@ export async function itemFormOptions(
   next: string,
   keep?: ItemKeptValues,
 ): Promise<ItemFormOptions> {
-  const [categoryList, locationList, statusList, memberList] =
+  const [categoryList, locationList, statusList, memberList, tagList] =
     await Promise.all([
       categoryEntries(next),
       catalogEntries(next, "locations", readLocations),
@@ -69,6 +70,7 @@ export async function itemFormOptions(
         next,
         "could not read the members of the item form",
       ),
+      catalogEntries(next, "tags", readTags),
     ]);
 
   return {
@@ -88,6 +90,7 @@ export async function itemFormOptions(
       id: member.id,
       label: member.fullName,
     })),
+    tags: withKept(tagList.map(toOption), keep?.tags ?? []),
   };
 }
 

@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useActionState, useId } from "react";
-import { SubmitButton } from "@/component/ui/button";
+import { useActionState, useId, useState } from "react";
+import { Button, SubmitButton } from "@/component/ui/button";
+import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
 import { ErrorBanner } from "@/component/ui/error-banner";
-import { Field, LABEL_TEXT, Select, TextInput } from "@/component/ui/field";
+import { Field, LABEL_TEXT, TextInput } from "@/component/ui/field";
+import TagEditor, { type TagChoice } from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type ItemActionState, itemAction } from "./item-action";
@@ -16,6 +18,7 @@ import {
   type ItemFormOptions,
   type Option,
   optionLabel,
+  type Reference,
 } from "./view";
 
 const NONE = "—";
@@ -54,6 +57,35 @@ function findOption(options: Option[], name: string | null): Option | null {
   );
 }
 
+/**
+ * The choices of the tag editor: the tag catalog plus every tag the item already carries.
+ *
+ * `tagRefs` keeps the tags of the item even when the active catalog omits them (deactivated, or the
+ * backend did not return them), so the union is what lets an attached tag render as a chip that can
+ * be removed; the catalog alone is what the picker may add. Deduplicated by id, catalog order first,
+ * and each choice mapped to the `{ id, name }` the editor paints.
+ */
+function tagChoices(
+  catalog: Option[],
+  tagRefs: Reference[],
+  inactiveSuffix: string,
+): TagChoice[] {
+  const choices = catalog.map((option) => ({
+    id: option.id,
+    name: optionLabel(option, inactiveSuffix),
+  }));
+  const present = new Set(choices.map((choice) => choice.id));
+
+  for (const ref of tagRefs) {
+    if (present.has(ref.id)) continue;
+
+    present.add(ref.id);
+    choices.push({ id: ref.id, name: ref.label });
+  }
+
+  return choices;
+}
+
 /** Families the categories of a given item family belong to. */
 function kindOfCategory(
   type: "INSTRUMENT" | "UNIFORM",
@@ -73,7 +105,16 @@ export default function ItemDetail({
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
   const [state, formAction] = useActionState(itemAction, INITIAL_STATE);
+  // Every card opens read-only: its fields are mounted only while its own Edit button is pressed.
+  const [editingFields, setEditingFields] = useState(false);
+  const [editingStatus, setEditingStatus] = useState(false);
+  const [editingLocation, setEditingLocation] = useState(false);
+  const [editingHolder, setEditingHolder] = useState(false);
+  const holderFormId = useId();
 
+  const editFormId = useId();
+  const statusFormId = useId();
+  const locationFormId = useId();
   const nameId = useId();
   const categoryId = useId();
   const brandId = useId();
@@ -110,6 +151,11 @@ export default function ItemDetail({
     ) ?? null;
   const currentStatus = findOption(options.statuses, detail.status);
   const currentLocation = findOption(options.locations, detail.location);
+  const tagOptions = tagChoices(
+    options.tags,
+    detail.tagRefs,
+    t("dashboard.forms.inactive"),
+  );
   // Returning an item takes the person id from the holder name, so it is only offered when
   // exactly one member carries that name: guessing between two would return it to the wrong one.
   const holderMatches = detail.holder
@@ -123,6 +169,9 @@ export default function ItemDetail({
   // A location the catalog does not carry cannot be submitted without clearing it, so the two
   // location controls step aside and the current value stays untouched.
   const locationEditable = detail.location === null || currentLocation !== null;
+  // A card whose form could not be built has no Edit button: pressing it would reveal nothing.
+  const statusEditable = options.statuses.length > 0;
+  const locationWritable = locationEditable && options.locations.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -168,10 +217,6 @@ export default function ItemDetail({
             label={t("dashboard.detail.fields.size")}
             value={detail.size}
           />
-          <DetailField
-            label={t("dashboard.detail.fields.tags")}
-            value={detail.tags.join(", ")}
-          />
         </dl>
       </Card>
 
@@ -206,116 +251,186 @@ export default function ItemDetail({
 
       <div className="grid gap-6 sm:grid-cols-2">
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
-          <h2 className="text-ink text-base font-medium">
-            {t("dashboard.forms.item.editTitle")}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-ink text-base font-medium">
+              {t("dashboard.forms.item.editTitle")}
+            </h2>
+            {!editingFields && (
+              <Button
+                type="button"
+                aria-expanded={false}
+                aria-controls={editFormId}
+                onClick={() => setEditingFields(true)}
+              >
+                {t("dashboard.forms.edit")}
+              </Button>
+            )}
+          </div>
 
-          <form action={formAction} className="flex flex-col gap-4">
-            <input type="hidden" name="operation" value="update" />
-            <input type="hidden" name="lng" value={lng} />
-            <input type="hidden" name="id" value={detail.id} />
-            {detail.tagIds.map((tagId) => (
-              <input key={tagId} type="hidden" name="tagIds" value={tagId} />
-            ))}
+          {editingFields ? (
+            <form
+              id={editFormId}
+              action={formAction}
+              className="flex flex-col gap-4"
+            >
+              <input type="hidden" name="operation" value="update" />
+              <input type="hidden" name="lng" value={lng} />
+              <input type="hidden" name="id" value={detail.id} />
 
-            <Field id={nameId} label={t("dashboard.forms.item.name")}>
-              <TextInput
-                id={nameId}
-                name="name"
-                required
-                maxLength={120}
-                defaultValue={detail.name}
-              />
-            </Field>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field id={categoryId} label={t("dashboard.forms.item.category")}>
-                <Select
-                  id={categoryId}
-                  name="categoryId"
+              <Field id={nameId} label={t("dashboard.forms.item.name")}>
+                <TextInput
+                  id={nameId}
+                  name="name"
                   required
-                  defaultValue={currentCategory?.id ?? ""}
-                  disabled={categories.length === 0}
-                >
-                  <option value="" disabled>
-                    {categories.length === 0
-                      ? t("dashboard.forms.item.noCategories")
-                      : t("dashboard.forms.item.categoryPlaceholder")}
-                  </option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {optionLabel(category, t("dashboard.forms.inactive"))}
-                    </option>
-                  ))}
-                </Select>
+                  maxLength={120}
+                  defaultValue={detail.name}
+                />
               </Field>
 
-              {detail.type !== "uniform" && (
-                <Field id={brandId} label={t("dashboard.forms.item.brand")}>
-                  <TextInput
-                    id={brandId}
-                    name="brand"
-                    maxLength={120}
-                    defaultValue={detail.brand ?? ""}
-                  />
-                </Field>
-              )}
-
-              {detail.type !== "instrument" && (
-                <Field id={sizeId} label={t("dashboard.forms.item.size")}>
-                  <TextInput
-                    id={sizeId}
-                    name="size"
-                    maxLength={32}
-                    defaultValue={detail.size ?? ""}
-                  />
-                </Field>
-              )}
-
-              {locationEditable ? (
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Field
-                  id={locationId}
-                  label={t("dashboard.forms.item.location")}
+                  id={categoryId}
+                  label={t("dashboard.forms.item.category")}
                 >
-                  <Select
-                    id={locationId}
-                    name="locationId"
-                    defaultValue={currentLocation?.id ?? ""}
-                  >
-                    <option value="">
-                      {t("dashboard.forms.item.noLocation")}
-                    </option>
-                    {options.locations.map((location) => (
-                      <option key={location.id} value={location.id}>
-                        {optionLabel(location, t("dashboard.forms.inactive"))}
-                      </option>
-                    ))}
-                  </Select>
+                  <CustomSelect
+                    id={categoryId}
+                    name="categoryId"
+                    label={t("dashboard.forms.item.category")}
+                    placeholder={t("dashboard.forms.item.categoryPlaceholder")}
+                    noOptionsLabel={t("dashboard.forms.item.noCategories")}
+                    required
+                    requiredMessage={t(
+                      "dashboard.forms.item.categoryPlaceholder",
+                    )}
+                    defaultValue={
+                      currentCategory ? String(currentCategory.id) : ""
+                    }
+                    disabled={categories.length === 0}
+                    options={categories.map((category) => ({
+                      value: String(category.id),
+                      label: optionLabel(
+                        category,
+                        t("dashboard.forms.inactive"),
+                      ),
+                    }))}
+                  />
                 </Field>
-              ) : (
-                <div className="flex flex-col gap-1">
-                  <p className={LABEL_TEXT}>
-                    {t("dashboard.forms.item.location")}
-                  </p>
-                  <p className="text-ink-2 text-sm">
-                    {t("dashboard.forms.item.locationUnknown", {
-                      name: detail.location ?? NONE,
-                    })}
-                  </p>
-                </div>
+
+                {detail.type !== "uniform" && (
+                  <Field id={brandId} label={t("dashboard.forms.item.brand")}>
+                    <TextInput
+                      id={brandId}
+                      name="brand"
+                      maxLength={120}
+                      defaultValue={detail.brand ?? ""}
+                    />
+                  </Field>
+                )}
+
+                {detail.type !== "instrument" && (
+                  <Field id={sizeId} label={t("dashboard.forms.item.size")}>
+                    <TextInput
+                      id={sizeId}
+                      name="size"
+                      maxLength={32}
+                      defaultValue={detail.size ?? ""}
+                    />
+                  </Field>
+                )}
+
+                {locationEditable ? (
+                  <Field
+                    id={locationId}
+                    label={t("dashboard.forms.item.location")}
+                  >
+                    <CustomSelect
+                      id={locationId}
+                      name="locationId"
+                      label={t("dashboard.forms.item.location")}
+                      placeholder={t("dashboard.forms.item.noLocation")}
+                      defaultValue={
+                        currentLocation ? String(currentLocation.id) : ""
+                      }
+                      options={[
+                        {
+                          value: "",
+                          label: t("dashboard.forms.item.noLocation"),
+                        },
+                        ...options.locations.map((location) => ({
+                          value: String(location.id),
+                          label: optionLabel(
+                            location,
+                            t("dashboard.forms.inactive"),
+                          ),
+                        })),
+                      ]}
+                    />
+                  </Field>
+                ) : (
+                  <div className="flex flex-col gap-1">
+                    <p className={LABEL_TEXT}>
+                      {t("dashboard.forms.item.location")}
+                    </p>
+                    <p className="text-ink-2 text-sm">
+                      {t("dashboard.forms.item.locationUnknown", {
+                        name: detail.location ?? NONE,
+                      })}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <TagEditor
+                name="tagIds"
+                label={t("dashboard.forms.tags")}
+                addLabel={t("dashboard.forms.addTag")}
+                removeLabel={(tagName) =>
+                  t("dashboard.forms.removeTagLabel", { name: tagName })
+                }
+                emptyCatalogLabel={t("dashboard.forms.tagsCatalogEmpty")}
+                options={tagOptions}
+                defaultSelected={detail.tagIds}
+              />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <SubmitButton
+                  label={t("dashboard.forms.item.edit")}
+                  pendingLabel={t("dashboard.forms.working")}
+                  className={SUBMIT_CLASS}
+                />
+                <Button type="button" onClick={() => setEditingFields(false)}>
+                  {t("dashboard.forms.cancel")}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <DetailField
+                label={t("dashboard.forms.item.name")}
+                value={detail.name}
+              />
+              <DetailField
+                label={t("dashboard.detail.fields.category")}
+                value={detail.category}
+              />
+              {detail.type !== "uniform" && (
+                <DetailField
+                  label={t("dashboard.detail.fields.brand")}
+                  value={detail.brand}
+                />
               )}
-            </div>
-
-            <p className="text-ink-2 text-xs">
-              {t("dashboard.forms.item.tagsReadOnly")}
-            </p>
-
-            <SubmitButton
-              label={t("dashboard.forms.item.edit")}
-              pendingLabel={t("dashboard.forms.working")}
-              className={SUBMIT_CLASS}
-            />
-          </form>
+              {detail.type !== "instrument" && (
+                <DetailField
+                  label={t("dashboard.detail.fields.size")}
+                  value={detail.size}
+                />
+              )}
+              <DetailField
+                label={t("dashboard.detail.fields.location")}
+                value={detail.location}
+              />
+            </dl>
+          )}
         </Card>
 
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
@@ -330,36 +445,59 @@ export default function ItemDetail({
               <p className="text-ink-2 text-sm">
                 {t("dashboard.forms.item.noMembers")}
               </p>
-            ) : (
-              <form action={formAction} className="flex flex-col gap-4">
+            ) : editingHolder ? (
+              <form
+                id={holderFormId}
+                action={formAction}
+                className="flex flex-col gap-4"
+              >
                 <input type="hidden" name="operation" value="assign" />
                 <input type="hidden" name="lng" value={lng} />
                 <input type="hidden" name="id" value={detail.id} />
 
                 <Field id={memberId} label={t("dashboard.forms.item.member")}>
-                  <Select
+                  <CustomSelect
                     id={memberId}
                     name="personId"
+                    label={t("dashboard.forms.item.member")}
+                    placeholder={t("dashboard.forms.item.memberPlaceholder")}
                     required
+                    requiredMessage={t(
+                      "dashboard.forms.item.memberPlaceholder",
+                    )}
                     defaultValue=""
-                  >
-                    <option value="" disabled>
-                      {t("dashboard.forms.item.memberPlaceholder")}
-                    </option>
-                    {options.members.map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.label}
-                      </option>
-                    ))}
-                  </Select>
+                    options={options.members.map((member) => ({
+                      value: String(member.id),
+                      label: member.label,
+                    }))}
+                  />
                 </Field>
 
-                <SubmitButton
-                  label={t("dashboard.forms.item.assign")}
-                  pendingLabel={t("dashboard.forms.working")}
-                  className={SUBMIT_CLASS}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <SubmitButton
+                    label={t("dashboard.forms.item.assign")}
+                    pendingLabel={t("dashboard.forms.working")}
+                    className={SUBMIT_CLASS}
+                  />
+                  <Button type="button" onClick={() => setEditingHolder(false)}>
+                    {t("dashboard.forms.cancel")}
+                  </Button>
+                </div>
               </form>
+            ) : (
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-ink-2 text-sm">
+                  {t("dashboard.detail.noHolder")}
+                </p>
+                <Button
+                  type="button"
+                  aria-expanded={false}
+                  aria-controls={holderFormId}
+                  onClick={() => setEditingHolder(true)}
+                >
+                  {t("dashboard.forms.edit")}
+                </Button>
+              </div>
             )
           ) : holderMember ? (
             <form action={formAction} className="flex flex-col gap-4">
@@ -386,36 +524,50 @@ export default function ItemDetail({
         </Card>
 
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
-          <h2 className="text-ink text-base font-medium">
-            {t("dashboard.forms.item.statusTitle")}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-ink text-base font-medium">
+              {t("dashboard.forms.item.statusTitle")}
+            </h2>
+            {statusEditable && !editingStatus && (
+              <Button
+                type="button"
+                aria-expanded={false}
+                aria-controls={statusFormId}
+                onClick={() => setEditingStatus(true)}
+              >
+                {t("dashboard.forms.edit")}
+              </Button>
+            )}
+          </div>
 
           {options.statuses.length === 0 ? (
             <p className="text-ink-2 text-sm">
               {t("dashboard.forms.item.noStatuses")}
             </p>
-          ) : (
-            <form action={formAction} className="flex flex-col gap-4">
+          ) : editingStatus ? (
+            <form
+              id={statusFormId}
+              action={formAction}
+              className="flex flex-col gap-4"
+            >
               <input type="hidden" name="operation" value="status" />
               <input type="hidden" name="lng" value={lng} />
               <input type="hidden" name="id" value={detail.id} />
 
               <Field id={statusId} label={t("dashboard.forms.item.status")}>
-                <Select
+                <CustomSelect
                   id={statusId}
                   name="statusId"
+                  label={t("dashboard.forms.item.status")}
+                  placeholder={t("dashboard.forms.item.statusPlaceholder")}
                   required
-                  defaultValue={currentStatus?.id ?? ""}
-                >
-                  <option value="" disabled>
-                    {t("dashboard.forms.item.statusPlaceholder")}
-                  </option>
-                  {options.statuses.map((status) => (
-                    <option key={status.id} value={status.id}>
-                      {optionLabel(status, t("dashboard.forms.inactive"))}
-                    </option>
-                  ))}
-                </Select>
+                  requiredMessage={t("dashboard.forms.item.statusPlaceholder")}
+                  defaultValue={currentStatus ? String(currentStatus.id) : ""}
+                  options={options.statuses.map((status) => ({
+                    value: String(status.id),
+                    label: optionLabel(status, t("dashboard.forms.inactive")),
+                  }))}
+                />
               </Field>
 
               <Field id={noteId} label={t("dashboard.forms.item.note")}>
@@ -427,19 +579,43 @@ export default function ItemDetail({
                 />
               </Field>
 
-              <SubmitButton
-                label={t("dashboard.forms.item.changeStatus")}
-                pendingLabel={t("dashboard.forms.working")}
-                className={SUBMIT_CLASS}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <SubmitButton
+                  label={t("dashboard.forms.item.changeStatus")}
+                  pendingLabel={t("dashboard.forms.working")}
+                  className={SUBMIT_CLASS}
+                />
+                <Button type="button" onClick={() => setEditingStatus(false)}>
+                  {t("dashboard.forms.cancel")}
+                </Button>
+              </div>
             </form>
+          ) : (
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <DetailField
+                label={t("dashboard.detail.fields.status")}
+                value={detail.status}
+              />
+            </dl>
           )}
         </Card>
 
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
-          <h2 className="text-ink text-base font-medium">
-            {t("dashboard.forms.item.locationTitle")}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-ink text-base font-medium">
+              {t("dashboard.forms.item.locationTitle")}
+            </h2>
+            {locationWritable && !editingLocation && (
+              <Button
+                type="button"
+                aria-expanded={false}
+                aria-controls={locationFormId}
+                onClick={() => setEditingLocation(true)}
+              >
+                {t("dashboard.forms.edit")}
+              </Button>
+            )}
+          </div>
 
           {!locationEditable ? (
             <p className="text-ink-2 text-sm">
@@ -451,27 +627,36 @@ export default function ItemDetail({
             <p className="text-ink-2 text-sm">
               {t("dashboard.forms.item.noLocations")}
             </p>
-          ) : (
-            <form action={formAction} className="flex flex-col gap-4">
+          ) : editingLocation ? (
+            <form
+              id={locationFormId}
+              action={formAction}
+              className="flex flex-col gap-4"
+            >
               <input type="hidden" name="operation" value="location" />
               <input type="hidden" name="lng" value={lng} />
               <input type="hidden" name="id" value={detail.id} />
 
               <Field id={moveId} label={t("dashboard.forms.item.location")}>
-                <Select
+                <CustomSelect
                   id={moveId}
                   name="locationId"
-                  defaultValue={currentLocation?.id ?? ""}
-                >
-                  <option value="">
-                    {t("dashboard.forms.item.noLocation")}
-                  </option>
-                  {options.locations.map((location) => (
-                    <option key={location.id} value={location.id}>
-                      {optionLabel(location, t("dashboard.forms.inactive"))}
-                    </option>
-                  ))}
-                </Select>
+                  label={t("dashboard.forms.item.location")}
+                  placeholder={t("dashboard.forms.item.noLocation")}
+                  defaultValue={
+                    currentLocation ? String(currentLocation.id) : ""
+                  }
+                  options={[
+                    { value: "", label: t("dashboard.forms.item.noLocation") },
+                    ...options.locations.map((location) => ({
+                      value: String(location.id),
+                      label: optionLabel(
+                        location,
+                        t("dashboard.forms.inactive"),
+                      ),
+                    })),
+                  ]}
+                />
               </Field>
 
               <Field id={moveNoteId} label={t("dashboard.forms.item.note")}>
@@ -483,12 +668,24 @@ export default function ItemDetail({
                 />
               </Field>
 
-              <SubmitButton
-                label={t("dashboard.forms.item.changeLocation")}
-                pendingLabel={t("dashboard.forms.working")}
-                className={SUBMIT_CLASS}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <SubmitButton
+                  label={t("dashboard.forms.item.changeLocation")}
+                  pendingLabel={t("dashboard.forms.working")}
+                  className={SUBMIT_CLASS}
+                />
+                <Button type="button" onClick={() => setEditingLocation(false)}>
+                  {t("dashboard.forms.cancel")}
+                </Button>
+              </div>
             </form>
+          ) : (
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <DetailField
+                label={t("dashboard.detail.fields.location")}
+                value={detail.location}
+              />
+            </dl>
           )}
         </Card>
       </div>

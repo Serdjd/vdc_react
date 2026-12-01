@@ -50,6 +50,13 @@ export interface ItemDetailView extends InventoryRow {
   categoryRef: Reference;
   statusRef: Reference;
   locationRef: Reference | null;
+  /**
+   * Tags the item carries today, as the edit form must offer them.
+   *
+   * The tag catalog is read from the active (or admin) readers and can omit a tag the item already
+   * has, so the current ones travel with the detail instead of being reconstructed from `tagIds`.
+   */
+  tagRefs: Reference[];
 }
 
 /** An association of a record: its backend id plus the label the record reports. */
@@ -161,6 +168,7 @@ export interface ItemFormOptions {
   locations: Option[];
   statuses: Option[];
   members: Option[];
+  tags: Option[];
 }
 
 /** Everything a member form needs to offer. Empty lists mean the read did not answer. */
