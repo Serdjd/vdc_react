@@ -10,12 +10,48 @@ export type RefreshTokenRequest = Schemas["RefreshTokenRequest"];
 export type UserProfileResponse = Schemas["UserProfileResponse"];
 export type User = Schemas["User"];
 
-export type TakeAttendanceRequestDto = Schemas["TakeAttendanceRequestDto"];
-export type UpdateAttendanceRequestDto = Schemas["UpdateAttendanceRequestDto"];
 export type RehearsalRequestDto = Schemas["RehearsalRequestDto"];
 export type RehearsalResponseDto = Schemas["RehearsalResponseDto"];
-export type UserRehearsalResponseDto = Schemas["UserRehearsalResponseDto"];
-export type RehearsalUserResponse = Schemas["RehearsalUserResponse"];
+export type RehearsalUpdateResponseDto = Schemas["RehearsalUpdateResponseDto"];
+export type RehearsalStateRequestDto = Schemas["RehearsalStateRequestDto"];
+export type PersonRehearsalResponseDto = Schemas["PersonRehearsalResponseDto"];
+export type RehearsalPersonResponse = Schemas["RehearsalPersonResponse"];
+/**
+ * A person of a rehearsal: the full row (with attendance and registration) when the members are
+ * listed, and only `{id, name}` when the persons left out (`excluded`) are the ones listed.
+ */
+export type RehearsalMember =
+  | Schemas["RehearsalPersonResponseDto"]
+  | Schemas["Summary"];
+/**
+ * One convoked person of `GET /rehearsals/{id}`.
+ *
+ * The two acts travel in their own fields: `response` is the musician's answer and `attendance` the
+ * leader's mark, so a mark never erases an answer. `PENDING` is the explicit "not marked yet" of
+ * the mark enum, not a third answer.
+ */
+export type RehearsalMemberRow = Schemas["Member"];
+/** One mark of `takeAttendance`: `PENDING` is "not marked yet", never a mark of its own. */
+export type AttendanceMarkRequestDto = Schemas["AttendanceMarkRequestDto"];
+/** The body of `respondToRehearsal`: the musician's own answer, and nothing else. */
+export type AttendanceResponseRequestDto =
+  Schemas["AttendanceResponseRequestDto"];
+
+/** The three answers a musician sends, as the wire names them. */
+export type AttendanceResponse = AttendanceResponseRequestDto["response"];
+/** The three marks a leader sends, as the wire names them; `PENDING` leaves the row unmarked. */
+export type AttendanceMark = AttendanceMarkRequestDto["attendance"];
+
+/**
+ * Coordinates of a rehearsal location: the rehearsal `PGpoint`, not the item `Location`.
+ *
+ * Both axes are required. `x` is the **longitude** and `y` is the **latitude**, in decimal degrees;
+ * "no coordinates" is an omitted `point` or `point: null`, never a wrapper around it.
+ */
+export type PGpoint = Schemas["PGpoint"];
+export type RehearsalLocationRequestDto =
+  Schemas["RehearsalLocationRequestDto"];
+export type RehearsalLocationResponse = Schemas["RehearsalLocationResponse"];
 
 export type PersonUpsertRequest = Schemas["PersonUpsertRequest"];
 export type PersonResponseDto = Schemas["PersonResponseDto"];

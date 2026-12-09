@@ -2,7 +2,7 @@
  * Client for the `auth` backend described by `docs/api/auth-openapi.yaml`.
  *
  * Server-only. Every function is named after the `operationId` it implements; refresh the types
- * with `npm run api:types` after the spec changes.
+ * with `pnpm api:types` after the spec changes.
  */
 
 export {
@@ -66,15 +66,22 @@ export {
   updatePerson,
 } from "./endpoints/people";
 export {
-  addUsers,
+  addRehearsalMembers,
   createRehearsal,
+  createRehearsalLocation,
+  deleteRehearsal,
+  getRehearsal,
+  listRehearsalLocations,
+  listRehearsalMembers,
   listRehearsals,
-  listUsers,
+  rehearsalLocationsApi,
   rehearsalsApi,
-  removeRehearsal,
-  removeUsers,
+  removeRehearsalMembers,
+  respondToRehearsal,
   takeAttendance,
-  updateAttendance,
+  updateRehearsal,
+  updateRehearsalLocation,
+  updateRehearsalState,
 } from "./endpoints/rehearsals";
 export { ApiConfigError, ApiError, isApiError } from "./errors";
 export { instantIso, instantMillis } from "./instant";
