@@ -10,6 +10,7 @@ import {
   addRehearsalMembers,
   createRehearsal,
   deleteRehearsal,
+  getRehearsal,
   removeRehearsalMembers,
   respondToRehearsal,
   takeAttendance,
@@ -23,6 +24,7 @@ import type {
   RehearsalStateRequestDto,
 } from "@/lib/api/types";
 import {
+  attendanceIsStale,
   attendancePayload,
   bandDateKey,
   durationFromForm,
@@ -72,6 +74,7 @@ export interface RehearsalActionState {
     | "missingPersons"
     | "missingAttendance"
     | "invalidMarks"
+    | "attendanceChanged"
     | "convocationReduced"
     | "unknown"
     | FailureCode
@@ -255,6 +258,31 @@ async function saveAttendance(
   if (sheet === null) return failure("invalidMarks");
   if (sheet.length === 0) return failure("missingAttendance");
 
+  // Every save carries the whole sheet, so one built on a stale read would send the old mark back
+  // for every row this leader did not touch and revert whatever another leader recorded meanwhile.
+  // Reading the current sheet first turns that silent overwrite into a visible refusal.
+  let server: Awaited<ReturnType<typeof getRehearsal>>;
+
+  try {
+    server = await getRehearsal(rehearsalId);
+  } catch (error) {
+    return rejected(error);
+  }
+
+  const stale = attendanceIsStale(
+    sheet,
+    server.musicians.map((member) => ({
+      personId: member.id,
+      attendance: member.attendance,
+    })),
+  );
+
+  if (stale) {
+    revalidateRehearsals(formData, rehearsalId);
+
+    return failure("attendanceChanged");
+  }
+
   const payload = attendancePayload(sheet);
 
   // A row whose stored value cannot be sent back rejects the save: dropping it would take that
@@ -351,16 +379,26 @@ async function applyConvocation(
     return failure("missingPersons");
   }
 
+  // Arrivals first. The two writes are separate calls, so one of them can land and the other fail;
+  // ordering them this way makes the failure mode recoverable: a refused arrival leaves nobody out
+  // of the rehearsal, while a refused departure only leaves someone still convoked. The other order
+  // could remove people permanently and then report an error.
+  let added = 0;
+
   try {
+    if (adding.length > 0) {
+      await addRehearsalMembers(rehearsalId, adding);
+      added = adding.length;
+    }
+
     if (removing.length > 0) {
       await removeRehearsalMembers(rehearsalId, removing);
     }
-
-    if (adding.length > 0) {
-      await addRehearsalMembers(rehearsalId, adding);
-    }
   } catch (error) {
-    return rejected(error);
+    // Revalidate even here: the sheet has to show what actually landed, not what was attempted.
+    revalidateRehearsals(formData, rehearsalId);
+
+    return { ...rejected(error), applied: { added, removed: 0 } };
   }
 
   revalidateRehearsals(formData, rehearsalId);
