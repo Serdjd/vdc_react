@@ -32,7 +32,7 @@ function Icon({ path }: { path: string }) {
 }
 
 /**
- * The four entries of the dashboard.
+ * The five entries of the dashboard.
  *
  * The overview is an exact match because every other section lives under it; the rest also match
  * their detail pages, so `/dashboard/inventory/12` keeps `Inventario` selected.
@@ -47,6 +47,13 @@ const SECTIONS: Section[] = [
     segment: "dashboard/inventory",
     labelKey: "dashboard.nav.inventory",
     icon: <Icon path="M4 7h16M4 12h16M4 17h10" />,
+  },
+  {
+    segment: "dashboard/rehearsals",
+    labelKey: "dashboard.nav.rehearsals",
+    icon: (
+      <Icon path="M6 5.4h12a2.4 2.4 0 012.4 2.4v12a2.4 2.4 0 01-2.4 2.4H6a2.4 2.4 0 01-2.4-2.4V7.8A2.4 2.4 0 016 5.4zM3.6 9.6h16.8M8.4 3.6v3.6M15.6 3.6v3.6" />
+    ),
   },
   {
     segment: "dashboard/members",

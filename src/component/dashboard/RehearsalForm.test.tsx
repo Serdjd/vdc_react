@@ -1,0 +1,429 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { i18n, i18nReady, renderWithI18n } from "@/test/render";
+import RehearsalForm, { type RehearsalFormEdit } from "./RehearsalForm";
+import type { RehearsalFormOptions } from "./view";
+
+/**
+ * The action and the router are the only two things the form talks to, so both are mocked: the
+ * tests decide what the backend answered and then read what the screen did about it.
+ */
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  result: { current: { status: "idle" } as Record<string, unknown> },
+  received: [] as FormData[],
+}));
+
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ lng: "es" }),
+  useRouter: () => ({ push: mocks.push }),
+}));
+
+vi.mock("./rehearsal-action", () => ({
+  rehearsalAction: vi.fn(async (_previous: unknown, formData: FormData) => {
+    mocks.received.push(formData);
+
+    return mocks.result.current;
+  }),
+}));
+
+/** The catalog the form offers: two live venues, one deactivated, three groups. */
+const OPTIONS: RehearsalFormOptions = {
+  venues: [
+    { id: 3, label: "Nave de la comparsa" },
+    { id: 9, label: "Local de ensayo" },
+    { id: 12, label: "Antiguo almacén", inactive: true },
+  ],
+  groups: [
+    { id: 4, label: "Banda completa" },
+    { id: 5, label: "Percusión" },
+    { id: 8, label: "Baile" },
+  ],
+};
+
+/** A rehearsal being edited: every field filled, in the shapes the form works with. */
+const EDIT: RehearsalFormEdit = {
+  id: 7,
+  state: "SCHEDULED",
+  attendanceRecorded: false,
+  values: {
+    title: "Ensayo de percusión",
+    comment: "Trabajo de ritmo de la primera parte.",
+    date: "14/03/2026",
+    time: "19:30",
+    duration: "01:30",
+    venueId: 9,
+    groupIds: [4, 5],
+  },
+};
+
+function t(key: string, options?: Record<string, unknown>): string {
+  return i18n.t(key, options) as string;
+}
+
+/** Hidden inputs inside a node, by name. */
+function hiddenValues(root: ParentNode, name: string): string[] {
+  return [
+    ...root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`),
+  ].map((input) => input.value);
+}
+
+/** The form that carries the details of the rehearsal, not the state block's own form. */
+function detailForm(): HTMLElement {
+  const field = document.querySelector<HTMLInputElement>('input[name="title"]');
+
+  if (field?.form == null) throw new Error("the details form did not render");
+
+  return field.form;
+}
+
+beforeAll(async () => {
+  await i18nReady;
+});
+
+beforeEach(() => {
+  mocks.push.mockClear();
+  mocks.received.length = 0;
+  mocks.result.current = { status: "idle" };
+});
+
+describe("RehearsalForm create", () => {
+  it("starts empty and offers no state block", () => {
+    renderWithI18n(<RehearsalForm options={OPTIONS} />);
+
+    expect(
+      screen.getByRole("heading", {
+        name: t("dashboard.rehearsals.form.newTitle"),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.title"),
+      }),
+    ).toHaveValue("");
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.comment"),
+      }),
+    ).toHaveValue("");
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.date"),
+      }),
+    ).toHaveValue("");
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.time"),
+      }),
+    ).toHaveValue("");
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.duration"),
+      }),
+    ).toHaveValue("");
+    expect(
+      screen.getByRole("combobox", {
+        name: t("dashboard.rehearsals.form.venue"),
+      }),
+    ).toHaveTextContent(t("dashboard.rehearsals.form.venuePlaceholder"));
+    expect(
+      screen.getByText(t("dashboard.rehearsals.form.durationHint")),
+    ).toBeInTheDocument();
+
+    expect(hiddenValues(document, "operation")).toEqual(["create"]);
+    expect(hiddenValues(document, "groupIds")).toEqual([]);
+    expect(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.submit"),
+      }),
+    ).toBeInTheDocument();
+
+    // The state block belongs to the edit screen alone.
+    expect(
+      screen.queryByRole("heading", {
+        name: t("dashboard.rehearsals.form.state.title"),
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: t("dashboard.rehearsals.form.state.start"),
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByText(t("dashboard.rehearsals.form.convocationRule")),
+    ).toBeNull();
+  });
+});
+
+describe("RehearsalForm edit", () => {
+  it("prefills every field and shows the state block with the convocation rule", () => {
+    renderWithI18n(<RehearsalForm options={OPTIONS} edit={EDIT} />);
+
+    expect(
+      screen.getByRole("heading", {
+        name: t("dashboard.rehearsals.form.editTitle"),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.title"),
+      }),
+    ).toHaveValue(EDIT.values.title);
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.comment"),
+      }),
+    ).toHaveValue(EDIT.values.comment);
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.date"),
+      }),
+    ).toHaveValue(EDIT.values.date);
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.time"),
+      }),
+    ).toHaveValue(EDIT.values.time);
+    expect(
+      screen.getByRole("textbox", {
+        name: t("dashboard.rehearsals.form.duration"),
+      }),
+    ).toHaveValue(EDIT.values.duration);
+    expect(
+      screen.getByRole("combobox", {
+        name: t("dashboard.rehearsals.form.venue"),
+      }),
+    ).toHaveTextContent("Local de ensayo");
+    expect(screen.getByText("Banda completa")).toBeInTheDocument();
+    expect(screen.getByText("Percusión")).toBeInTheDocument();
+    expect(hiddenValues(document, "groupIds")).toEqual(["4", "5"]);
+    expect(hiddenValues(detailForm(), "operation")).toEqual(["update"]);
+    expect(hiddenValues(detailForm(), "id")).toEqual([String(EDIT.id)]);
+    expect(
+      screen.getByText(t("dashboard.rehearsals.form.convocationRule")),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.save"),
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("heading", {
+        name: t("dashboard.rehearsals.form.state.title"),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(t("dashboard.rehearsals.state.SCHEDULED")),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        t("dashboard.rehearsals.form.state.scheduledFor", {
+          date: EDIT.values.date,
+          time: EDIT.values.time,
+        }),
+      ),
+    ).toBeInTheDocument();
+    // A scheduled rehearsal starts or is cancelled; it cannot be closed.
+    expect(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.state.start"),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.state.cancel"),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: t("dashboard.rehearsals.form.state.close"),
+      }),
+    ).toBeNull();
+  });
+
+  it("only offers the transitions the contract allows from that state", () => {
+    // Live: close or cancel. Finalized: reopen. Cancelled: reopen.
+    const cases = [
+      { state: "IN_PROGRESS", shown: ["close", "cancel"], hidden: "start" },
+      { state: "FINALIZED", shown: ["reopen"], hidden: "close" },
+      { state: "CANCELLED", shown: ["reopen"], hidden: "cancel" },
+    ] as const;
+
+    for (const item of cases) {
+      const { unmount } = renderWithI18n(
+        <RehearsalForm
+          options={OPTIONS}
+          edit={{ ...EDIT, state: item.state }}
+        />,
+      );
+
+      for (const label of item.shown) {
+        expect(
+          screen.getByRole("button", {
+            name: t(`dashboard.rehearsals.form.state.${label}`),
+          }),
+        ).toBeInTheDocument();
+      }
+
+      expect(
+        screen.queryByRole("button", {
+          name: t(`dashboard.rehearsals.form.state.${item.hidden}`),
+        }),
+      ).toBeNull();
+
+      unmount();
+    }
+  });
+
+  it("warns about recorded attendance only when the sheet is done", () => {
+    const { unmount } = renderWithI18n(
+      <RehearsalForm
+        options={OPTIONS}
+        edit={{ ...EDIT, state: "FINALIZED", attendanceRecorded: true }}
+      />,
+    );
+
+    expect(
+      screen.getByText(t("dashboard.rehearsals.form.attendanceTitle")),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(t("dashboard.rehearsals.form.attendanceBody")),
+    ).toBeInTheDocument();
+    unmount();
+
+    renderWithI18n(
+      <RehearsalForm
+        options={OPTIONS}
+        edit={{ ...EDIT, state: "FINALIZED", attendanceRecorded: false }}
+      />,
+    );
+
+    expect(
+      screen.queryByText(t("dashboard.rehearsals.form.attendanceTitle")),
+    ).toBeNull();
+  });
+
+  it("renders the action's validation code under the field it names and stays put", async () => {
+    const user = userEvent.setup();
+    mocks.result.current = { status: "error", code: "invalidDate" };
+
+    renderWithI18n(<RehearsalForm options={OPTIONS} edit={EDIT} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.save"),
+      }),
+    );
+
+    const message = await screen.findByText(
+      t("dashboard.rehearsals.form.errors.invalidDate"),
+    );
+    const dateField = screen.getByRole("textbox", {
+      name: t("dashboard.rehearsals.form.date"),
+    });
+
+    expect(message).toHaveAttribute("role", "alert");
+    expect(dateField).toHaveAttribute("aria-invalid", "true");
+    expect(dateField).toHaveAttribute("aria-describedby", message.id);
+    // The failure belongs to one field: no banner repeats it, and nothing navigates.
+    expect(screen.queryByText(t("dashboard.forms.errors.invalid"))).toBeNull();
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("reports a failure no field owns through the shared banner", async () => {
+    const user = userEvent.setup();
+    mocks.result.current = {
+      status: "error",
+      code: "offline",
+      detail: "fetch failed",
+    };
+
+    renderWithI18n(<RehearsalForm options={OPTIONS} edit={EDIT} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.save"),
+      }),
+    );
+
+    const banner = await screen.findByText(t("dashboard.forms.errors.offline"));
+
+    expect(banner).toBeInTheDocument();
+    expect(screen.getByText("fetch failed")).toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("navigates to the rehearsal the write produced", async () => {
+    const user = userEvent.setup();
+    mocks.result.current = { status: "idle", rehearsalId: 7 };
+
+    renderWithI18n(<RehearsalForm options={OPTIONS} edit={EDIT} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.save"),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith("/es/dashboard/rehearsals/7"),
+    );
+  });
+
+  it("sends the state transition the pressed action names", async () => {
+    const user = userEvent.setup();
+    mocks.result.current = { status: "idle", rehearsalId: 7 };
+
+    renderWithI18n(
+      <RehearsalForm
+        options={OPTIONS}
+        edit={{ ...EDIT, state: "IN_PROGRESS" }}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.state.close"),
+      }),
+    );
+
+    const sent = mocks.received.at(-1);
+
+    expect(sent?.get("operation")).toBe("state");
+    expect(sent?.get("state")).toBe("FINALIZED");
+    expect(sent?.get("id")).toBe(String(EDIT.id));
+  });
+});
+
+describe("RehearsalForm groups", () => {
+  it("adds and removes a chip, posting one groupIds field per convoked group", async () => {
+    const user = userEvent.setup();
+
+    renderWithI18n(<RehearsalForm options={OPTIONS} edit={EDIT} />);
+
+    await user.click(
+      screen.getByRole("combobox", {
+        name: t("dashboard.rehearsals.form.groups"),
+      }),
+    );
+    await user.click(screen.getByRole("option", { name: "Baile" }));
+
+    expect(hiddenValues(document, "groupIds")).toEqual(["4", "5", "8"]);
+    expect(screen.getByText("Baile")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.groupRemove", {
+          name: "Banda completa",
+        }),
+      }),
+    );
+
+    expect(hiddenValues(document, "groupIds")).toEqual(["5", "8"]);
+    expect(screen.queryByText("Banda completa")).toBeNull();
+    // The venue picker and the group picker stay separate controls.
+    expect(within(document.body).getAllByRole("combobox")).toHaveLength(2);
+  });
+});
