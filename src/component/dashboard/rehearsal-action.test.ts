@@ -4,6 +4,7 @@ const endpoints = vi.hoisted(() => ({
   addRehearsalMembers: vi.fn(),
   createRehearsal: vi.fn(),
   deleteRehearsal: vi.fn(),
+  getRehearsal: vi.fn(),
   removeRehearsalMembers: vi.fn(),
   respondToRehearsal: vi.fn(),
   takeAttendance: vi.fn(),
@@ -37,27 +38,30 @@ describe("rehearsalAction · convocation", () => {
     endpoints.removeRehearsalMembers.mockResolvedValue(undefined);
   });
 
-  it("applies the departures before the arrivals", async () => {
-    const call = () =>
+  it("applies the arrivals before the departures", async () => {
+    // A refused arrival must leave nobody out of the rehearsal; only a refused departure can.
+    const callRemove = () =>
       vi.mocked(endpoints.removeRehearsalMembers).mock.invocationCallOrder[0];
     const callAdd = () =>
       vi.mocked(endpoints.addRehearsalMembers).mock.invocationCallOrder[0];
 
     await rehearsalAction(INITIAL, convocationForm([11], [22]));
 
-    expect(endpoints.removeRehearsalMembers).toHaveBeenCalledWith(7, [22]);
     expect(endpoints.addRehearsalMembers).toHaveBeenCalledWith(7, [11]);
-    expect(call()).toBeLessThan(callAdd());
+    expect(endpoints.removeRehearsalMembers).toHaveBeenCalledWith(7, [22]);
+    expect(callAdd()).toBeLessThan(callRemove());
   });
 
-  it("does not add anyone when a departure is refused", async () => {
-    endpoints.removeRehearsalMembers.mockRejectedValue(new Error("nope"));
+  it("does not remove anyone when an arrival is refused", async () => {
+    endpoints.addRehearsalMembers.mockRejectedValue(new Error("nope"));
 
     const state = await rehearsalAction(INITIAL, convocationForm([11], [22]));
 
-    expect(endpoints.addRehearsalMembers).not.toHaveBeenCalled();
+    expect(endpoints.removeRehearsalMembers).not.toHaveBeenCalled();
     expect(state.status).toBe("error");
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(state.applied).toEqual({ added: 0, removed: 0 });
+    // The sheet has to show what actually landed, so the failure still revalidates.
+    expect(revalidatePath).toHaveBeenCalledWith("/es/dashboard/rehearsals/7");
   });
 
   it("refuses a write that changes nothing", async () => {
@@ -89,5 +93,50 @@ describe("rehearsalAction · convocation", () => {
 
     expect(state.code).toBe("missingId");
     expect(endpoints.addRehearsalMembers).not.toHaveBeenCalled();
+  });
+});
+
+function attendanceForm(stored: string): FormData {
+  const form = new FormData();
+  form.set("operation", "attendance");
+  form.set("lng", "es");
+  form.set("id", "7");
+  form.append("personId", "1");
+  form.set("stored-1", stored);
+  return form;
+}
+
+describe("rehearsalAction · attendance against a stale sheet", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    endpoints.takeAttendance.mockResolvedValue(undefined);
+  });
+
+  const serverSheet = (attendance: string) => ({
+    musicians: [
+      { id: 1, name: "Marta Alcaraz", response: "CONFIRMED", attendance },
+    ],
+  });
+
+  it("refuses to overwrite a mark somebody else recorded", async () => {
+    endpoints.getRehearsal.mockResolvedValue(serverSheet("MISSES"));
+
+    const state = await rehearsalAction(INITIAL, attendanceForm("ATTENDED"));
+
+    expect(state.code).toBe("attendanceChanged");
+    expect(endpoints.takeAttendance).not.toHaveBeenCalled();
+    // A refusal has to leave the screen showing the truth.
+    expect(revalidatePath).toHaveBeenCalledWith("/es/dashboard/rehearsals/7");
+  });
+
+  it("saves when the sheet is still the one the leader loaded", async () => {
+    endpoints.getRehearsal.mockResolvedValue(serverSheet("ATTENDED"));
+
+    const state = await rehearsalAction(INITIAL, attendanceForm("ATTENDED"));
+
+    expect(state.status).toBe("idle");
+    expect(endpoints.takeAttendance).toHaveBeenCalledWith(7, [
+      { personId: 1, attendance: "ATTENDED" },
+    ]);
   });
 });
