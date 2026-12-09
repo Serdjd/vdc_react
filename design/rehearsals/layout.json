@@ -1,0 +1,33 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 899
+    },
+    "01-agenda-y-hoja.html": {
+      "x": 1520,
+      "y": 899
+    },
+    "02-hoja-viva.html": {
+      "x": 3040,
+      "y": 899
+    },
+    "03-calendario-mensual.html": {
+      "x": 4560,
+      "y": 899
+    },
+    "04-calendario-y-lista.html": {
+      "x": 6053,
+      "y": 525
+    },
+    "05-formulario-de-ensayo.html": {
+      "x": 7542,
+      "y": 118
+    },
+    "06-convocatoria-y-vacios.html": {
+      "x": 9093,
+      "y": 525
+    }
+  }
+}

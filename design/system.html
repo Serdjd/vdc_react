@@ -3,168 +3,256 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Design system · vdc_react (estado actual)</title>
+<title>Sistema de diseño · vdc_react</title>
 <style>
   :root{
-    color-scheme: dark;
-    --canvas:#101922; --surface:#0f172a; --raised:#1e293b; --border:#1e293b;
-    --primary:#ffffff; --muted:#94a3b8; --blue:#137fec; --yellow:#d4a84e;
-    --success:#22c55e; --danger:#ef4444;
-    --login-page:#2a4240; --login-card:#1a2c2b;
-    --font: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color-scheme: light;
+    /* Tokens reales: src/app/globals.css:11-40 */
+    --canvas:#f7f5f0;
+    --surface:#ffffff;
+    --raised:#ffffff;
+    --border:#e2dccf;
+    --border-strong:#97896f;
+    --ink:#1c1a16;
+    --ink-2:#5f594c;
+    --green:#1f4a3d;
+    --green-soft:#e7ede9;
+    --ochre:#8a5a1f;
+    --ochre-line:#b5732a;
+    --ok:#2f7d50;
+    --danger:#a83a2f;
+    --r-field:9px;
+    --r-card:10px;
+    /* Pilas de sistema: una artboard no puede cargar fuentes remotas. */
+    --font:"Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--canvas);color:var(--primary);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
-  header{padding:32px 40px 24px;border-bottom:1px solid #223041}
-  h1{margin:0 0 4px;font-size:22px;font-weight:600;letter-spacing:-0.01em}
-  header p{margin:0;color:var(--muted);max-width:70ch}
-  .warn{margin-top:12px;padding:10px 12px;border:1px solid rgba(212,168,78,.45);border-radius:10px;background:rgba(212,168,78,.08);color:#f0d9a8;font-size:13px;max-width:78ch}
-  main{padding:28px 40px 56px;display:flex;flex-direction:column;gap:32px}
-  section{display:flex;flex-direction:column;gap:14px}
-  h2{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-  .swatch{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
-  .chip{height:56px}
-  .swatch dl{margin:0;padding:10px 12px;display:grid;gap:2px}
-  .swatch dt{font-family:var(--mono);font-size:11px;color:var(--muted)}
-  .swatch dd{margin:0;font-family:var(--mono);font-size:11px;color:var(--primary)}
-  .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-  table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
-  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #223041;font-size:13px}
-  th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
-  tr:last-child td{border-bottom:none}
-  td code{font-family:var(--mono);font-size:12px;color:#cbd5e1}
-  .type div{display:flex;align-items:baseline;gap:16px;padding:8px 0;border-bottom:1px dashed #223041}
-  .type span{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:150px}
-  .comp{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
-  .field{display:flex;flex-direction:column;gap:6px}
-  .label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-  input[type=text],input[type=email],input[type=password]{appearance:none;width:100%;padding:8px 12px;font:inherit;font-size:14px;color:var(--primary);background:var(--raised);border:1px solid var(--border);border-radius:12px}
-  input::placeholder{color:var(--muted)}
-  input:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(212,168,78,.35);border-color:#d4a84e}
-  .btn{appearance:none;font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border-radius:10px;border:1px solid transparent;cursor:pointer}
-  .btn-primary{background:var(--yellow);color:#1b1405}
-  .btn-primary:focus-visible{outline:2px solid #e8f1ff;outline-offset:2px}
-  .btn-ghost{background:transparent;border-color:var(--border);color:var(--primary)}
-  .btn-danger{background:transparent;border-color:rgba(239,68,68,.5);color:#fca5a5}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--raised)}
-  .badge{font-size:11px;letter-spacing:.04em;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
-  .badge-ok{color:#86efac}.badge-warn{color:#f0d9a8}.badge-danger{color:#fca5a5}
-  .nav{display:flex;flex-direction:column;gap:4px;width:220px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px}
-  .nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);text-decoration:none}
-  .nav a[aria-current=page]{background:var(--raised);color:var(--primary)}
-  .login{background:var(--login-page);border-radius:12px;padding:20px;display:flex;justify-content:center}
-  .login-card{background:var(--login-card);border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:24px;width:320px;box-shadow:0 10px 15px -3px rgba(0,0,0,.3)}
-  .login-card h3{margin:0 0 4px;font-size:26px;line-height:1.5;font-weight:700;text-align:center}
-  .login-card p{margin:0 0 16px;font-size:13px;font-weight:200;text-align:center;color:#e2e8f0}
-  .login-card input{background:var(--login-card);border-color:rgba(255,255,255,.5);border-radius:8px}
-  .notes{color:var(--muted);font-size:13px;max-width:80ch}
-  .notes code{font-family:var(--mono);font-size:12px;color:#cbd5e1}
-  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+  body{margin:0;background:#e6e1d6;color:var(--ink);font-family:var(--font);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .board{width:1440px;margin:0 auto;padding:40px;display:flex;flex-direction:column;gap:32px}
+
+  .meta{display:grid;grid-template-columns:1fr 440px;gap:32px;align-items:start;padding-bottom:24px;border-bottom:1px solid var(--border-strong)}
+  .meta h1{margin:0 0 6px;font-size:28px;letter-spacing:-0.025em}
+  .meta p{margin:0;color:var(--ink-2);max-width:68ch}
+  .meta code{font-family:var(--mono);font-size:12px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 5px}
+  .meta .note{margin-top:10px;font-size:12.5px;color:var(--ink-2);border-left:3px solid var(--border-strong);padding-left:10px}
+
+  section.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:22px 24px;display:flex;flex-direction:column;gap:18px}
+  section.card > header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding-bottom:12px}
+  section.card h2{margin:0;font-size:16px;font-weight:650}
+  section.card h2 + p{margin:0;color:var(--ink-2);font-size:12.5px}
+  .label{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .swatch{border:1px solid var(--border);border-radius:var(--r-card);overflow:hidden;background:var(--surface)}
+  .swatch .chip{height:64px;border-bottom:1px solid var(--border)}
+  .swatch dl{margin:0;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+  .swatch dt{font-family:var(--mono);font-size:11px;color:var(--ink)}
+  .swatch dd{margin:0;font-size:11.5px;color:var(--ink-2)}
+  .swatch .ratio{font-family:var(--mono);font-size:10.5px;color:var(--ink-2)}
+
+  .scale{display:flex;flex-direction:column;gap:14px}
+  .scale .row{display:grid;grid-template-columns:190px 1fr;gap:20px;align-items:baseline;padding-bottom:12px;border-bottom:1px dashed var(--border)}
+  .scale .row:last-child{border-bottom:0;padding-bottom:0}
+  .scale .spec{font-family:var(--mono);font-size:11px;color:var(--ink-2);line-height:1.7}
+  .t-page{font-size:24px;font-weight:650;letter-spacing:-0.02em;margin:0}
+  .t-section{font-size:16px;font-weight:600;margin:0}
+  .t-body{font-size:14px;margin:0}
+  .t-field{font-size:15px;margin:0}
+  .t-micro{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);margin:0}
+  .t-mono{font-family:var(--mono);font-size:12px;margin:0;font-variant-numeric:tabular-nums}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+
+  .radii{display:flex;gap:18px;flex-wrap:wrap}
+  .radii .r{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  .radii .box{width:96px;height:52px;background:var(--green-soft);border:1px solid var(--border-strong)}
+  .radii span{font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+
+  .stack{display:flex;flex-direction:column;gap:12px}
+  .row-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+  /* --- controles: mismos valores que src/component/ui --- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--r-field);padding:8px 12px;font:inherit;font-size:14px;font-weight:550;cursor:pointer;border:1px solid transparent}
+  .btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .btn-tint{background:color-mix(in srgb, var(--green) 10%, transparent);color:var(--green);border-color:transparent}
+  .btn-tint:hover{background:color-mix(in srgb, var(--green) 20%, transparent)}
+  .btn-solid{background:var(--green);color:#ffffff }
+  .btn-solid:hover{background:color-mix(in srgb, var(--green) 90%, #000000)}
+  .btn-danger{border-color:color-mix(in srgb, var(--danger) 40%, transparent);color:var(--danger);background:transparent}
+  .btn-danger:hover{background:color-mix(in srgb, var(--danger) 10%, transparent)}
+  .btn[disabled]{cursor:not-allowed;opacity:.4}
+
+  .field{display:flex;flex-direction:column;gap:4px;width:280px}
+  .field label{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+  .control{min-height:44px;border-radius:var(--r-field);border:1px solid var(--border-strong);background:var(--surface);padding:8px 12px;font:inherit;font-size:15px;color:var(--ink)}
+  .control::placeholder{color:var(--ink-2)}
+  .control:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .control[disabled]{opacity:.6}
+  .control.invalid{border-color:var(--danger)}
+  .hint{font-size:12px;color:var(--ink-2)}
+  .error{font-size:12px;color:var(--danger)}
+
+  .select-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:280px;min-height:44px;border-radius:var(--r-field);border:1px solid var(--border-strong);background:var(--surface);padding:8px 12px;font-size:14px;cursor:pointer}
+  .select-trigger:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .select-trigger .ph{color:var(--ink-2)}
+  .chev{width:14px;height:14px;border-right:1.6px solid var(--ink-2);border-bottom:1.6px solid var(--ink-2);transform:rotate(45deg)}
+
+  .tag{display:inline-flex;align-items:center;border-radius:3px;border:1px solid;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .tag-ok{border-color:color-mix(in srgb, var(--green) 25%, transparent);background:var(--green-soft);color:var(--green)}
+  .tag-warn{border-color:color-mix(in srgb, var(--ochre-line) 50%, transparent);background:color-mix(in srgb, var(--ochre) 10%, transparent);color:var(--ochre)}
+  .tag-danger{border-color:color-mix(in srgb, var(--danger) 30%, transparent);background:color-mix(in srgb, var(--danger) 10%, transparent);color:var(--danger)}
+  .tag-neutral{border-color:var(--border);background:var(--canvas);color:var(--ink-2)}
+
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border:1px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+  th{text-align:left;padding:10px 20px;font-size:12px;font-weight:400;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);background:var(--canvas);border-bottom:1px solid var(--border)}
+  td{padding:12px 20px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:var(--canvas)}
+  .cell-code{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+
+  .banner{display:flex;flex-direction:column;gap:4px;border-radius:var(--r-card);border:1px solid color-mix(in srgb, var(--danger) 40%, transparent);background:color-mix(in srgb, var(--danger) 10%, transparent);padding:12px 16px}
+  .banner b{color:var(--danger);font-size:14px;font-weight:600}
+  .banner span{color:var(--ink-2);font-size:12px}
+
+  .loader{display:grid;place-items:center;width:112px;height:112px;border-radius:999px;border:2px solid var(--border);border-top-color:var(--green);animation:spin 1.6s linear infinite}
+  .loader .crest{width:80px;height:80px;border-radius:999px;outline:1px solid var(--border);background:var(--green-soft);display:grid;place-items:center;font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--green)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){.loader{animation:none}}
+
+  footer{color:var(--ink-2);font-size:12px;border-top:1px solid var(--border-strong);padding-top:16px;max-width:96ch}
 </style>
 </head>
 <body>
-<header>
-  <h1>vdc_react · design system actual</h1>
-  <p>Captura de solo lectura de los tokens y patrones que hoy existen en el proyecto. Base de comparación para las direcciones de <code>design/vdc-rework/</code>; no es una recomendación.</p>
-  <p class="warn">Hallazgo estructural: <code>--color-border</code> y <code>--color-raised</code> comparten el valor <code>#1e293b</code>, así que un campo o una tarjeta sobre <code>raised</code> no tiene borde visible. Y el login no usa ningún token: pinta <code>#2a4240</code> y <code>#1a2c2b</code> a mano.</p>
-</header>
-<main>
-  <section>
-    <h2>Paleta del dashboard · globals.css:31-40</h2>
-    <div class="grid">
-      <div class="swatch"><div class="chip" style="background:var(--canvas)"></div><dl><dt>--color-canvas</dt><dd>#101922</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--surface)"></div><dl><dt>--color-surface</dt><dd>#0f172a</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--raised)"></div><dl><dt>--color-raised</dt><dd>#1e293b</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--border)"></div><dl><dt>--color-border</dt><dd>#1e293b</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--primary)"></div><dl><dt>--color-primary</dt><dd>#ffffff</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--muted)"></div><dl><dt>--color-muted</dt><dd>#94a3b8</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--blue)"></div><dl><dt>--color-blue</dt><dd>#137fec</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--yellow)"></div><dl><dt>--color-yellow</dt><dd>#d4a84e</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--success)"></div><dl><dt>--color-success</dt><dd>#22c55e</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--danger)"></div><dl><dt>--color-danger</dt><dd>#ef4444</dd></dl></div>
+<div class="board">
+
+  <div class="meta">
+    <div>
+      <h1>Sistema de diseño · vdc_react</h1>
+      <p>Los tokens y componentes que el proyecto usa hoy, tomados de <code>src/app/globals.css</code> y <code>src/component/ui/</code>. Toda artboard de <code>design/</code> se contrasta contra este tablero.</p>
+      <p class="note">Sincronizado el 29/11/2026. Reemplaza la versión anterior, que documentaba una paleta oscura ya eliminada del proyecto.</p>
+    </div>
+    <div>
+      <p class="label">Fuentes</p>
+      <p style="margin:0;color:var(--ink-2);font-size:12.5px"><code>src/app/globals.css:11-40</code> · <code>src/component/ui/field.tsx:15-22</code> · <code>button.tsx:20-30</code> · <code>tag.tsx:8-33</code> · <code>card.tsx:9</code> · <code>error-banner.tsx:17-29</code></p>
+    </div>
+  </div>
+
+  <section class="card">
+    <header><h2>Superficies</h2><p>El papel es el lienzo; la tarjeta es la unidad de contenido</p></header>
+    <div class="swatches">
+      <div class="swatch"><div class="chip" style="background:var(--canvas)"></div><dl><dt>--color-canvas</dt><dd>#f7f5f0</dd><dd>Página, shell, hover de fila</dd><dd class="ratio">ink 15.9:1</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--surface);border-bottom:1px solid var(--border)"></div><dl><dt>--color-surface</dt><dd>#ffffff</dd><dd>Tarjeta, riel, campo, panel</dd><dd class="ratio">ink 16.9:1</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--border)"></div><dl><dt>--color-border</dt><dd>#e2dccf</dd><dd>Hairline, divisores, thead</dd><dd class="ratio">solo decorativo</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--border-strong)"></div><dl><dt>--color-border-strong</dt><dd>#97896f</dd><dd>Límite de control (1.4.11)</dd><dd class="ratio">3.43:1 sobre tarjeta</dd></dl></div>
     </div>
   </section>
 
-  <section>
-    <h2>Paleta del login · fuera del sistema</h2>
-    <div class="grid">
-      <div class="swatch"><div class="chip" style="background:var(--login-page)"></div><dl><dt>page bg</dt><dd>#2a4240</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:var(--login-card)"></div><dl><dt>card / input bg</dt><dd>#1a2c2b</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:#ffffff"></div><dl><dt>texto de cuerpo</dt><dd>#ffffff</dd></dl></div>
-      <div class="swatch"><div class="chip" style="background:#6b7280"></div><dl><dt>texto secundario</dt><dd>gray-500</dd></dl></div>
+  <section class="card">
+    <header><h2>Texto y estado</h2><p>Un solo acento: el verde de la acción y de la ubicación activa</p></header>
+    <div class="swatches">
+      <div class="swatch"><div class="chip" style="background:var(--ink)"></div><dl><dt>--color-ink</dt><dd>#1c1a16</dd><dd>Texto y títulos</dd><dd class="ratio">16.9:1 sobre surface</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--ink-2)"></div><dl><dt>--color-ink-2</dt><dd>#5f594c</dd><dd>Secundario, micro-etiquetas</dd><dd class="ratio">6.6:1 sobre surface</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--green)"></div><dl><dt>--color-green</dt><dd>#1f4a3d</dd><dd>Acción, foco, activo</dd><dd class="ratio">10.4:1 · blanco encima 10.4:1</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--green-soft)"></div><dl><dt>--color-green-soft</dt><dd>#e7ede9</dd><dd>Lavado de hover y selección</dd><dd class="ratio">green encima 6.9:1</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--ochre)"></div><dl><dt>--color-ochre</dt><dd>#8a5a1f</dd><dd>Lo que exige atención</dd><dd class="ratio">5.6:1 sobre canvas</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--ochre-line)"></div><dl><dt>--color-ochre-line</dt><dd>#b5732a</dd><dd>Borde de aviso, paso actual</dd><dd class="ratio">solo límite y borde</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--danger)"></div><dl><dt>--color-danger</dt><dd>#a83a2f</dd><dd>Error y acción destructiva</dd><dd class="ratio">5.3:1 sobre canvas</dd></dl></div>
+      <div class="swatch"><div class="chip" style="background:var(--ok)"></div><dl><dt>--color-ok</dt><dd>#2f7d50</dd><dd>Éxito declarado</dd><dd class="ratio">4.8:1 sobre canvas</dd></dl></div>
     </div>
   </section>
 
-  <section>
-    <h2>Tipografía</h2>
-    <div class="cols">
-      <div class="type">
-        <div><span>login h1 · 30/1.5 · 700</span><b style="font-size:30px;line-height:1.5">¡Hola de nuevo!</b></div>
-        <div><span>page title · 24 · 600</span><b style="font-size:24px;font-weight:600">Inventario</b></div>
-        <div><span>section · 14 · 600</span><b style="font-size:14px;font-weight:600">Asignaciones activas</b></div>
-        <div><span>body · 14 · 400</span><span style="font-family:var(--font);font-size:14px;color:var(--primary)">Bombo legüero · En reparación</span></div>
-        <div><span>label · 12 · 500 · caps</span><span style="font-family:var(--font);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">Ubicación</span></div>
-        <div><span>mono · 14</span><code style="font-family:var(--mono);font-size:14px">VDC-0042</code></div>
+  <div class="grid-2">
+    <section class="card">
+      <header><h2>Tipografía</h2><p>Sin tokens de tamaño: la escala es de utilidades</p></header>
+      <div class="scale">
+        <div class="row"><p class="spec">text-2xl font-semibold<br>24 / 1.25</p><p class="t-page">Ensayo general de comparsa</p></div>
+        <div class="row"><p class="spec">text-base font-medium<br>16 / 1.4</p><p class="t-section">Asistencia del ensayo</p></div>
+        <div class="row"><p class="spec">text-sm<br>14 / 1.5</p><p class="t-body">Nueve convocados, seis confirmados y tres sin responder. La lista se puede tomar desde el móvil.</p></div>
+        <div class="row"><p class="spec">text-[15px] md:text-sm<br>campos</p><p class="t-field">Nave de la comparsa</p></div>
+        <div class="row"><p class="spec">text-xs uppercase tracking-wide<br>12 / ink-2</p><p class="t-micro">Convocados</p></div>
+        <div class="row"><p class="spec">font-mono tabular-nums<br>12</p><p class="t-mono">14/03/2026 · 19:30 · 02:00:00</p></div>
       </div>
-      <div class="comp">
-        <div class="field"><span class="label">Campo (FIELD_CLASS)</span><input type="text" value="Redoblante" /></div>
-        <div class="field"><span class="label">Búsqueda — usa py-2.5 en su lugar</span><input type="text" placeholder="Buscar instrumento…" /></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-primary">Guardar</button>
-          <button class="btn btn-ghost">Cancelar</button>
-          <button class="btn btn-danger">Eliminar</button>
+    </section>
+
+    <section class="card">
+      <header><h2>Radio y sombra</h2><p>Sin token de espaciado; la sombra aparece una sola vez</p></header>
+      <div class="radii">
+        <div class="r"><div class="box" style="border-radius:var(--r-field)"></div><span>--radius-field 9px</span></div>
+        <div class="r"><div class="box" style="border-radius:var(--r-card)"></div><span>--radius-card 10px</span></div>
+        <div class="r"><div class="box" style="border-radius:999px"></div><span>pill · solo píldoras de filtro</span></div>
+        <div class="r"><div class="box" style="border-radius:4px"></div><span>4px · etiquetas</span></div>
+      </div>
+      <p class="spec" style="font-family:var(--mono);font-size:11px;color:var(--ink-2);margin:0">Espaciado: gap-6 entre bloques de página · p-4 sm:p-5 dentro de tarjeta · px-5 py-3 en celda<br>Sombra: únicamente <b>shadow-2xl</b> en el panel flotante del selector</p>
+      <div style="display:flex;gap:12px;align-items:center;border:1px solid var(--border);border-radius:var(--r-card);padding:12px 16px;background:var(--canvas)">
+        <div style="width:36px;height:36px;border-radius:999px;background:var(--green-soft);border:1px solid color-mix(in srgb, var(--green) 25%, transparent);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--green)">MA</div>
+        <div><p style="margin:0;font-size:14px;font-weight:550">Marta Alcaraz</p><p style="margin:0;font-size:12px;color:var(--ink-2)">Percusión · Grupo 2</p></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <header><h2>Controles</h2><p>44px de alto mínimo, radio de campo, anillo de foco verde</p></header>
+    <div class="grid-2">
+      <div class="stack">
+        <p class="label">Botones</p>
+        <div class="row-controls">
+          <button class="btn btn-solid" type="button">Crear ensayo</button>
+          <button class="btn btn-tint" type="button">Editar</button>
+          <button class="btn btn-danger" type="button">Cancelar ensayo</button>
+          <button class="btn btn-solid" type="button" disabled>Guardando…</button>
         </div>
-        <div class="row"><span>Bombo legüero</span><span class="badge badge-warn">En reparación</span></div>
-        <p class="notes" style="margin:0">El mismo botón ámbar se reescribe en 5 vistas del dashboard y una vez más en el login.</p>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Componentes observados</h2>
-    <div class="cols">
-      <div class="comp">
-        <span class="label">Navegación lateral · activo = filled row</span>
-        <nav class="nav" aria-label="Ejemplo de navegación">
-          <a href="#" aria-current="page">Resumen</a>
-          <a href="#">Inventario</a>
-          <a href="#">Músicos</a>
-          <a href="#">Ajustes</a>
-        </nav>
-        <p class="notes" style="margin:0">En mobile es un drawer off-canvas con overlay; el shell desplaza el contenido con <code>md:pl-64</code>.</p>
-      </div>
-      <div class="comp">
-        <span class="label">Login · tarjeta actual</span>
-        <div class="login">
-          <div class="login-card">
-            <h3>¡Hola de nuevo!</h3>
-            <p>Accede a tu panel de gestión.</p>
-            <div class="field" style="margin-bottom:12px"><input type="email" placeholder=" " aria-label="Correo" value="lucia@comparsa.ar" /></div>
-            <div class="field"><input type="password" placeholder=" " aria-label="Contraseña" value="········" /></div>
+        <p class="label" style="margin-top:6px">Campos</p>
+        <div class="row-controls" style="align-items:flex-start">
+          <div class="field">
+            <label for="f1">Título</label>
+            <input class="control" id="f1" value="Ensayo general de comparsa" />
+            <span class="hint">Se muestra en la agenda de todo el grupo convocado.</span>
+          </div>
+          <div class="field">
+            <label for="f2">Fecha</label>
+            <input class="control invalid" id="f2" value="31/02/2026" aria-describedby="f2e" />
+            <span class="error" id="f2e" role="alert">Esa fecha no existe.</span>
           </div>
         </div>
-        <p class="notes" style="margin:0">Formulario <code>w-96</code> fijo dentro de una página <code>h-screen</code>: en un teléfono de 375&nbsp;px desborda y no puede scrollear.</p>
+      </div>
+      <div class="stack">
+        <p class="label">Selector (CustomSelect)</p>
+        <div class="select-trigger" tabindex="0" role="button" aria-haspopup="listbox">
+          <span class="ph">Elige el grupo</span><span class="chev" aria-hidden="true"></span>
+        </div>
+        <p class="label" style="margin-top:6px">Etiquetas</p>
+        <div class="row-controls">
+          <span class="tag tag-ok">Asistió</span>
+          <span class="tag tag-warn">Sin responder</span>
+          <span class="tag tag-danger">Faltó</span>
+          <span class="tag tag-neutral">Programado</span>
+        </div>
+        <p class="label" style="margin-top:6px">Banner de error</p>
+        <div class="banner" role="alert"><b>No se pudo guardar la asistencia.</b><span>La fecha del ensayo ya pasó y la lista está cerrada.</span></div>
       </div>
     </div>
   </section>
 
-  <section>
-    <h2>Escala y ritmo observados</h2>
+  <section class="card">
+    <header><h2>Lista y carga</h2><p>Filas reales por debajo de md; tabla desde md</p></header>
     <table>
-      <thead><tr><th>Rol</th><th>Valor</th><th>Origen</th></tr></thead>
+      <thead><tr><th>Ensayo</th><th>Grupo</th><th>Estado</th><th style="text-align:right">Fecha</th></tr></thead>
       <tbody>
-        <tr><td>Radio de campo y tarjeta</td><td><code>rounded-xl</code> (12px)</td><td>FIELD_CLASS · Inventory.tsx:31</td></tr>
-        <tr><td>Radio del login</td><td><code>rounded-lg</code> (8px)</td><td>login/page.tsx:13</td></tr>
-        <tr><td>Padding del shell</td><td><code>px-4 py-6</code> / <code>md:px-8 md:py-8</code></td><td>DashboardShell.tsx:68</td></tr>
-        <tr><td>Ancho del rail</td><td><code>w-64</code> (256px)</td><td>Sidebar.tsx:94</td></tr>
-        <tr><td>Ancho mínimo de lista</td><td><code>640 / 720 / 760px</code></td><td>Overview:139 · Members:292 · Inventory:382</td></tr>
-        <tr><td>Altura de header</td><td><code>h-16</code> (64px)</td><td>DashboardShell.tsx:30</td></tr>
-        <tr><td>Sombras</td><td><code>shadow-lg</code> solo en el login</td><td>login/page.tsx:13</td></tr>
+        <tr><td>Ensayo general de comparsa</td><td>Percusión</td><td><span class="tag tag-ok">En curso</span></td><td class="cell-code">14/03/2026</td></tr>
+        <tr><td>Prueba de uniforme</td><td>Dirección</td><td><span class="tag tag-neutral">Programado</span></td><td class="cell-code">21/03/2026</td></tr>
+        <tr><td>Ensayo de cuerda</td><td>Cuerda</td><td><span class="tag tag-danger">Cancelado</span></td><td class="cell-code">02/03/2026</td></tr>
       </tbody>
     </table>
+    <div style="display:flex;align-items:center;gap:18px;border-top:1px solid var(--border);padding-top:16px">
+      <div class="loader"><span class="crest">VDC</span></div>
+      <p style="margin:0;color:var(--ink-2);font-size:14px">Cargando los ensayos de la banda… <span style="display:block;font-size:12px">BandLoader + LoadingScreen en un output aria-live="polite"; en producción el círculo lleva el escudo de la banda, y el giro respeta prefers-reduced-motion.</span></p>
+    </div>
   </section>
-</main>
+
+  <footer>
+    Ninguna artboard puede estrenar un color o una familia fuera de este tablero sin declararlo como desviación. En las artboards de <code>design/</code> los bordes de control usan <code>#97896f</code>, no el <code>#cfc7b6</code> de los tableros de <code>vdc-rework</code>: esa corrección de contraste vive en producción y manda.
+  </footer>
+</div>
 </body>
 </html>
