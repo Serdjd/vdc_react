@@ -634,7 +634,8 @@
         "missingResponse": "Indica tu respuesta.",
         "missingPersons": "Elige al menos una persona.",
         "missingAttendance": "No llegó ninguna marca de asistencia.",
-        "invalidMarks": "Hay una marca de asistencia que no reconocemos."
+        "invalidMarks": "Hay una marca de asistencia que no reconocemos.",
+        "attendanceChanged": "Alguien registró la asistencia mientras mirabas. La planilla se ha actualizado: revisa las marcas y vuelve a guardar."
       },
       "warnings": {
         "convocationReduced": "Al guardar, la convocatoria pasa a ser exactamente la unión de los grupos elegidos: se caen {{removed}} personas, siguen {{retained}} y entran {{invited}}."

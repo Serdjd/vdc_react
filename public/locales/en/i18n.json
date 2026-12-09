@@ -634,7 +634,8 @@
         "missingResponse": "Say what your answer is.",
         "missingPersons": "Pick at least one person.",
         "missingAttendance": "No attendance mark arrived.",
-        "invalidMarks": "There is an attendance mark we do not recognise."
+        "invalidMarks": "There is an attendance mark we do not recognise.",
+        "attendanceChanged": "Somebody recorded the attendance while you were looking. The sheet has been refreshed: check the marks and save again."
       },
       "warnings": {
         "convocationReduced": "On save the convocation becomes exactly the union of the chosen groups: {{removed}} people are dropped, {{retained}} stay and {{invited}} join."
