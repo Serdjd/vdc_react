@@ -32,6 +32,139 @@ Feature document for Bloque 1 of the backend-contract sync: the band's rehearsal
 | T5 | Tests de los estados de la hoja y de las acciones | S5-S10 | writer | afc2888 + 96570b2 |
 | T6 | Verificación: `tsc`, `lint`, `test`, `build`, y contraste/AA de las pantallas nuevas | S1-S10 | parent | 2b1151a |
 
+## QA
+
+**Estado: pendiente de ejecución.** Esta sección se escribe antes de probar para que nadie improvise, y se completa caso por caso. El código está verificado estáticamente (`tsc`, `lint`, 156 tests con dobles, `next build`, y las cuatro rutas arrancan y redirigen al login), pero **ninguna lectura ni escritura se ejecutó todavía contra el back real**.
+
+### Antes de empezar (bloqueantes)
+
+1. **Back arriba** en `BACKEND_URL` (por defecto `http://localhost:8080`). Sin él no hay QA: todas las pantallas degradan a su estado de error.
+2. **Reconstruir el front si cambió `BACKEND_URL`**: `next.config.ts` la inlinea en el build. Un contenedor con la variable cambiada sigue hablando con la URL vieja y en silencio.
+3. Probar al menos una pasada contra el build de producción: `corepack pnpm build && corepack pnpm start` (puerto 3030, no 3000).
+4. **Cinco cuentas**: administrador, líder del grupo convocado, líder de otro grupo, músico convocado, músico no convocado. Sin las cinco no se puede aprobar nada de permisos.
+5. Un ensayo en cada estado, incluido **finalizado sin marcas**: es el caso que distingue las caras del panel y el que más fácil se rompe.
+
+### Datos que hay que dejar preparados
+| ID | Dato | Para qué |
+| --- | --- | --- |
+| Q1 | Ensayo futuro programado, convocando 2 grupos | preview y permisos |
+| Q2 | Ensayo en curso (`IN_PROGRESS`) con marcas parciales | cara `live` |
+| Q3 | Ensayo finalizado **sin** ninguna marca | cara `after` y marcador «sin cerrar» del mes |
+| Q4 | Ensayo finalizado **con** marcas | cara `done` y la línea de lo que respondió cada uno |
+| Q5 | Ensayo cancelado | preview con estado cancelado |
+| Q6 | Una sede del catálogo **con** punto y otra **sin** punto | botón de mapas y texto plano |
+| Q7 | Un grupo sin miembros activos | aviso de convocatoria vacía |
+| Q8 | Dos sesiones de líder abiertas sobre el mismo ensayo | conflicto de planilla |
+
+### Casos
+
+**A · Acceso y permisos**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| A1 | Sin sesión, abrir `/es/dashboard/rehearsals` | Redirige a `/es/login` (ya observado en runtime) |
+| A2 | ADMIN abre la agenda | Ve **todos** los ensayos del mes, también los que no lo convocan |
+| A3 | Líder del grupo convocado abre Q1 | Ve la hoja con los dos botones de marca |
+| A4 | Líder de otro grupo abre Q1 | Ve la hoja completa **sin** botones y con el aviso «Solo el líder marca la asistencia» |
+| A5 | Músico abre Q1 | Agenda con sus ensayos; hoja en solo lectura; su tarjeta de respuesta funciona |
+
+**B · Agenda**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| B1 | Mes con Q1–Q5 | Chips con hora y título; hoy marcado; el ocre «sin cerrar» aparece **solo** en Q3 |
+| B2 | Navegar mes anterior y siguiente | Cambia la URL y los datos, sin errores de consola |
+| B3 | Día sin ensayos y mes sin ensayos | Cada vacío con su acción, y la acción lleva a un destino que existe |
+| B4 | Seleccionar otro día y otro ensayo | Cambia el panel derecho sin recargar la página entera |
+| B5 | Ensayo de un mes anterior | No aparece en el mes actual ni rompe los contadores |
+
+**C · Hoja, las cuatro caras**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| C1 | Q1 | `preview`: respuestas de cada persona, sin botones de marca, guardado ausente |
+| C2 | Q2 | `live`: progreso de marcados y dos botones por fila |
+| C3 | Q3 | `after`: propuesta ya puesta, aviso de «sin registrar» y de la propuesta |
+| C4 | Q4 | `done`: la marca, lo que había respondido, el recuento de confirmaciones incumplidas y «Corregir asistencia» |
+| C5 | Q5 | `preview` con estado cancelado, sin botones |
+| C6 | Cualquier cara | La etiqueta de respuesta **nunca** es editable desde la hoja |
+
+**D · Asistencia**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| D1 | Marcar Asistió y Faltó, guardar, recargar | Las marcas persisten en el servidor |
+| D2 | Desmarcar una fila y guardar | Vuelve a `PENDING`; no queda marcada |
+| D3 | Q8: guardar en la segunda pestaña | Aviso `attendanceChanged`, planilla refrescada con las marcas de la primera, y **nada revertido** |
+| D4 | Guardar en `done` sin tocar nada | Ninguna marca cambia ni se reinicia |
+
+**E · Convocatoria**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| E1 | Quitar una persona y añadir otra | El delta dice `1 alta · 1 baja` y se aplica exactamente eso |
+| E2 | Abrir la hoja sin cambios | «Aplicar cambios» está deshabilitado |
+| E3 | Añadir a mano y después editar el ensayo | La persona se cae (la convocatoria es la unión de los grupos) y el aviso lo dice **antes** de guardar |
+| E4 | Buscar sin coincidencias | Se muestra el vacío de la búsqueda con su acción |
+
+**F · Alta y edición**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| F1 | Fecha pasada, sin sede, sin grupos, duración `00:00` | Cada rechazo bajo su campo, con `aria-invalid`, y sin enviar |
+| F2 | Alta válida | Navega a la hoja del ensayo creado |
+| F3 | Edición de Q4 | Prellena todos los campos y avisa que ya hay asistencia registrada |
+| F4 | Bloque de estado en cada estado | Solo las transiciones permitidas: `SCHEDULED`→iniciar/cancelar, `IN_PROGRESS`→cerrar/cancelar, `FINALIZED`→reabrir, `CANCELLED`→reabrir |
+| F5 | Cambiar el estado | El panel refleja el nuevo estado sin recargar a mano |
+
+**G · Borrado**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| G1 | Abrir la confirmación | Muestra título, fecha, hora y los contadores de convocados y marcados |
+| G2 | Confirmar | Elimina y vuelve a la agenda, con el ensayo ausente |
+| G3 | Cancelar | No pasa nada |
+
+**H · Ubicación**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| H1 | Q6 con punto, en Android | Abre la app de mapas en el punto |
+| H2 | Q6 con punto, en **iPhone** | Abre Google Maps o el navegador; **nunca** un botón que no hace nada |
+| H3 | Q6 sin punto | El nombre se lee como texto, sin botón |
+| H4 | Cualquiera con punto | Las coordenadas son `latitud,longitud`; comparar con lo que abre el mapa (una inversión manda el pin al mar) |
+
+**I · Hora y zona**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| I1 | Crear a las 20:00 de Madrid en invierno | Se lee 20:00 en la agenda y en la hoja; guardado como `19:00Z` |
+| I2 | Lo mismo en horario de verano | Se lee 20:00; guardado como `18:00Z` |
+| I3 | Duración de 90 minutos | Se lee `01:30` y `01:30 h` |
+
+**J · Copia y navegación**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| J1 | Toda la feature en `es` y en `en` | Ninguna clave en crudo y ninguna cadena incrustada |
+| J2 | Riel de escritorio y píldoras del móvil | «Ensayos» aparece y se marca activa en la agenda y en el detalle |
+| J3 | Español | Tuteo de España; sin voseo y sin inglés mezclado |
+
+**K · Responsive y accesibilidad**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| K1 | 375 px | Semana, tarjetas del día y la hoja en su propia pantalla |
+| K2 | 768 y 1024 px | Mes a ancho completo, **sin** panel derecho (aparece desde `xl`) |
+| K3 | 1440 px | Mes y panel de 440 sin scroll horizontal |
+| K4 | Teclado | Se llega a la hoja y se marca sin ratón; foco visible; el diálogo de borrado cierra con Escape y devuelve el foco |
+
+**L · Errores**
+| ID | Caso | Se acepta si |
+| --- | --- | --- |
+| L1 | Back caído | Banner «No pudimos cargar los ensayos ahora», sin pantalla en blanco ni error crudo |
+| L2 | Músico intenta guardar asistencia por API | 403 del back, banner traducido, nada escrito |
+| L3 | 400 del back (horario ocupado, transición inválida) | Se muestra el `detail` del back bajo el mensaje traducido |
+
+### Protocolo de defectos
+
+- **Defecto del front**: se anota el caso, se reproduce, se corrige con su test, y se vuelve a ejecutar **ese** caso. Un caso no se cierra por corrección de otro.
+- **Defecto del back**: no se parchea en el front y no se disimula en la UI. Se reporta a la sesión del back (autorización del owner, L35) con: verbo y endpoint, request exacto, respuesta exacta con su `status` y `body`, fecha y hora, la línea del contrato 1.3.0 que incumple, y qué se esperaba en su lugar.
+- **Un caso solo se cierra como aceptado con evidencia**: la captura o el texto de la respuesta. «Se ve bien» no es evidencia.
+
+### Resultado
+
+Los resultados se registran como entradas nuevas del `Log` con la fecha, agrupadas por bloque. Cuando los doce bloques estén cerrados, la feature se puede llamar verificada; hasta entonces está **lista para QA**.
+
 ## Log
 
 - **L1** — «prosigue con el bloque 1, pero primero haz el diseño» (autorización: diseño primero, implementación después).
@@ -76,3 +209,6 @@ Feature document for Bloque 1 of the backend-contract sync: the band's rehearsal
 - **L31 — La corrección, y dónde se detuvo la validación.** Corrección commiteada como `3becb82` (177 líneas de diff contra las 150 declaradas, dentro del presupuesto de 200): **las altas van primero**, de modo que un alta rechazada no deja a nadie afuera y una baja rechazada solo deja a alguien todavía convocado; el camino de error **revalida** y devuelve el delta efectivamente aplicado; y la asistencia lee la planilla actual antes de escribir y **se niega a sobrescribir una marca que no vio** (`attendanceChanged`), con revalidación para que la pantalla vieja se corrija sola. Seis tests nuevos fijan las dos reglas (109 en el slice, **156 en la rama**), `tsc` 0 y `lint` 0 sobre 119 archivos. Lo que **no** se pudo: el **validador dirigido**. Su binding se aceptó para el pronóstico (1 corrida, `pi_host_relay`, rol `review-validator`) y el reenvío con `reviewerRunAcknowledged` fue rechazado tres veces por `capture-binding-rejected` con hashes distintos entre intentos textualmente idénticos; el primer rechazo se debía a que el binding vigente incluía un bloque `validationRequest` que faltaba, pero aun completo el reenvío no coincide con el que el proveedor espera. Sin veredicto no hay cierre: el linaje queda en `correction_required`, el código corregido y verificado por mi suite, y la revisión **no aprobada**. No se reintenta más: la herramienta declaró el paso sin autorización nueva.
 - **L32 — El slice de pantallas quedó sin revisar.** `96570b2` no llegó a ofrecerse: el primer linaje sigue abierto en `correction_required` y la ruta de validación mostró el defecto de binding. La decisión de intentarlo igual, con el riesgo conocido, queda del owner.
 - **L33 — El botón de ubicación cambia de esquema.** Con `geo:` el botón no hacía nada en un iPhone: Safari en iOS no maneja ese esquema. Decisión del owner, ante el aviso: un enlace de mapas que también sirva en iOS. Queda `https://maps.google.com/?q=<lat>,<lon>`, que es un universal link —abre la app instalada donde la hay y el navegador donde no— y conserva las coordenadas como `latitud,longitud`, el orden que Google y Apple leen igual. Sin mapa embebido, sin API key y sin detección de plataforma. El test existente ya fijaba ese orden, así que el cambio queda pinneado.
+
+- **L34 — QA escrita antes de probar.** El owner pide «probar todo y asegurarse de que funcione», así que la sección `## QA` fija **49 casos** en doce bloques —acceso y permisos, agenda, las cuatro caras, asistencia, convocatoria, alta y edición, borrado, ubicación, hora y zona, copia, responsive y accesibilidad, y errores— cada uno con su criterio de aceptación, más ocho datos que hay que dejar preparados en el back y cinco cuentas para los permisos. Se escribió antes de ejecutarla para que nadie improvise, y **no se ejecutó**: el back no estaba arriba (`localhost:8080` sin respuesta), y sin él toda pantalla degrada a su estado de error. Lo único observado en runtime hasta ahora: la app arranca, las cuatro rutas se registran y el proxy redirige al login de cada idioma.
+- **L35 — Los defectos del back se reportan.** Autorización del owner: si durante la QA aparece un error que es del back, se le reporta a su sesión. No se parchea en el front ni se disimula en la UI, y el reporte lleva verbo y endpoint, request exacto, respuesta exacta con `status` y `body`, fecha y hora, la línea del contrato 1.3.0 que incumple y qué se esperaba. Un caso solo se cierra con evidencia: captura o texto de la respuesta.
