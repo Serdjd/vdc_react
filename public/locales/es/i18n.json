@@ -64,6 +64,7 @@
       "label": "Secciones del panel",
       "overview": "Resumen",
       "inventory": "Inventario",
+      "rehearsals": "Ensayos",
       "members": "Miembros",
       "settings": "Ajustes"
     },
@@ -368,6 +369,276 @@
       },
       "rename": "Renombrar"
     },
-    "loading": "Cargando…"
+    "loading": "Cargando…",
+    "rehearsals": {
+      "title": "Ensayos",
+      "subtitle": "El mes a la izquierda, la lista del día elegido a la derecha.",
+      "create": "Crear ensayo",
+      "openLocation": "Abrir la ubicación en la app de mapas",
+      "markLabel": "Asistencia de {{name}}",
+      "unavailable": "No pudimos cargar los ensayos ahora.",
+      "state": {
+        "SCHEDULED": "Programado",
+        "IN_PROGRESS": "En curso",
+        "FINALIZED": "Finalizado",
+        "CANCELLED": "Cancelado"
+      },
+      "response": {
+        "INVITED": "Convocado",
+        "CONFIRMED": "Confirmado",
+        "DENIED": "No va",
+        "UNANSWERED": "Sin responder"
+      },
+      "attendance": {
+        "ATTENDED": "Asistió",
+        "MISSES": "Faltó",
+        "PENDING": "Sin marcar"
+      },
+      "month": {
+        "previous": "Mes anterior",
+        "next": "Mes siguiente",
+        "label": "Calendario de {{month}}",
+        "summary_one": "{{month}} · {{count}} ensayo",
+        "summary_other": "{{month}} · {{count}} ensayos",
+        "today": "Hoy",
+        "openMark": "Sin cerrar",
+        "weekLabel": "Semana del {{from}} al {{to}}",
+        "weekdays": {
+          "mon": "Lun",
+          "tue": "Mar",
+          "wed": "Mié",
+          "thu": "Jue",
+          "fri": "Vie",
+          "sat": "Sáb",
+          "sun": "Dom"
+        }
+      },
+      "panel": {
+        "convoked_one": "{{count}} convocado",
+        "convoked_other": "{{count}} convocados",
+        "notRecorded": "Sin registrar",
+        "recorded": "Asistencia registrada",
+        "progress": {
+          "marked": "Marcados",
+          "count": "{{done}} de {{total}}",
+          "proposed": "Propuestos por la convocatoria"
+        },
+        "preview": {
+          "lead": "Antes del ensayo.",
+          "body": "Esto es lo que ve cualquiera del grupo: quién se ha apuntado y quién no ha contestado. Nadie marca todavía."
+        },
+        "live": {
+          "lead": "El ensayo está en curso.",
+          "body": "Marca solo si vino o no vino; la respuesta de cada uno se lee al lado y no se toca desde aquí."
+        },
+        "after": {
+          "lead": "El ensayo terminó el {{date}}.",
+          "body": "Solo se marca si vino o no vino. La propuesta ya viene puesta —los confirmados como «Asistió» y los que no respondieron como «Faltó»— y se corrige fila por fila."
+        },
+        "done": {
+          "body": "La lista de este ensayo ya está registrada. Cada fila guarda las dos cosas: lo que dijo el músico y lo que pasó. Solo se corrige desde aquí."
+        },
+        "previewNote": "Misma lista que la de asistencia registrada, sin botones: el músico ve dónde está y quién falta por contestar.",
+        "actions": {
+          "markAll": "Marcar todos como asistentes",
+          "repropose": "Volver a proponer desde la convocatoria",
+          "discard": "Descartar",
+          "save": "Guardar asistencia",
+          "register": "Registrar asistencia final",
+          "correct": "Corregir asistencia"
+        },
+        "notes": {
+          "saveAll": "Se guarda la lista completa del ensayo.",
+          "proposal": "Los que no respondieron cuentan como falta si no los cambias.",
+          "recordedBy": "La registró {{name}} el {{date}} a las {{time}}.",
+          "broken_one": "{{count}} de {{confirmed}} confirmaciones no se cumplió. Ese es el dato que el líder quiere ver.",
+          "broken_other": "{{count}} de {{confirmed}} confirmaciones no se cumplieron. Ese es el dato que el líder quiere ver."
+        },
+        "summary": {
+          "convoked": "Convocados",
+          "confirmed": "Confirmados",
+          "going": "Van a venir",
+          "notGoing": "No van",
+          "notComing": "No venía",
+          "unanswered": "Sin responder",
+          "attended_one": "Asistió",
+          "attended_other": "Asistieron",
+          "missed_one": "Faltó",
+          "missed_other": "Faltaron",
+          "unmarked": "Sin marcar"
+        },
+        "columns": {
+          "person": "Persona",
+          "response": "Respuesta",
+          "mark": "Asistencia"
+        },
+        "said": {
+          "coming": "Dijo que venía · confirmó el {{date}}",
+          "notComing": "Dijo que no venía · avisó el {{date}}",
+          "broke": "Dijo que venía · confirmó el {{date}} y no apareció"
+        }
+      },
+      "mobile": {
+        "saveNote": "Se guardan las {{count}} filas de una vez.",
+        "attended_one": "{{count}} asistió",
+        "attended_other": "{{count}} asistieron",
+        "missed_one": "{{count}} faltó",
+        "missed_other": "{{count}} faltaron",
+        "unmarked_one": "{{count}} sin marcar",
+        "unmarked_other": "{{count}} sin marcar"
+      },
+      "correct": {
+        "tag": "Registrado",
+        "note": "El ensayo ya terminó y la lista está guardada. Corregir deja un cambio sobre el registro.",
+        "save": "Guardar corrección",
+        "discard": "Descartar cambios"
+      },
+      "form": {
+        "newTitle": "Nuevo ensayo",
+        "editTitle": "Editar ensayo",
+        "close": "Cerrar el formulario",
+        "back": "Volver",
+        "title": "Título",
+        "comment": "Comentario",
+        "date": "Fecha",
+        "time": "Hora de inicio",
+        "duration": "Duración",
+        "durationHint": "Horas y minutos, en formato 24 h.",
+        "venue": "Ubicación",
+        "venueCatalog": "Ubicación del catálogo",
+        "venueHint": "Del catálogo de ubicaciones. En la ficha se abre con el mapa del teléfono.",
+        "venuePlaceholder": "Elige una ubicación…",
+        "venueNoOptions": "No hay ubicaciones en el catálogo",
+        "groups": "Grupos convocados",
+        "groupsPlaceholder": "Añadir un grupo…",
+        "groupsHint": "La convocatoria es por grupo; después se ajusta persona a persona desde el panel del día.",
+        "groupsNoOptions": "No hay grupos disponibles",
+        "convocationRule": "Al guardar, la convocatoria será exactamente la unión de los grupos elegidos: las personas añadidas a mano que no estén en esos grupos saldrán de la lista.",
+        "groupsEmpty": "El servidor no devolvió grupos.",
+        "groupRemove": "Quitar el grupo {{name}}",
+        "groupEmptyTag": "0 personas",
+        "groupEmpty": "El grupo {{name}} no tiene miembros activos: el ensayo quedaría sin convocados.",
+        "convoked_one": "Se convoca a {{count}} persona de {{groups}}.",
+        "convoked_other": "Se convoca a {{count}} personas de {{groups}}.",
+        "convokedNone": "Todavía no hay grupos convocados.",
+        "submit": "Crear ensayo",
+        "save": "Guardar cambios",
+        "creating": "Creando ensayo…",
+        "cancel": "Cancelar",
+        "attendanceTitle": "Este ensayo ya tiene asistencia registrada",
+        "attendanceBody": "Cambiar los grupos conserva las marcas de quien sigue convocado y descarta las de quien sale.",
+        "errors": {
+          "missingTitle": "Escribe un título.",
+          "missingDate": "Indica la fecha del ensayo.",
+          "invalidDate": "Escribe la fecha como dd/mm/aaaa.",
+          "pastDate": "La fecha no puede ser anterior a hoy.",
+          "missingTime": "Indica la hora de inicio.",
+          "invalidTime": "Escribe la hora como hh:mm.",
+          "missingDuration": "Indica cuánto dura el ensayo.",
+          "invalidDuration": "Indica una duración mayor que cero.",
+          "invalidDurationFormat": "Escribe la duración como hh:mm.",
+          "missingVenue": "Elige una ubicación del catálogo.",
+          "missingGroups": "Elige al menos un grupo."
+        },
+        "state": {
+          "title": "Estado del ensayo",
+          "scheduledFor": "Programado para el {{date}} a las {{time}}",
+          "start": "Iniciar ensayo",
+          "close": "Cerrar y registrar",
+          "cancel": "Cancelar el ensayo",
+          "reopen": "Reabrir ensayo"
+        },
+        "datePlaceholder": "dd/mm/aaaa",
+        "timePlaceholder": "hh:mm",
+        "durationPlaceholder": "hh:mm"
+      },
+      "remove": {
+        "action": "Eliminar el ensayo",
+        "title": "¿Eliminar el ensayo?",
+        "warning": "Esta acción no se puede deshacer.",
+        "body": "Se borran el ensayo y su asistencia registrada. Las personas, los grupos y las ubicaciones quedan intactos.",
+        "facts_one": "{{convoked}} · {{count}} marca guardada",
+        "facts_other": "{{convoked}} · {{count}} marcas guardadas",
+        "confirm": "Sí, eliminar el ensayo",
+        "mobileBody": "Se borran el ensayo del {{date}} y la asistencia de {{count}} personas. No se puede deshacer."
+      },
+      "convocation": {
+        "title": "Convocatoria",
+        "searchLabel": "Buscar personas",
+        "searchPlaceholder": "Buscar por nombre o teléfono…",
+        "invited": "Convocadas",
+        "available": "Se pueden sumar",
+        "groups_one": "{{count}} grupo",
+        "groups_other": "{{count}} grupos",
+        "shown": "Se muestran {{shown}} de {{total}} · el resto sigue en la lista.",
+        "free": "hoy libre",
+        "addLabel": "Añadir a {{name}}",
+        "removeLabel": "Quitar a {{name}} de la convocatoria",
+        "pending": "Cambios sin aplicar",
+        "added_one": "{{count}} alta",
+        "added_other": "{{count}} altas",
+        "removed_one": "{{count}} baja",
+        "removed_other": "{{count}} bajas",
+        "apply": "Aplicar cambios",
+        "noChanges": "Sin cambios",
+        "note": "Quien entra ahora queda como «Convocado» hasta que responda. Las marcas de quien sale se descartan.",
+        "emptySearch": {
+          "title": "No hay nadie que coincida con «{{query}}»",
+          "body": "Busca por apellido o por teléfono, o crea la persona desde Miembros y vuelve.",
+          "action": "Ir a Miembros"
+        }
+      },
+      "answer": {
+        "question": "¿Vas a poder ir?",
+        "confirm": "Sí, voy",
+        "decline": "No puedo",
+        "cardConfirm": "Confirmo que voy",
+        "cardDecline": "No puedo ir",
+        "label": "Tu asistencia",
+        "note": "Tu respuesta se guarda al instante. Puedes cambiarla hasta que el líder pase lista.",
+        "restNote": "El resto de la lista la lleva quien dirige el ensayo.",
+        "registered": "Registrada por el líder el {{date}} a las {{time}}.",
+        "registeredShort": "registrada el {{date}}",
+        "readOnlyNote": "Si te marcaron por error, pídeselo al líder: el músico no reescribe la planilla.",
+        "pendingTag": "Te toca",
+        "notInvitedTag": "Sin convocar",
+        "notInvited": "No estás en la convocatoria",
+        "notInvitedNote": "El líder de tu grupo todavía no te ha incluido en este ensayo. Si crees que te toca, pídeselo."
+      },
+      "empty": {
+        "monthTitle": "No hay ensayos en {{month}}",
+        "monthBody": "Programa el primero y la agenda del mes se llena sola. Se puede convocar por grupo y ajustar después.",
+        "monthAction": "Programar un ensayo",
+        "dayTitle": "El {{date}} no tiene ensayos",
+        "dayBody": "Elige otro día del calendario o programa uno para esta fecha.",
+        "dayAction": "Programar para el {{date}}",
+        "peopleTitle": "Nadie está convocado todavía",
+        "peopleBody": "Los grupos de este ensayo están vacíos. Añade personas a mano o revisa los grupos en Ajustes.",
+        "peopleAction": "Añadir personas",
+        "peopleGroups": "Ver grupos",
+        "readOnlyTitle": "Solo el líder marca la asistencia",
+        "readOnlyBody": "Puedes ver la hoja, pero no cambiarla. Tu propia respuesta sí la puedes dar.",
+        "readOnlyTag": "Solo lectura"
+      },
+      "failures": {
+        "create": "No se pudo crear el ensayo",
+        "update": "No se pudo guardar el ensayo",
+        "remove": "No se pudo eliminar el ensayo",
+        "attendance": "No se pudo guardar la asistencia",
+        "convocation": "No se pudo aplicar la convocatoria",
+        "response": "No se pudo guardar tu respuesta"
+      },
+      "action": {
+        "missingId": "No sabemos qué ensayo editar.",
+        "missingState": "Indica a qué estado pasa el ensayo.",
+        "missingResponse": "Indica tu respuesta.",
+        "missingPersons": "Elige al menos una persona.",
+        "missingAttendance": "No llegó ninguna marca de asistencia.",
+        "invalidMarks": "Hay una marca de asistencia que no reconocemos."
+      },
+      "warnings": {
+        "convocationReduced": "Al guardar, la convocatoria pasa a ser exactamente la unión de los grupos elegidos: se caen {{removed}} personas, siguen {{retained}} y entran {{invited}}."
+      }
+    }
   }
 }
