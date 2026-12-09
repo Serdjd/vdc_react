@@ -1,0 +1,49 @@
+{
+  "title": "Ensayos y asistencia",
+  "brief": "La dirección adoptada (calendario del mes con la hoja de asistencia al lado) y todas sus pantallas de soporte: alta, edición y borrado del ensayo, convocatoria a mano, respuesta del músico, estados vacíos y la hoja del líder en el teléfono. Sobre el sistema de papel ya adoptado.",
+  "feature": "odd/tasks/rehearsals.md",
+  "artboards": [
+    {
+      "file": "01-agenda-y-hoja.html",
+      "title": "Agenda y hoja de asistencia",
+      "tradeoff": "El calendario se escanea de un vistazo y la planilla del líder se lee como una lista de clase; el precio es que en el móvil cada fila convoca cinco objetivos táctiles y tomar lista obliga a recorrer la nómina entera",
+      "width": 1440,
+      "height": 3360
+    },
+    {
+      "file": "02-hoja-viva.html",
+      "title": "Hoja viva",
+      "tradeoff": "La hoja de asistencia más táctil posible y la más cercana al momento del ensayo; el precio es esconder el historial del calendario y duplicar a cada persona en una tarjeta, que se escanea peor que una tabla de nueve filas",
+      "width": 1440,
+      "height": 2800
+    },
+    {
+      "file": "03-calendario-mensual.html",
+      "title": "Calendario mensual",
+      "tradeoff": "La vista más legible para planificar a tres semanas y para ver los días libres; el precio es que un mes nunca cabe la nómina entera, así que tomar lista siempre cuesta un paso de navegación más, y un mes con muchos ensayos convierte cada celda en una pila de chips apretada",
+      "width": 1440,
+      "height": 2050
+    },
+    {
+      "file": "04-calendario-y-lista.html",
+      "title": "Calendario y lista de asistencia",
+      "tradeoff": "El calendario sigue mandando y la hoja por fin se puede trabajar dentro de él, con el momento del ensayo decidiendo el modo; el precio es un panel derecho que compite por el ancho con la rejilla, así que en pantallas medianas el mes se comprime y la lista pide su propia pantalla. Cuatro caras del panel: preview para todos, en curso, sin registrar y registrada",
+      "width": 1440,
+      "height": 3900
+    },
+    {
+      "file": "05-formulario-de-ensayo.html",
+      "title": "Alta, edición y borrado del ensayo",
+      "tradeoff": "Una sola hoja lateral de 520 sirve para crear y para corregir, y el panel del día queda libre para la asistencia; el precio es que la hoja tapa el calendario mientras se escribe y que el control de estado se dibuja sin poder implementarse hasta que el back exponga la transición",
+      "width": 1440,
+      "height": 3400
+    },
+    {
+      "file": "06-convocatoria-y-vacios.html",
+      "title": "Convocatoria, respuesta y vacíos",
+      "tradeoff": "La convocatoria se ajusta a mano con el delta a la vista y el músico solo toca lo suyo; el precio es que en el teléfono el líder pierde tres de las cinco marcas y que la pantalla se llena de estados que casi nunca se ven",
+      "width": 1440,
+      "height": 3600
+    }
+  ]
+}
