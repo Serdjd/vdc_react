@@ -23,14 +23,14 @@ Feature document for Bloque 1 of the backend-contract sync: the band's rehearsal
 
 | ID | Tarea | Specs | Ruta | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | Tres direcciones de diseño en `design/rehearsals/` + `design.json` | S1-S3 | writer | hecho (sin commit) |
-| T1b | Pantallas de soporte: alta, edición con control de estado, borrado, convocatoria, respuesta del músico, vacíos y hoja móvil del líder | S1-S3, S11-S12 | writer | hecho (sin commit) |
-| T0b | Capa de API de ensayos contra la 1.1.0: 7 operationIds renombrados, 6 operaciones nuevas, `locationId` en vez de `PGpoint`, `date`/`duration` como string, catálogo `rehearsal-locations` | S3, S5-S10 | writer | pendiente |
-| T2 | Copia nueva en `en`/`es` para agenda, detalle, asistencia y errores | S4 | writer | pendiente |
-| T3 | Capa de datos: lecturas de ensayos y server actions de alta, convocatoria, asistencia, respuesta y borrado | S5-S10 | writer | pendiente |
-| T4 | Pantalla de agenda + detalle con hoja de asistencia | S5-S7 | writer | pendiente |
-| T5 | Tests de los estados de la hoja y de las acciones | S5-S10 | writer | hecho |
-| T6 | Verificación: `tsc`, `lint`, `test`, `build`, y contraste/AA de las pantallas nuevas | S1-S10 | parent | hecho |
+| T1 | Tres direcciones de diseño en `design/rehearsals/` + `design.json` | S1-S3 | writer | 2b1151a |
+| T1b | Pantallas de soporte: alta, edición con control de estado, borrado, convocatoria, respuesta del músico, vacíos y hoja móvil del líder | S1-S3, S11-S12 | writer | 2b1151a |
+| T0b | Capa de API de ensayos contra la 1.1.0: 7 operationIds renombrados, 6 operaciones nuevas, `locationId` en vez de `PGpoint`, `date`/`duration` como string, catálogo `rehearsal-locations` | S3, S5-S10 | writer | 0e79ab1 + afc2888 |
+| T2 | Copia nueva en `en`/`es` para agenda, detalle, asistencia y errores | S4 | writer | 85adb16 |
+| T3 | Capa de datos: lecturas de ensayos y server actions de alta, convocatoria, asistencia, respuesta y borrado | S5-S10 | writer | afc2888 |
+| T4 | Pantalla de agenda + detalle con hoja de asistencia | S5-S7 | writer | 96570b2 |
+| T5 | Tests de los estados de la hoja y de las acciones | S5-S10 | writer | afc2888 + 96570b2 |
+| T6 | Verificación: `tsc`, `lint`, `test`, `build`, y contraste/AA de las pantallas nuevas | S1-S10 | parent | 2b1151a |
 
 ## Log
 
@@ -71,3 +71,4 @@ Feature document for Bloque 1 of the backend-contract sync: the band's rehearsal
 - **L28 — Verificación final.** `corepack pnpm exec tsc --noEmit` exit 0 · `corepack pnpm lint` exit 0 sobre **118 archivos** · `corepack pnpm test` **150 tests en 14 archivos** · `corepack pnpm build` exit 0 con las cuatro rutas nuevas y dinámicas: `/[lng]/dashboard/rehearsals`, `/new`, `/[id]` y `/[id]/edit`. El contraste no se midió con navegador: las pantallas nuevas solo usan los tokens del sistema, cuyo contraste mínimo ya está verificado en `design/system.md` (4.6:1 en texto pequeño, 3.43:1 en límites de control), y ningún componente introduce un color propio. Los cinco tests de `rehearsal-action.test.ts` son de caracterización, escritos sobre una rama ya implementada: prueban el orden bajas-antes-que-altas, que una baja rechazada no dispare el alta, el rechazo de un delta vacío y la revalidación de las dos rutas, pero no hubo RED previo porque la rama ya existía.
 
   **Corrección honesta de este mismo cierre**: la primera corrida completa salió con código 1 sin ningún test fallando (presión de workers, 14 en paralelo) y la segunda, con `--pool=threads`, falló de verdad: `RehearsalForm › navigates to the rehearsal the write produced` afirmaba `router.push` sin esperar al efecto que lo dispara. Se arregló en la causa —`waitFor` en la aserción, y `biome format` en el test de la acción—, no repitiendo la corrida hasta que pasara. Estado final con **seis corridas consecutivas, tres con el pool por defecto y tres con `--pool=threads`: 150 tests en 14 archivos, sin fallos**. Lección: un run verde no prueba determinismo; el pool cambió el resultado.
+- **L29 — Los cinco commits y su frontera.** `0e79ab1` `docs(api)` el contrato 1.3.0 y los tipos generados · `afc2888` `feat(api)` las dos capas, el modelo de vista y la acción con su operación de convocatoria (+2.497 líneas) · `85adb16` `feat(i18n)` la copia · `96570b2` `feat(rehearsals)` las cuatro pantallas y la entrada de navegación · `2b1151a` `docs(odd)` el diseño y este documento. El árbol quedó limpio. Cuatro slices exceden el presupuesto advisory de 400 líneas y no se partieron por una razón: `0e79ab1` es documento y tipos generados (no hay nada que revisar a mano), `afc2888` y `96570b2` son capas y pantallas interdependientes —partir una capa de sus tests deja un commit que no compila—, y `2b1151a` son los seis tableros aprobados más este registro. La cadena entera acumulada son 26.165 líneas contra `origin/master`, así que al publicar hay que elegir forma: un PR por slice o un solo PR con el historial completo. La revisión nativa no puede tomar el conjunto (ya pasó en esta rama con `lens_context_budget_exceeded`), pero **cada slice sí entra como candidato propio**.
