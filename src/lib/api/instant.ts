@@ -8,6 +8,9 @@
  */
 
 /** Epoch milliseconds of an `Instant`, or `null` when the value is not one. */
+/** The band timezone. Kept in this leaf module so a client component and the server reads share one value. */
+export const BAND_TIME_ZONE = "Europe/Madrid";
+
 export function instantMillis(value: unknown): number | null {
   if (typeof value === "string") {
     const text = value.trim();

@@ -178,6 +178,209 @@ export interface MemberFormOptions {
   playedInstrumentTypes: Option[];
 }
 
+/**
+ * The lifecycle of a rehearsal, as the contract names it.
+ *
+ * The four values are the whole set the backend accepts; a state it sends that is not one of them is
+ * reported as `SCHEDULED` (see `rehearsalState` in `@/lib/dashboard/rehearsals`), which is the face
+ * that claims least.
+ */
+export type RehearsalState =
+  | "SCHEDULED"
+  | "IN_PROGRESS"
+  | "FINALIZED"
+  | "CANCELLED";
+
+/**
+ * The face the attendance panel shows.
+ *
+ * It is derived from the state and from what the roster carries, never chosen by the UI:
+ * `preview` before the rehearsal (`SCHEDULED`, `CANCELLED`), `live` while it runs (`IN_PROGRESS`),
+ * `after` when it is over and nobody recorded, and `done` when it is over and somebody did.
+ */
+export type RehearsalFace = "preview" | "live" | "after" | "done";
+
+/** The musician's own answer to the convocation: one of the two acts of the sheet. */
+export type RehearsalResponse = "INVITED" | "CONFIRMED" | "DENIED";
+
+/**
+ * What the leader recorded: the other act.
+ *
+ * `PENDING` is the explicit "no mark yet" of the wire, so an unmarked row is distinguishable from
+ * a missed one. The two acts are separate fields on the wire and stay separate here.
+ */
+export type RehearsalMark = "PENDING" | "ATTENDED" | "MISSES";
+
+/** One rehearsal as a day of the month grid paints it. */
+export interface RehearsalAgendaEntry {
+  id: number;
+  title: string;
+  /** Start time in the band's timezone, `hh:mm`. */
+  time: string;
+  state: RehearsalState;
+  face: RehearsalFace;
+  /**
+   * The viewer's own answer to the convocation.
+   *
+   * `null` means the caller has no person row in this rehearsal: an organizer reading one they were
+   * not convoked to. It is never a lost answer, because the mark is a different field.
+   */
+  response: RehearsalResponse | null;
+  /** The viewer's own mark, `PENDING` while nobody has recorded theirs. */
+  mark: RehearsalMark;
+  /**
+   * The rehearsal is `FINALIZED` and still `after`: finished, nobody recorded it.
+   *
+   * It comes from the list row's `attendanceRecorded`, so the month needs no detail read.
+   */
+  open: boolean;
+}
+
+/** One cell of the month grid. */
+export interface RehearsalDayCell {
+  /** `yyyy-mm-dd` in the band's timezone. */
+  date: string;
+  /** Day of the month the cell paints. */
+  day: number;
+  /** `false` for the leading and trailing days of the neighbouring months. */
+  inMonth: boolean;
+  today: boolean;
+  rehearsals: RehearsalAgendaEntry[];
+}
+
+/** The figures of the month the agenda shows. */
+export interface RehearsalAgendaCounters {
+  total: number;
+  scheduled: number;
+  live: number;
+  /** `FINALIZED` and still unrecorded. */
+  after: number;
+  /** `FINALIZED` and already recorded. */
+  done: number;
+  cancelled: number;
+  /** `FINALIZED` rehearsals still `after`: the month's "sin cerrar" count. */
+  open: number;
+}
+
+/** Everything the agenda screen paints. */
+export interface RehearsalAgendaView {
+  /** `yyyy-mm` of the month shown. */
+  month: string;
+  /** `yyyy-mm-dd` in the band's timezone. */
+  today: string;
+  cells: RehearsalDayCell[];
+  counters: RehearsalAgendaCounters;
+}
+
+/**
+ * Coordinates of a rehearsal venue, in the order a maps link takes them.
+ *
+ * The wire ships the point as `{x, y}` with `x` the **longitude** and `y` the **latitude**; the
+ * swap happens once, in the data layer, so no screen repeats it and none can invert it.
+ */
+export interface RehearsalPoint {
+  latitude: number;
+  longitude: number;
+}
+
+/** The venue of a rehearsal: the catalog entry, with its coordinates when it has any. */
+export interface RehearsalVenueView {
+  id: number;
+  name: string;
+  point: RehearsalPoint | null;
+}
+
+/** One person of the attendance sheet, with the two acts kept apart. */
+export interface RehearsalRosterRow {
+  personId: number;
+  name: string;
+  /** The musician's own answer, always readable; `null` only for a value the contract does not name. */
+  response: RehearsalResponse | null;
+  mark: RehearsalMark;
+}
+
+/** The figures of the attendance panel. */
+export interface RehearsalRosterCounters {
+  convoked: number;
+  /** Answered that they would come. */
+  confirmed: number;
+  /** Answered that they would not. */
+  denied: number;
+  /** Still `INVITED`: never answered. */
+  unanswered: number;
+  attended: number;
+  missed: number;
+  /** `attended + missed`: the rows the panel paints as recorded. */
+  marked: number;
+  unmarked: number;
+}
+
+/** Where the viewer of the sheet stands. */
+export interface RehearsalViewerSituation {
+  /** The caller has a person row in this rehearsal, so they are convoked. */
+  convoked: boolean;
+  /** The caller's own answer, or `null` when they are not convoked. */
+  response: RehearsalResponse | null;
+  /** The caller's own mark, or `null` when they are not convoked. */
+  mark: RehearsalMark | null;
+  /**
+   * Whether the caller may record marks for the whole rehearsal.
+   *
+   * It is the rule `takeAttendance` enforces, as the session reads it: `ADMIN` on any rehearsal, a
+   * `GROUP_LEADER` on the rehearsals that convoke their own group, and never a `MUSICIAN`.
+   */
+  mayMark: boolean;
+}
+
+/** One rehearsal as the detail panel paints it. */
+export interface RehearsalDetailView {
+  id: number;
+  title: string;
+  comment: string;
+  /** ISO-8601 instant, as the backend stores it. */
+  date: string;
+  /** `HH:mm:ss`, as the backend stores it. */
+  duration: string;
+  state: RehearsalState;
+  face: RehearsalFace;
+  venue: RehearsalVenueView | null;
+  /** The groups the convocation was made from. */
+  groupIds: number[];
+  roster: RehearsalRosterRow[];
+  counters: RehearsalRosterCounters;
+  viewer: RehearsalViewerSituation;
+}
+
+/** One row of the attendance sheet as the save reads it. */
+export interface AttendanceSheetRow {
+  personId: number;
+  /**
+   * The mark the row holds today as the wire names it (`PENDING`, `ATTENDED` or `MISSES`).
+   *
+   * It is sent back untouched when the leader changed nothing, and the save rejects a row whose
+   * value it cannot express instead of dropping that person.
+   */
+  stored: string;
+  /** The mark the leader chose, or `null` when they left the row as it was. */
+  mark: RehearsalMark | null;
+}
+
+/** Everything a rehearsal form needs to offer. Empty lists mean the read did not answer. */
+export interface RehearsalFormOptions {
+  venues: Option[];
+  groups: Option[];
+}
+
+/** What a rehearsal write reports about the convocation it left behind. */
+export interface ConvocationRecount {
+  /** Persons that belonged to a convoked group before and still do. */
+  retained: number;
+  /** Persons the write dropped, including those convoked by hand. */
+  removed: number;
+  /** Persons newly invited by the convoked groups. */
+  invited: number;
+}
+
 /** Formats an ISO timestamp for the current language, or returns it untouched when unreadable. */
 export function formatDate(value: string, lng: string): string {
   const parsed = new Date(value);
