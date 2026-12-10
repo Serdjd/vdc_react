@@ -651,7 +651,14 @@ function MarkTag({ mark, label }: { mark: RehearsalMark; label: string }) {
   return <Tag tone={MARK_TONE[mark]}>{label}</Tag>;
 }
 
-/** The venue, as a button that opens the device's maps app through the native `geo:` scheme (S12: no embedded map). */
+/**
+ * The venue, as a button that opens the device's maps app (S12: no embedded map).
+ *
+ * The link is a maps URL, not a `geo:` URI: iOS Safari does not handle `geo:` at all, so the button
+ * did nothing on an iPhone. A maps URL is a universal link — the installed app opens where there is
+ * one, the browser everywhere else — and it keeps the coordinates as `latitude,longitude`, which is
+ * the order Google and Apple both read.
+ */
 function VenueLink({ venue }: { venue: RehearsalVenueView }) {
   const { t } = useT("app");
   const point = venue.point;
@@ -664,7 +671,9 @@ function VenueLink({ venue }: { venue: RehearsalVenueView }) {
 
   return (
     <a
-      href={`geo:${point.latitude},${point.longitude}?q=${point.latitude},${point.longitude}(${encodeURIComponent(venue.name)})`}
+      href={`https://maps.google.com/?q=${point.latitude},${point.longitude}`}
+      target="_blank"
+      rel="noreferrer"
       title={t("dashboard.rehearsals.openLocation")}
       aria-label={`${t("dashboard.rehearsals.openLocation")}: ${venue.name}`}
       className={className}

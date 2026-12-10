@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AttendanceSheetRow } from "@/component/dashboard/view";
 import type { PersonRehearsalResponseDto } from "@/lib/api";
 import {
+  attendanceIsStale,
   attendancePayload,
   BAND_TIME_ZONE,
   bandClock,
@@ -337,5 +338,44 @@ describe("the attendance save payload", () => {
 
   it("has nothing to send for an empty sheet", () => {
     expect(attendancePayload([])).toEqual([]);
+  });
+});
+
+describe("attendanceIsStale", () => {
+  const row = (
+    personId: number,
+    stored: "ATTENDED" | "MISSES" | "PENDING",
+    mark: "ATTENDED" | "MISSES" | null = null,
+  ) => ({ personId, name: `Persona ${personId}`, stored, mark });
+
+  it("flags a sheet that would revert somebody else's mark", () => {
+    expect(
+      attendanceIsStale(
+        [row(1, "ATTENDED")],
+        [{ personId: 1, attendance: "MISSES" }],
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps quiet when the sheet still matches the server", () => {
+    expect(
+      attendanceIsStale(
+        [row(1, "ATTENDED")],
+        [{ personId: 1, attendance: "ATTENDED" }],
+      ),
+    ).toBe(false);
+  });
+
+  it("does not block a row the leader is changing", () => {
+    expect(
+      attendanceIsStale(
+        [row(1, "ATTENDED", "MISSES")],
+        [{ personId: 1, attendance: "MISSES" }],
+      ),
+    ).toBe(false);
+  });
+
+  it("cannot be stale about somebody the server does not list", () => {
+    expect(attendanceIsStale([row(9, "ATTENDED")], [])).toBe(false);
   });
 });

@@ -319,6 +319,30 @@ export function attendancePayload(
   return payload;
 }
 
+/**
+ * True when somebody recorded a mark after this sheet was painted.
+ *
+ * The attendance endpoint replaces the whole sheet, so a save built on a stale read would send the
+ * old value back for every row the leader did not touch and revert whatever happened in between.
+ * Only untouched rows can clobber: a row the leader is changing carries its own new mark.
+ */
+export function attendanceIsStale(
+  rows: readonly AttendanceSheetRow[],
+  server: readonly { personId: number; attendance: string }[],
+): boolean {
+  const current = new Map(
+    server.map((mark) => [mark.personId, mark.attendance]),
+  );
+
+  return rows.some((row) => {
+    if (row.mark !== null && row.mark !== "PENDING") return false;
+
+    const stored = current.get(row.personId);
+
+    return stored !== undefined && stored !== row.stored;
+  });
+}
+
 /** One day of the band's calendar. */
 export interface BandClock {
   year: number;
