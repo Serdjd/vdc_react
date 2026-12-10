@@ -8,7 +8,7 @@ info:
     Failures answer `application/problem+json` with a stable `detail` field:
     401 when the token is missing or invalid, 403 when it is valid but the role
     is insufficient, 400 for an invalid request, 404 for an unknown resource.
-  version: 1.0.0
+  version: 1.3.0
 servers:
 - url: http://localhost:8080
   description: Generated server url
@@ -201,16 +201,231 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-  /rehearsals/users:
+  /rehearsals/{id}:
+    get:
+      tags:
+      - rehearsal-controller
+      summary: One rehearsal in full
+      description: "Every convoked person with their own `response` (what the musician\
+        \ said) and `attendance` (what the leader marked), plus `groupIds`, the sections\
+        \ the convocation came from. Readable by any authenticated user: the sheet\
+        \ is read by an organiser who is not the musician."
+      operationId: getRehearsal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RehearsalResponseDto"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
     put:
       tags:
-      - user-rehearsal-controller
-      operationId: updateAttendance
+      - rehearsal-controller
+      summary: Replace a rehearsal and reconcile its convocation
+      description: "The body is the same as POST /rehearsals. After the edit the convoked\
+        \ set is exactly the union of the submitted sections: a person still convoked\
+        \ keeps their row and their answer and mark, a person who left loses the row,\
+        \ a newcomer starts INVITED and PENDING. `state` and `createdBy` are preserved\
+        \ and nobody is notified. The answer reports the recount, so the client can\
+        \ say what changed."
+      operationId: updateRehearsal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateAttendanceRequestDto"
+              $ref: "#/components/schemas/RehearsalRequestDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RehearsalUpdateResponseDto"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    delete:
+      tags:
+      - rehearsal-controller
+      operationId: deleteRehearsal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /rehearsals/{id}/state:
+    put:
+      tags:
+      - rehearsal-controller
+      summary: Move a rehearsal's state
+      description: "Allowed: SCHEDULED -> IN_PROGRESS or CANCELLED, IN_PROGRESS ->\
+        \ FINALIZED or CANCELLED, FINALIZED -> IN_PROGRESS, CANCELLED -> SCHEDULED.\
+        \ Re-sending the current state is a 200 no-op. Anything else answers 400 with\
+        \ the allowed targets in `detail`. Attendance is never touched."
+      operationId: updateRehearsalState
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RehearsalStateRequestDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RehearsalResponseDto"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /rehearsals/{id}/response:
+    put:
+      tags:
+      - person-rehearsal-controller
+      summary: The caller's own answer
+      description: "Writes only `response` (INVITED | CONFIRMED | DENIED) on the caller's\
+        \ own row and never touches the leader's `attendance` mark. INVITED withdraws\
+        \ an answer. 404 when the caller is not convoked, 400 when the account has\
+        \ no linked person."
+      operationId: respondToRehearsal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttendanceResponseRequestDto"
         required: true
       responses:
         "200":
@@ -244,16 +459,30 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-  /rehearsals/users/takeAttendance:
+  /rehearsals/{id}/attendance:
     put:
       tags:
-      - user-rehearsal-controller
+      - person-rehearsal-controller
+      summary: "Record what actually happened, per member"
+      description: "Writes only `attendance` (PENDING | ATTENDED | MISSES) on each\
+        \ submitted member's own row and never touches their `response`. ADMIN, or\
+        \ GROUP_LEADER over a section the rehearsal convokes. A person who was not\
+        \ convoked is rejected and no row is created for them."
       operationId: takeAttendance
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/TakeAttendanceRequestDto"
+              type: array
+              items:
+                $ref: "#/components/schemas/AttendanceMarkRequestDto"
         required: true
       responses:
         "200":
@@ -291,7 +520,7 @@ paths:
     put:
       tags:
       - rehearsal-controller
-      operationId: removeUsers
+      operationId: removeRehearsalMembers
       parameters:
       - name: id
         in: path
@@ -345,7 +574,7 @@ paths:
     put:
       tags:
       - rehearsal-controller
-      operationId: addUsers
+      operationId: addRehearsalMembers
       parameters:
       - name: id
         in: path
@@ -370,6 +599,56 @@ paths:
             '*/*':
               schema:
                 type: string
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /rehearsal-locations/{id}:
+    put:
+      tags:
+      - rehearsal-location-controller
+      operationId: updateRehearsalLocation
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RehearsalLocationRequestDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RehearsalLocationResponse"
         "400":
           description: The request body or a parameter is invalid
           content:
@@ -556,6 +835,95 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/PersonResponseDto"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /members/me/primary-instrument:
+    put:
+      tags:
+      - member-profile-controller
+      operationId: setOwnPrimaryInstrument
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrimaryInstrumentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MemberProfileResponse"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /members/me/photo:
+    put:
+      tags:
+      - member-photo-controller
+      operationId: uploadOwnPhoto
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MemberPhotoResponse"
         "400":
           description: The request body or a parameter is invalid
           content:
@@ -1405,7 +1773,14 @@ paths:
     get:
       tags:
       - rehearsal-controller
-      operationId: list
+      summary: "Every rehearsal of the band, or the caller's own"
+      description: "An ADMIN and a GROUP_LEADER read every rehearsal; a MUSICIAN reads\
+        \ only the ones their person is convoked to. Each row carries the rehearsal,\
+        \ the caller's own answer and mark when they have a row (`null` when they\
+        \ do not), and the rehearsal's `convoked`/`marked` counts so the client knows\
+        \ which finished ones still have no attendance registered without one detail\
+        \ read per row. Ordered by date."
+      operationId: listRehearsals
       responses:
         "200":
           description: OK
@@ -1414,7 +1789,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/UserRehearsalResponseDto"
+                  $ref: "#/components/schemas/PersonRehearsalResponseDto"
         "400":
           description: The request body or a parameter is invalid
           content:
@@ -1443,7 +1818,7 @@ paths:
     post:
       tags:
       - rehearsal-controller
-      operationId: create
+      operationId: createRehearsal
       requestBody:
         content:
           application/json:
@@ -1457,6 +1832,87 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/RehearsalResponseDto"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /rehearsal-locations:
+    get:
+      tags:
+      - rehearsal-location-controller
+      operationId: listRehearsalLocations
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RehearsalLocationResponse"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    post:
+      tags:
+      - rehearsal-location-controller
+      operationId: createRehearsalLocation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RehearsalLocationRequestDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RehearsalLocationResponse"
         "400":
           description: The request body or a parameter is invalid
           content:
@@ -2148,11 +2604,11 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-  /rehearsals/{id}/users:
+  /rehearsals/{id}/members:
     get:
       tags:
       - rehearsal-controller
-      operationId: listUsers
+      operationId: listRehearsalMembers
       parameters:
       - name: id
         in: path
@@ -2175,8 +2631,134 @@ paths:
                 type: array
                 items:
                   oneOf:
-                  - $ref: "#/components/schemas/RehearsalUserResponseDto"
+                  - $ref: "#/components/schemas/RehearsalPersonResponseDto"
                   - $ref: "#/components/schemas/Summary"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /members/{id}/profile:
+    get:
+      tags:
+      - member-profile-controller
+      operationId: memberProfile
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MemberProfileResponse"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /members/{id}/photo:
+    get:
+      tags:
+      - member-photo-controller
+      operationId: memberPhoto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: byte
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /members/me/profile:
+    get:
+      tags:
+      - member-profile-controller
+      operationId: ownProfile
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MemberProfileResponse"
         "400":
           description: The request body or a parameter is invalid
           content:
@@ -2416,50 +2998,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-  /rehearsals/{id}:
-    delete:
-      tags:
-      - rehearsal-controller
-      operationId: delete
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: string
-        "400":
-          description: The request body or a parameter is invalid
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-        "401":
-          description: The access token is missing or invalid
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-        "403":
-          description: The token is valid but the role is not allowed to perform this
-            operation
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-        "404":
-          description: The requested resource does not exist
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
 components:
   schemas:
     CatalogEntryRequest:
@@ -2490,53 +3028,250 @@ components:
       - id
       - name
       - protected
-    UpdateAttendanceRequestDto:
+    RehearsalRequestDto:
       type: object
       properties:
-        rehearsalId:
-          type: integer
-          format: int64
-        attendance:
+        title:
           type: string
-          enum:
-          - INVITED
-          - CONFIRMED
-          - DENIED
-          - ATTENDED
-          - MISSES
-      required:
-      - attendance
-      - rehearsalId
-    TakeAttendanceRequestDto:
-      type: object
-      properties:
-        id:
-          type: integer
+        comment:
+          type: string
+        date:
+          type: string
+          format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
+        duration:
+          type: string
+          format: partial-time
+          description: "Time of day in `HH:mm:ss`. Example: `01:30:00` for a ninety-minute\
+            \ rehearsal; `01:30` is accepted on input."
+          example: 01:30:00
+        locationId:
+          type:
+          - integer
+          - "null"
           format: int64
-        users:
+        groupIds:
           type: array
           items:
-            $ref: "#/components/schemas/User"
+            type: integer
+            format: int64
       required:
-      - id
-      - users
-    User:
+      - comment
+      - date
+      - duration
+      - groupIds
+      - title
+    ConvocationRecount:
+      type: object
+      properties:
+        retained:
+          type: integer
+          format: int32
+        removed:
+          type: integer
+          format: int32
+        invited:
+          type: integer
+          format: int32
+      required:
+      - invited
+      - removed
+      - retained
+    Member:
       type: object
       properties:
         id:
           type: integer
           format: int64
-        attendance:
+        name:
+          type: string
+        response:
           type: string
           enum:
           - INVITED
           - CONFIRMED
           - DENIED
+        attendance:
+          type: string
+          enum:
+          - PENDING
           - ATTENDED
           - MISSES
       required:
       - attendance
       - id
+      - name
+      - response
+    RehearsalLocationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        point:
+          type:
+          - object
+          - "null"
+          description: "A geographic point of the rehearsal venue. `x` is the longitude\
+            \ and `y` is the latitude, in decimal degrees. Both are required. An omitted\
+            \ point or `null` means the venue has no coordinates; a body sending `{\"\
+            isNull\": true}` is rejected."
+          properties:
+            x:
+              type: number
+              format: double
+              description: "Longitude, in decimal degrees."
+            "y":
+              type: number
+              format: double
+              description: "Latitude, in decimal degrees."
+          required:
+          - x
+          - "y"
+        active:
+          type: boolean
+      required:
+      - active
+      - id
+      - name
+    RehearsalResponseDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        comment:
+          type: string
+        date:
+          type: string
+          format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
+        duration:
+          type: string
+          format: partial-time
+          description: "Time of day in `HH:mm:ss`. Example: `01:30:00` for a ninety-minute\
+            \ rehearsal; `01:30` is accepted on input."
+          example: 01:30:00
+        location:
+          oneOf:
+          - $ref: "#/components/schemas/RehearsalLocationResponse"
+          - type: "null"
+        state:
+          type: string
+          enum:
+          - SCHEDULED
+          - IN_PROGRESS
+          - FINALIZED
+          - CANCELLED
+        musicians:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        groupIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+      required:
+      - comment
+      - date
+      - duration
+      - groupIds
+      - id
+      - musicians
+      - state
+      - title
+    RehearsalUpdateResponseDto:
+      type: object
+      properties:
+        rehearsal:
+          $ref: "#/components/schemas/RehearsalResponseDto"
+        convocation:
+          $ref: "#/components/schemas/ConvocationRecount"
+      required:
+      - convocation
+      - rehearsal
+    RehearsalStateRequestDto:
+      type: object
+      properties:
+        state:
+          type: string
+          enum:
+          - SCHEDULED
+          - IN_PROGRESS
+          - FINALIZED
+          - CANCELLED
+      required:
+      - state
+    AttendanceResponseRequestDto:
+      type: object
+      properties:
+        response:
+          type: string
+          enum:
+          - INVITED
+          - CONFIRMED
+          - DENIED
+      required:
+      - response
+    AttendanceMarkRequestDto:
+      type: object
+      properties:
+        personId:
+          type: integer
+          format: int64
+        attendance:
+          type: string
+          enum:
+          - PENDING
+          - ATTENDED
+          - MISSES
+      required:
+      - attendance
+      - personId
+    RehearsalLocationRequestDto:
+      type: object
+      properties:
+        name:
+          type: string
+        point:
+          type:
+          - object
+          - "null"
+          description: "A geographic point of the rehearsal venue. `x` is the longitude\
+            \ and `y` is the latitude, in decimal degrees. Both are required. An omitted\
+            \ point or `null` means the venue has no coordinates; a body sending `{\"\
+            isNull\": true}` is rejected."
+          properties:
+            x:
+              type: number
+              format: double
+              description: "Longitude, in decimal degrees."
+            "y":
+              type: number
+              format: double
+              description: "Latitude, in decimal degrees."
+          required:
+          - x
+          - "y"
+        active:
+          type:
+          - boolean
+          - "null"
+      required:
+      - name
     PersonUpsertRequest:
       type: object
       properties:
@@ -2614,6 +3349,110 @@ components:
       - id
       - playedInstrumentTypes
       - tags
+    PrimaryInstrumentRequest:
+      type: object
+      properties:
+        playedInstrumentTypeId:
+          type:
+          - integer
+          - "null"
+          format: int64
+    MemberAttendanceYearResponse:
+      type: object
+      properties:
+        year:
+          type: integer
+          format: int32
+        convoked:
+          type: integer
+          format: int32
+        confirmed:
+          type: integer
+          format: int32
+        denied:
+          type: integer
+          format: int32
+        attended:
+          type: integer
+          format: int32
+        missed:
+          type: integer
+          format: int32
+        noAnswer:
+          type: integer
+          format: int32
+        unmarked:
+          type: integer
+          format: int32
+        confirmedButMissed:
+          type: integer
+          format: int32
+      required:
+      - attended
+      - confirmed
+      - confirmedButMissed
+      - convoked
+      - denied
+      - missed
+      - noAnswer
+      - unmarked
+      - year
+    MemberProfileInstrumentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        primary:
+          type: boolean
+      required:
+      - id
+      - name
+      - primary
+    MemberProfileResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+        photoPath:
+          type:
+          - string
+          - "null"
+        section:
+          type: string
+        playedInstruments:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberProfileInstrumentResponse"
+        attendance:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberAttendanceYearResponse"
+      required:
+      - attendance
+      - fullName
+      - id
+      - playedInstruments
+      - section
+    MemberPhotoResponse:
+      type: object
+      properties:
+        photoPath:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: integer
+          format: int64
+      required:
+      - contentType
+      - photoPath
+      - size
     ItemUpdateRequest:
       type: object
       properties:
@@ -2697,6 +3536,11 @@ components:
           - string
           - "null"
           format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
       required:
       - category
       - categoryId
@@ -2762,11 +3606,21 @@ components:
         assignedAt:
           type: string
           format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
         returnedAt:
           type:
           - string
           - "null"
           format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
         assignedById:
           type: integer
           format: int64
@@ -2860,97 +3714,6 @@ components:
       - id
       - name
       - type
-    PGpoint:
-      type: object
-      properties:
-        type:
-          type: string
-        value:
-          type: string
-        x:
-          type: number
-          format: double
-        "y":
-          type: number
-          format: double
-        isNull:
-          type: boolean
-        location:
-          type: object
-          deprecated: true
-          properties:
-            x:
-              type: number
-              format: double
-            "y":
-              type: number
-              format: double
-          writeOnly: true
-        "null":
-          type: boolean
-    RehearsalRequestDto:
-      type: object
-      properties:
-        title:
-          type: string
-        comment:
-          type: string
-        date:
-          type: string
-          format: date-time
-        duration:
-          type: string
-        location:
-          $ref: "#/components/schemas/PGpoint"
-        musicianIds:
-          type: array
-          items:
-            type: integer
-            format: int64
-      required:
-      - comment
-      - date
-      - duration
-      - location
-      - musicianIds
-      - title
-    RehearsalResponseDto:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-        title:
-          type: string
-        comment:
-          type: string
-        date:
-          type: string
-          format: date-time
-        duration:
-          type: string
-        location:
-          $ref: "#/components/schemas/PGpoint"
-        state:
-          type: string
-          enum:
-          - SCHEDULED
-          - IN_PROGRESS
-          - FINALIZED
-          - CANCELLED
-        musicians:
-          type: array
-          items:
-            $ref: "#/components/schemas/User"
-      required:
-      - comment
-      - date
-      - duration
-      - id
-      - location
-      - musicians
-      - state
-      - title
     UniformCreationDto:
       type: object
       properties:
@@ -3025,9 +3788,19 @@ components:
         createdAt:
           type: string
           format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
         expiresAt:
           type: string
           format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
       required:
       - createdAt
       - createdBy
@@ -3127,11 +3900,343 @@ components:
           type: string
         email:
           type: string
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - GROUP_LEADER
+          - MUSICIAN
+        personId:
+          type:
+          - integer
+          - "null"
+          format: int64
+        groupId:
+          type:
+          - integer
+          - "null"
+          format: int64
       required:
       - email
       - id
       - name
-    UserRehearsalResponseDto:
+      - role
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+          - INSTRUMENT
+          - UNIFORM
+        active:
+          type: boolean
+      required:
+      - active
+      - code
+      - id
+      - name
+      - type
+    GrantedAuthority:
+      type: object
+      properties:
+        authority:
+          type: string
+    Group:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        active:
+          type: boolean
+        leader:
+          oneOf:
+          - $ref: "#/components/schemas/User"
+          - type: "null"
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/Person"
+          uniqueItems: true
+      required:
+      - active
+      - id
+      - name
+      - people
+    Item:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        serialCode:
+          type: integer
+          format: int64
+        category:
+          $ref: "#/components/schemas/Category"
+        status:
+          $ref: "#/components/schemas/ItemStatus"
+        location:
+          oneOf:
+          - $ref: "#/components/schemas/Location"
+          - type: "null"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          uniqueItems: true
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemAssignment"
+          uniqueItems: true
+      required:
+      - assignments
+      - category
+      - id
+      - name
+      - serialCode
+      - status
+      - tags
+    ItemAssignment:
+      type: object
+      properties:
+        id:
+          type:
+          - integer
+          - "null"
+          format: int64
+        item:
+          $ref: "#/components/schemas/Item"
+        person:
+          $ref: "#/components/schemas/Person"
+        assignedAt:
+          type: string
+          format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
+        returnedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
+        assignedByUser:
+          oneOf:
+          - $ref: "#/components/schemas/User"
+          - type: "null"
+      required:
+      - assignedAt
+      - item
+      - person
+    ItemStatus:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        active:
+          type: boolean
+        isProtected:
+          type: boolean
+        protected:
+          type: boolean
+          writeOnly: true
+      required:
+      - active
+      - id
+      - isProtected
+      - name
+    Location:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        active:
+          type: boolean
+      required:
+      - active
+      - id
+      - name
+    Person:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+        phone:
+          type: string
+        federated:
+          type: boolean
+        photoUrl:
+          type:
+          - string
+          - "null"
+        primaryPlayedInstrumentType:
+          oneOf:
+          - $ref: "#/components/schemas/PlayedInstrumentType"
+          - type: "null"
+        user:
+          oneOf:
+          - $ref: "#/components/schemas/User"
+          - type: "null"
+        itemAssignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemAssignment"
+          uniqueItems: true
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          uniqueItems: true
+        playedInstrumentTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlayedInstrumentType"
+          uniqueItems: true
+        group:
+          $ref: "#/components/schemas/Group"
+      required:
+      - federated
+      - fullName
+      - group
+      - id
+      - itemAssignments
+      - phone
+      - playedInstrumentTypes
+      - tags
+    PlayedInstrumentType:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        active:
+          type: boolean
+      required:
+      - active
+      - id
+      - name
+    Tag:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        active:
+          type: boolean
+      required:
+      - active
+      - id
+      - name
+    User:
+      type: object
+      properties:
+        id:
+          type:
+          - integer
+          - "null"
+          format: int64
+        email:
+          type:
+          - string
+          - "null"
+        pass:
+          type:
+          - string
+          - "null"
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - GROUP_LEADER
+          - MUSICIAN
+        createdAt:
+          type: string
+          format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
+        updateAt:
+          type: string
+          format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
+        active:
+          type: boolean
+        person:
+          $ref: "#/components/schemas/Person"
+        username:
+          type: string
+        password:
+          type: string
+        authorities:
+          type: array
+          items:
+            $ref: "#/components/schemas/GrantedAuthority"
+        isAdmin:
+          type: boolean
+        isAccountNonExpired:
+          type: boolean
+        isCredentialsNonExpired:
+          type: boolean
+        isAccountNonLocked:
+          type: boolean
+        name:
+          type: string
+        isEnabled:
+          type: boolean
+      required:
+      - active
+      - authorities
+      - createdAt
+      - isAccountNonExpired
+      - isAccountNonLocked
+      - isAdmin
+      - isCredentialsNonExpired
+      - isEnabled
+      - name
+      - person
+      - role
+      - updateAt
+      - username
+    PersonRehearsalResponseDto:
       type: object
       properties:
         id:
@@ -3142,17 +4247,38 @@ components:
         date:
           type: string
           format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
         state:
           type: string
+        response:
+          type:
+          - string
+          - "null"
         attendance:
-          type: string
+          type:
+          - string
+          - "null"
+        convoked:
+          type: integer
+          format: int32
+        marked:
+          type: integer
+          format: int32
+        attendanceRecorded:
+          type: boolean
       required:
-      - attendance
+      - attendanceRecorded
+      - convoked
       - date
       - id
+      - marked
       - state
       - title
-    RehearsalUserResponse:
+    RehearsalPersonResponse:
       type: object
       properties:
         id:
@@ -3163,24 +4289,32 @@ components:
       required:
       - id
       - name
-    RehearsalUserResponseDto:
+    RehearsalPersonResponseDto:
       allOf:
-      - $ref: "#/components/schemas/RehearsalUserResponse"
+      - $ref: "#/components/schemas/RehearsalPersonResponse"
       - type: object
         properties:
+          response:
+            type: string
           attendance:
             type: string
           registerAt:
             type: string
             format: date-time
+            description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+              \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+              \ and stored as the same instant. A numeric epoch is accepted as epoch\
+              \ seconds too."
+            example: 2026-12-08T20:00:00Z
       required:
       - attendance
       - id
       - name
       - registerAt
+      - response
     Summary:
       allOf:
-      - $ref: "#/components/schemas/RehearsalUserResponse"
+      - $ref: "#/components/schemas/RehearsalPersonResponse"
       required:
       - id
       - name
@@ -3193,6 +4327,11 @@ components:
         changedAt:
           type: string
           format: date-time
+          description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+            \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted\
+            \ and stored as the same instant. A numeric epoch is accepted as epoch\
+            \ seconds too."
+          example: 2026-12-08T20:00:00Z
         action:
           type: string
         memberId:
@@ -3241,6 +4380,38 @@ components:
       required:
       - id
       - name
+    Instant:
+      type: string
+      format: date-time
+      description: "ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`.\
+        \ An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and\
+        \ stored as the same instant. A numeric epoch is accepted as epoch seconds\
+        \ too."
+      example: 2026-12-08T20:00:00Z
+    LocalTime:
+      type: string
+      format: partial-time
+      description: "Time of day in `HH:mm:ss`. Example: `01:30:00` for a ninety-minute\
+        \ rehearsal; `01:30` is accepted on input."
+      example: 01:30:00
+    PGpoint:
+      type: object
+      description: "A geographic point of the rehearsal venue. `x` is the longitude\
+        \ and `y` is the latitude, in decimal degrees. Both are required. An omitted\
+        \ point or `null` means the venue has no coordinates; a body sending `{\"\
+        isNull\": true}` is rejected."
+      properties:
+        x:
+          type: number
+          format: double
+          description: "Longitude, in decimal degrees."
+        "y":
+          type: number
+          format: double
+          description: "Latitude, in decimal degrees."
+      required:
+      - x
+      - "y"
     ProblemDetail:
       type: object
       description: Stable failure body. `detail` is always present; the client reads

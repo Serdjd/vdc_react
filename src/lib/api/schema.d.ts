@@ -36,7 +36,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/rehearsals/users": {
+    "/rehearsals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One rehearsal in full
+         * @description Every convoked person with their own `response` (what the musician said) and `attendance` (what the leader marked), plus `groupIds`, the sections the convocation came from. Readable by any authenticated user: the sheet is read by an organiser who is not the musician.
+         */
+        get: operations["getRehearsal"];
+        /**
+         * Replace a rehearsal and reconcile its convocation
+         * @description The body is the same as POST /rehearsals. After the edit the convoked set is exactly the union of the submitted sections: a person still convoked keeps their row and their answer and mark, a person who left loses the row, a newcomer starts INVITED and PENDING. `state` and `createdBy` are preserved and nobody is notified. The answer reports the recount, so the client can say what changed.
+         */
+        put: operations["updateRehearsal"];
+        post?: never;
+        delete: operations["deleteRehearsal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rehearsals/{id}/state": {
         parameters: {
             query?: never;
             header?: never;
@@ -44,7 +68,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["updateAttendance"];
+        /**
+         * Move a rehearsal's state
+         * @description Allowed: SCHEDULED -> IN_PROGRESS or CANCELLED, IN_PROGRESS -> FINALIZED or CANCELLED, FINALIZED -> IN_PROGRESS, CANCELLED -> SCHEDULED. Re-sending the current state is a 200 no-op. Anything else answers 400 with the allowed targets in `detail`. Attendance is never touched.
+         */
+        put: operations["updateRehearsalState"];
         post?: never;
         delete?: never;
         options?: never;
@@ -52,7 +80,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/rehearsals/users/takeAttendance": {
+    "/rehearsals/{id}/response": {
         parameters: {
             query?: never;
             header?: never;
@@ -60,6 +88,30 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * The caller's own answer
+         * @description Writes only `response` (INVITED | CONFIRMED | DENIED) on the caller's own row and never touches the leader's `attendance` mark. INVITED withdraws an answer. 404 when the caller is not convoked, 400 when the account has no linked person.
+         */
+        put: operations["respondToRehearsal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rehearsals/{id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record what actually happened, per member
+         * @description Writes only `attendance` (PENDING | ATTENDED | MISSES) on each submitted member's own row and never touches their `response`. ADMIN, or GROUP_LEADER over a section the rehearsal convokes. A person who was not convoked is rejected and no row is created for them.
+         */
         put: operations["takeAttendance"];
         post?: never;
         delete?: never;
@@ -76,7 +128,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["removeUsers"];
+        put: operations["removeRehearsalMembers"];
         post?: never;
         delete?: never;
         options?: never;
@@ -92,7 +144,23 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["addUsers"];
+        put: operations["addRehearsalMembers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rehearsal-locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateRehearsalLocation"];
         post?: never;
         delete?: never;
         options?: never;
@@ -125,6 +193,38 @@ export interface paths {
         };
         get: operations["person"];
         put: operations["updatePerson"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/me/primary-instrument": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setOwnPrimaryInstrument"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["uploadOwnPhoto"];
         post?: never;
         delete?: never;
         options?: never;
@@ -315,9 +415,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        /**
+         * Every rehearsal of the band, or the caller's own
+         * @description An ADMIN and a GROUP_LEADER read every rehearsal; a MUSICIAN reads only the ones their person is convoked to. Each row carries the rehearsal, the caller's own answer and mark when they have a row (`null` when they do not), and the rehearsal's `convoked`/`marked` counts so the client knows which finished ones still have no attendance registered without one detail read per row. Ordered by date.
+         */
+        get: operations["listRehearsals"];
         put?: never;
-        post: operations["create"];
+        post: operations["createRehearsal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rehearsal-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRehearsalLocations"];
+        put?: never;
+        post: operations["createRehearsalLocation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -532,14 +652,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/rehearsals/{id}/users": {
+    "/rehearsals/{id}/members": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["listUsers"];
+        get: operations["listRehearsalMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/{id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["memberProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["memberPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ownProfile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -628,22 +796,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/rehearsals/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -659,22 +811,118 @@ export interface components {
             active: boolean;
             protected: boolean;
         };
-        UpdateAttendanceRequestDto: {
+        RehearsalRequestDto: {
+            title: string;
+            comment: string;
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            date: string;
+            /**
+             * Format: partial-time
+             * @description Time of day in `HH:mm:ss`. Example: `01:30:00` for a ninety-minute rehearsal; `01:30` is accepted on input.
+             * @example 01:30:00
+             */
+            duration: string;
             /** Format: int64 */
-            rehearsalId: number;
-            /** @enum {string} */
-            attendance: "INVITED" | "CONFIRMED" | "DENIED" | "ATTENDED" | "MISSES";
+            locationId?: number | null;
+            groupIds: number[];
         };
-        TakeAttendanceRequestDto: {
+        ConvocationRecount: {
+            /** Format: int32 */
+            retained: number;
+            /** Format: int32 */
+            removed: number;
+            /** Format: int32 */
+            invited: number;
+        };
+        Member: {
             /** Format: int64 */
             id: number;
-            users: components["schemas"]["User"][];
+            name: string;
+            /** @enum {string} */
+            response: "INVITED" | "CONFIRMED" | "DENIED";
+            /** @enum {string} */
+            attendance: "PENDING" | "ATTENDED" | "MISSES";
         };
-        User: {
+        RehearsalLocationResponse: {
             /** Format: int64 */
             id: number;
+            name: string;
+            /** @description A geographic point of the rehearsal venue. `x` is the longitude and `y` is the latitude, in decimal degrees. Both are required. An omitted point or `null` means the venue has no coordinates; a body sending `{"isNull": true}` is rejected. */
+            point?: {
+                /**
+                 * Format: double
+                 * @description Longitude, in decimal degrees.
+                 */
+                x: number;
+                /**
+                 * Format: double
+                 * @description Latitude, in decimal degrees.
+                 */
+                y: number;
+            } | null;
+            active: boolean;
+        };
+        RehearsalResponseDto: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            comment: string;
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            date: string;
+            /**
+             * Format: partial-time
+             * @description Time of day in `HH:mm:ss`. Example: `01:30:00` for a ninety-minute rehearsal; `01:30` is accepted on input.
+             * @example 01:30:00
+             */
+            duration: string;
+            location?: components["schemas"]["RehearsalLocationResponse"] | null;
             /** @enum {string} */
-            attendance: "INVITED" | "CONFIRMED" | "DENIED" | "ATTENDED" | "MISSES";
+            state: "SCHEDULED" | "IN_PROGRESS" | "FINALIZED" | "CANCELLED";
+            musicians: components["schemas"]["Member"][];
+            groupIds: number[];
+        };
+        RehearsalUpdateResponseDto: {
+            rehearsal: components["schemas"]["RehearsalResponseDto"];
+            convocation: components["schemas"]["ConvocationRecount"];
+        };
+        RehearsalStateRequestDto: {
+            /** @enum {string} */
+            state: "SCHEDULED" | "IN_PROGRESS" | "FINALIZED" | "CANCELLED";
+        };
+        AttendanceResponseRequestDto: {
+            /** @enum {string} */
+            response: "INVITED" | "CONFIRMED" | "DENIED";
+        };
+        AttendanceMarkRequestDto: {
+            /** Format: int64 */
+            personId: number;
+            /** @enum {string} */
+            attendance: "PENDING" | "ATTENDED" | "MISSES";
+        };
+        RehearsalLocationRequestDto: {
+            name: string;
+            /** @description A geographic point of the rehearsal venue. `x` is the longitude and `y` is the latitude, in decimal degrees. Both are required. An omitted point or `null` means the venue has no coordinates; a body sending `{"isNull": true}` is rejected. */
+            point?: {
+                /**
+                 * Format: double
+                 * @description Longitude, in decimal degrees.
+                 */
+                x: number;
+                /**
+                 * Format: double
+                 * @description Latitude, in decimal degrees.
+                 */
+                y: number;
+            } | null;
+            active?: boolean | null;
         };
         PersonUpsertRequest: {
             fullName: string;
@@ -701,6 +949,51 @@ export interface components {
             groupName: string;
             tags: components["schemas"]["CatalogReferenceResponse"][];
             playedInstrumentTypes: components["schemas"]["CatalogReferenceResponse"][];
+        };
+        PrimaryInstrumentRequest: {
+            /** Format: int64 */
+            playedInstrumentTypeId?: number | null;
+        };
+        MemberAttendanceYearResponse: {
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            convoked: number;
+            /** Format: int32 */
+            confirmed: number;
+            /** Format: int32 */
+            denied: number;
+            /** Format: int32 */
+            attended: number;
+            /** Format: int32 */
+            missed: number;
+            /** Format: int32 */
+            noAnswer: number;
+            /** Format: int32 */
+            unmarked: number;
+            /** Format: int32 */
+            confirmedButMissed: number;
+        };
+        MemberProfileInstrumentResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            primary: boolean;
+        };
+        MemberProfileResponse: {
+            /** Format: int64 */
+            id: number;
+            fullName: string;
+            photoPath?: string | null;
+            section: string;
+            playedInstruments: components["schemas"]["MemberProfileInstrumentResponse"][];
+            attendance: components["schemas"]["MemberAttendanceYearResponse"][];
+        };
+        MemberPhotoResponse: {
+            photoPath: string;
+            contentType: string;
+            /** Format: int64 */
+            size: number;
         };
         ItemUpdateRequest: {
             name: string;
@@ -731,7 +1024,11 @@ export interface components {
             size?: string | null;
             tags: components["schemas"]["CatalogReferenceResponse"][];
             assignedTo?: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
             assignedAt?: string | null;
         };
         StatusChangeRequest: {
@@ -759,9 +1056,17 @@ export interface components {
             /** Format: int64 */
             itemId: number;
             itemCode: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
             assignedAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
             returnedAt?: string | null;
             /** Format: int64 */
             assignedById: number;
@@ -798,45 +1103,6 @@ export interface components {
             type: "INSTRUMENT" | "UNIFORM";
             active: boolean;
         };
-        PGpoint: {
-            type?: string;
-            value?: string;
-            /** Format: double */
-            x?: number;
-            /** Format: double */
-            y?: number;
-            isNull?: boolean;
-            /** @deprecated */
-            location?: {
-                /** Format: double */
-                x?: number;
-                /** Format: double */
-                y?: number;
-            };
-            null?: boolean;
-        };
-        RehearsalRequestDto: {
-            title: string;
-            comment: string;
-            /** Format: date-time */
-            date: string;
-            duration: string;
-            location: components["schemas"]["PGpoint"];
-            musicianIds: number[];
-        };
-        RehearsalResponseDto: {
-            /** Format: int64 */
-            id: number;
-            title: string;
-            comment: string;
-            /** Format: date-time */
-            date: string;
-            duration: string;
-            location: components["schemas"]["PGpoint"];
-            /** @enum {string} */
-            state: "SCHEDULED" | "IN_PROGRESS" | "FINALIZED" | "CANCELLED";
-            musicians: components["schemas"]["User"][];
-        };
         UniformCreationDto: {
             /** Format: int64 */
             categoryId: number;
@@ -864,9 +1130,17 @@ export interface components {
             /** Format: uuid */
             token: string;
             createdBy: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
             createdAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
             expiresAt: string;
         };
         CategoryCreateRequest: {
@@ -904,31 +1178,178 @@ export interface components {
             id: number;
             name: string;
             email: string;
+            /** @enum {string} */
+            role: "ADMIN" | "GROUP_LEADER" | "MUSICIAN";
+            /** Format: int64 */
+            personId?: number | null;
+            /** Format: int64 */
+            groupId?: number | null;
         };
-        UserRehearsalResponseDto: {
+        Category: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            type: "INSTRUMENT" | "UNIFORM";
+            active: boolean;
+        };
+        GrantedAuthority: {
+            authority?: string;
+        };
+        Group: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            active: boolean;
+            leader?: components["schemas"]["User"] | null;
+            people: components["schemas"]["Person"][];
+        };
+        Item: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: int64 */
+            serialCode: number;
+            category: components["schemas"]["Category"];
+            status: components["schemas"]["ItemStatus"];
+            location?: components["schemas"]["Location"] | null;
+            tags: components["schemas"]["Tag"][];
+            assignments: components["schemas"]["ItemAssignment"][];
+        };
+        ItemAssignment: {
+            /** Format: int64 */
+            id?: number | null;
+            item: components["schemas"]["Item"];
+            person: components["schemas"]["Person"];
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            assignedAt: string;
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            returnedAt?: string | null;
+            assignedByUser?: components["schemas"]["User"] | null;
+        };
+        ItemStatus: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            active: boolean;
+            isProtected: boolean;
+            protected?: boolean;
+        };
+        Location: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            active: boolean;
+        };
+        Person: {
+            /** Format: int64 */
+            id: number;
+            fullName: string;
+            phone: string;
+            federated: boolean;
+            photoUrl?: string | null;
+            primaryPlayedInstrumentType?: components["schemas"]["PlayedInstrumentType"] | null;
+            user?: components["schemas"]["User"] | null;
+            itemAssignments: components["schemas"]["ItemAssignment"][];
+            tags: components["schemas"]["Tag"][];
+            playedInstrumentTypes: components["schemas"]["PlayedInstrumentType"][];
+            group: components["schemas"]["Group"];
+        };
+        PlayedInstrumentType: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            active: boolean;
+        };
+        Tag: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            active: boolean;
+        };
+        User: {
+            /** Format: int64 */
+            id?: number | null;
+            email?: string | null;
+            pass?: string | null;
+            /** @enum {string} */
+            role: "ADMIN" | "GROUP_LEADER" | "MUSICIAN";
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            updateAt: string;
+            active: boolean;
+            person: components["schemas"]["Person"];
+            username: string;
+            password?: string;
+            authorities: components["schemas"]["GrantedAuthority"][];
+            isAdmin: boolean;
+            isAccountNonExpired: boolean;
+            isCredentialsNonExpired: boolean;
+            isAccountNonLocked: boolean;
+            name: string;
+            isEnabled: boolean;
+        };
+        PersonRehearsalResponseDto: {
             /** Format: int64 */
             id: number;
             title: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
             date: string;
             state: string;
-            attendance: string;
+            response?: string | null;
+            attendance?: string | null;
+            /** Format: int32 */
+            convoked: number;
+            /** Format: int32 */
+            marked: number;
+            attendanceRecorded: boolean;
         };
-        RehearsalUserResponse: {
+        RehearsalPersonResponse: {
             /** Format: int64 */
             id: number;
             name: string;
         };
-        RehearsalUserResponseDto: WithRequired<components["schemas"]["RehearsalUserResponse"], "id" | "name"> & {
+        RehearsalPersonResponseDto: WithRequired<components["schemas"]["RehearsalPersonResponse"], "id" | "name"> & {
+            response: string;
             attendance: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
             registerAt: string;
         };
-        Summary: WithRequired<components["schemas"]["RehearsalUserResponse"], "id" | "name">;
+        Summary: WithRequired<components["schemas"]["RehearsalPersonResponse"], "id" | "name">;
         ItemHistoryResponse: {
             /** Format: int64 */
             id: number;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
             changedAt: string;
             action: string;
             /** Format: int64 */
@@ -946,6 +1367,31 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
+        };
+        /**
+         * Format: date-time
+         * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+         * @example 2026-12-08T20:00:00Z
+         */
+        Instant: string;
+        /**
+         * Format: partial-time
+         * @description Time of day in `HH:mm:ss`. Example: `01:30:00` for a ninety-minute rehearsal; `01:30` is accepted on input.
+         * @example 01:30:00
+         */
+        LocalTime: string;
+        /** @description A geographic point of the rehearsal venue. `x` is the longitude and `y` is the latitude, in decimal degrees. Both are required. An omitted point or `null` means the venue has no coordinates; a body sending `{"isNull": true}` is rejected. */
+        PGpoint: {
+            /**
+             * Format: double
+             * @description Longitude, in decimal degrees.
+             */
+            x: number;
+            /**
+             * Format: double
+             * @description Latitude, in decimal degrees.
+             */
+            y: number;
         };
         /** @description Stable failure body. `detail` is always present; the client reads it directly. */
         ProblemDetail: {
@@ -1214,16 +1660,258 @@ export interface operations {
             };
         };
     };
-    updateAttendance: {
+    getRehearsal: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RehearsalResponseDto"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    updateRehearsal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateAttendanceRequestDto"];
+                "application/json": components["schemas"]["RehearsalRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RehearsalUpdateResponseDto"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    deleteRehearsal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    updateRehearsalState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RehearsalStateRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RehearsalResponseDto"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    respondToRehearsal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceResponseRequestDto"];
             };
         };
         responses: {
@@ -1278,12 +1966,14 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: number;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TakeAttendanceRequestDto"];
+                "application/json": components["schemas"]["AttendanceMarkRequestDto"][];
             };
         };
         responses: {
@@ -1334,7 +2024,7 @@ export interface operations {
             };
         };
     };
-    removeUsers: {
+    removeRehearsalMembers: {
         parameters: {
             query?: never;
             header?: never;
@@ -1396,7 +2086,7 @@ export interface operations {
             };
         };
     };
-    addUsers: {
+    addRehearsalMembers: {
         parameters: {
             query?: never;
             header?: never;
@@ -1418,6 +2108,68 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    updateRehearsalLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RehearsalLocationRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RehearsalLocationResponse"];
                 };
             };
             /** @description The request body or a parameter is invalid */
@@ -1658,6 +2410,129 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PersonResponseDto"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    setOwnPrimaryInstrument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrimaryInstrumentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberProfileResponse"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    uploadOwnPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    image?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberPhotoResponse"];
                 };
             };
             /** @description The request body or a parameter is invalid */
@@ -2773,7 +3648,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    listRehearsals: {
         parameters: {
             query?: never;
             header?: never;
@@ -2788,7 +3663,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["UserRehearsalResponseDto"][];
+                    "*/*": components["schemas"]["PersonRehearsalResponseDto"][];
                 };
             };
             /** @description The request body or a parameter is invalid */
@@ -2829,7 +3704,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    createRehearsal: {
         parameters: {
             query?: never;
             header?: never;
@@ -2849,6 +3724,122 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RehearsalResponseDto"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listRehearsalLocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RehearsalLocationResponse"][];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createRehearsalLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RehearsalLocationRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RehearsalLocationResponse"];
                 };
             };
             /** @description The request body or a parameter is invalid */
@@ -3833,7 +4824,7 @@ export interface operations {
             };
         };
     };
-    listUsers: {
+    listRehearsalMembers: {
         parameters: {
             query?: {
                 excluded?: boolean;
@@ -3852,7 +4843,179 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": (components["schemas"]["RehearsalUserResponseDto"] | components["schemas"]["Summary"])[];
+                    "*/*": (components["schemas"]["RehearsalPersonResponseDto"] | components["schemas"]["Summary"])[];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    memberProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberProfileResponse"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    memberPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    ownProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberProfileResponse"];
                 };
             };
             /** @description The request body or a parameter is invalid */
@@ -4139,64 +5302,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CatalogEntryResponse"][];
-                };
-            };
-            /** @description The request body or a parameter is invalid */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The access token is missing or invalid */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The token is valid but the role is not allowed to perform this operation */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The requested resource does not exist */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
                 };
             };
             /** @description The request body or a parameter is invalid */
