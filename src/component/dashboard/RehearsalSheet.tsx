@@ -468,7 +468,10 @@ export default function RehearsalSheet({
                     <input
                       type="hidden"
                       name={`mark-${row.personId}`}
-                      value={markOf(row, edits, propose) ?? ""}
+                      value={
+                        markOf(row, edits, propose) ??
+                        (row.personId in edits ? "PENDING" : "")
+                      }
                     />
                   </div>
                 ))}

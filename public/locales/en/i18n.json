@@ -222,7 +222,8 @@
         "offline": "We could not reach the server. Try again in a moment.",
         "forbidden": "Your account is not allowed to make this change.",
         "invalid": "Some data is missing or invalid.",
-        "notFound": "That record no longer exists."
+        "notFound": "That record no longer exists.",
+        "attendanceChanged": "Somebody recorded the attendance while you were looking. The sheet has been refreshed: check the marks and save again."
       },
       "item": {
         "new": "New item",

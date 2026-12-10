@@ -222,7 +222,8 @@
         "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato.",
         "forbidden": "Tu cuenta no tiene permiso para este cambio.",
         "invalid": "Faltan datos o alguno no es válido.",
-        "notFound": "Ese registro ya no existe."
+        "notFound": "Ese registro ya no existe.",
+        "attendanceChanged": "Alguien registró la asistencia mientras mirabas. La planilla se ha actualizado: revisa las marcas y vuelve a guardar."
       },
       "item": {
         "new": "Nuevo ítem",

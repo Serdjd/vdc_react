@@ -308,8 +308,9 @@ export function attendancePayload(
   const payload: AttendanceMarkRequestDto[] = [];
 
   for (const row of rows) {
-    const value =
-      row.mark === null || row.mark === "PENDING" ? row.stored : row.mark;
+    // `null` is "the leader did not touch this row": it travels with what it had. A concrete mark,
+    // `PENDING` included, is what the leader chose — and choosing `PENDING` clears the row.
+    const value = row.mark === null ? row.stored : row.mark;
 
     if (!isMark(value)) return null;
 

@@ -500,7 +500,13 @@ function readSheet(formData: FormData): AttendanceSheetRow[] | null {
 
     const chosen = readField(formData, `mark-${personId}`);
 
-    if (chosen !== "" && chosen !== "ATTENDED" && chosen !== "MISSES") {
+    // An empty field means "not touched"; `PENDING` is the leader clearing a mark on purpose.
+    if (
+      chosen !== "" &&
+      chosen !== "PENDING" &&
+      chosen !== "ATTENDED" &&
+      chosen !== "MISSES"
+    ) {
       return null;
     }
 

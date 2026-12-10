@@ -300,7 +300,7 @@ describe("the attendance save payload", () => {
       { personId: 1, attendance: "ATTENDED" },
       { personId: 2, attendance: "MISSES" },
       { personId: 3, attendance: "PENDING" },
-      { personId: 4, attendance: "MISSES" },
+      { personId: 4, attendance: "PENDING" },
     ]);
   });
 
@@ -316,10 +316,10 @@ describe("the attendance save payload", () => {
     ).toEqual([{ personId: 1, attendance: "MISSES" }]);
   });
 
-  it("keeps a row the leader left unmarked as it was stored", () => {
+  it("clears a row when the leader unmarks it", () => {
     expect(
       attendancePayload([{ personId: 9, stored: "ATTENDED", mark: "PENDING" }]),
-    ).toEqual([{ personId: 9, attendance: "ATTENDED" }]);
+    ).toEqual([{ personId: 9, attendance: "PENDING" }]);
   });
 
   it("refuses the save instead of dropping a person it cannot express", () => {
@@ -338,6 +338,26 @@ describe("the attendance save payload", () => {
 
   it("has nothing to send for an empty sheet", () => {
     expect(attendancePayload([])).toEqual([]);
+  });
+});
+
+describe("attendancePayload · clearing a row", () => {
+  const row = (
+    personId: number,
+    stored: "ATTENDED" | "MISSES" | "PENDING",
+    mark: "ATTENDED" | "MISSES" | "PENDING" | null,
+  ) => ({ personId, name: `Persona ${personId}`, stored, mark });
+
+  it("sends PENDING when the leader clears a mark", () => {
+    expect(attendancePayload([row(1, "MISSES", "PENDING")])).toEqual([
+      { personId: 1, attendance: "PENDING" },
+    ]);
+  });
+
+  it("sends the stored mark when the leader did not touch the row", () => {
+    expect(attendancePayload([row(1, "MISSES", null)])).toEqual([
+      { personId: 1, attendance: "MISSES" },
+    ]);
   });
 });
 
