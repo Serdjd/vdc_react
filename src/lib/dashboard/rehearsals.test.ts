@@ -366,13 +366,26 @@ describe("attendanceIsStale", () => {
     ).toBe(false);
   });
 
-  it("does not block a row the leader is changing", () => {
+  it("still blocks a row the leader is changing when the server moved under it", () => {
+    // The leader read ATTENDED and is marking MISSES; the server already says MISSES. The row the
+    // leader changed is not exempt: the rest of the sheet travels with the same stale premise.
     expect(
       attendanceIsStale(
         [row(1, "ATTENDED", "MISSES")],
         [{ personId: 1, attendance: "MISSES" }],
       ),
-    ).toBe(false);
+    ).toBe(true);
+  });
+
+  it("flags a row the leader is marking when the sheet it came from already moved", () => {
+    // The leader read PENDING and is marking MISSES; the server already says ATTENDED. Even for the
+    // row being changed the premise is old, and the rest of the sheet travels with the same save.
+    expect(
+      attendanceIsStale(
+        [row(1, "PENDING", "MISSES")],
+        [{ personId: 1, attendance: "ATTENDED" }],
+      ),
+    ).toBe(true);
   });
 
   it("cannot be stale about somebody the server does not list", () => {

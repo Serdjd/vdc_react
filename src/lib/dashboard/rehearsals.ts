@@ -324,7 +324,11 @@ export function attendancePayload(
  *
  * The attendance endpoint replaces the whole sheet, so a save built on a stale read would send the
  * old value back for every row the leader did not touch and revert whatever happened in between.
- * Only untouched rows can clobber: a row the leader is changing carries its own new mark.
+ *
+ * Every row is compared, including the ones the leader is marking: a row the leader changed can be
+ * the very row another leader changed meanwhile, and the rest of the sheet travels with the same
+ * stale premise.
+
  */
 export function attendanceIsStale(
   rows: readonly AttendanceSheetRow[],
@@ -335,8 +339,6 @@ export function attendanceIsStale(
   );
 
   return rows.some((row) => {
-    if (row.mark !== null && row.mark !== "PENDING") return false;
-
     const stored = current.get(row.personId);
 
     return stored !== undefined && stored !== row.stored;
