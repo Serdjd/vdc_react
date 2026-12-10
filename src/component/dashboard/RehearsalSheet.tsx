@@ -66,7 +66,7 @@ const MODE_CLASS: Record<RehearsalFace, string> = {
 
 /** One button of the two-mark control. */
 const SEGMENT =
-  "inline-flex min-h-9 flex-1 items-center justify-center px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green";
+  "inline-flex min-h-11 flex-1 items-center justify-center px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green";
 
 const TH =
   "px-4 py-2.5 text-left text-xs font-normal uppercase tracking-wide text-ink-2 sm:px-5";
@@ -666,7 +666,7 @@ function VenueLink({ venue }: { venue: RehearsalVenueView }) {
   const { t } = useT("app");
   const point = venue.point;
   const className =
-    "text-ink inline-flex min-h-9 items-center gap-1.5 self-start rounded-field border border-border-strong bg-surface px-2.5 text-xs transition-colors hover:bg-green-soft hover:text-green focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green";
+    "text-ink inline-flex min-h-11 items-center gap-1.5 self-start rounded-field border border-border-strong bg-surface px-2.5 text-xs transition-colors hover:bg-green-soft hover:text-green focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green";
 
   if (point === null) {
     return <p className="text-ink-2 text-xs">{venue.name}</p>;

@@ -337,18 +337,29 @@ function MonthCell({
             <Link
               href={`${base}?date=${cell.date}&id=${rehearsal.id}`}
               aria-current={rehearsal.id === selectedId ? "true" : undefined}
+              aria-label={`${rehearsal.time} ${rehearsal.title}${
+                rehearsal.open
+                  ? ` ${t("dashboard.rehearsals.month.openMark")}`
+                  : ""
+              }`}
+              title={rehearsal.title}
               className={chipClass(rehearsal)}
             >
-              <span className="font-mono tabular-nums">{rehearsal.time}</span>{" "}
-              {rehearsal.title}
-              {rehearsal.open && (
-                <>
-                  {" "}
-                  <span className="text-ochre">
-                    {t("dashboard.rehearsals.month.openMark")}
+              <span className="flex items-baseline justify-between gap-1">
+                <span className="font-mono tabular-nums">{rehearsal.time}</span>
+                {rehearsal.open && (
+                  <span
+                    role="img"
+                    className="text-ochre"
+                    aria-label={t("dashboard.rehearsals.month.openMark")}
+                  >
+                    ●
                   </span>
-                </>
-              )}
+                )}
+              </span>
+              <span className="block truncate font-medium">
+                {rehearsal.title}
+              </span>
             </Link>
           </li>
         ))}
@@ -520,7 +531,7 @@ function rowBorder(
 
 /** One chip of the month grid, tinted by the state the contract reports. */
 function chipClass(rehearsal: RehearsalAgendaEntry): string {
-  const base = `block truncate rounded-sm border px-1.5 py-0.5 text-[11px] leading-tight ${FOCUS}`;
+  const base = `block rounded-sm border px-1.5 py-0.5 text-[11px] leading-tight ${FOCUS}`;
 
   if (rehearsal.state === "CANCELLED") {
     return `${base} border-danger/35 bg-danger/10 text-danger line-through`;

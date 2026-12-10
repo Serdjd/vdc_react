@@ -373,7 +373,7 @@
     "loading": "Cargando…",
     "rehearsals": {
       "title": "Ensayos",
-      "subtitle": "El mes a la izquierda, la lista del día elegido a la derecha.",
+      "subtitle": "El mes y la lista del día elegido.",
       "create": "Crear ensayo",
       "openLocation": "Abrir la ubicación en la app de mapas",
       "markLabel": "Asistencia de {{name}}",
@@ -452,8 +452,8 @@
           "saveAll": "Se guarda la lista completa del ensayo.",
           "proposal": "Los que no respondieron cuentan como falta si no los cambias.",
           "recordedBy": "La registró {{name}} el {{date}} a las {{time}}.",
-          "broken_one": "{{count}} de {{confirmed}} confirmaciones no se cumplió. Ese es el dato que el líder quiere ver.",
-          "broken_other": "{{count}} de {{confirmed}} confirmaciones no se cumplieron. Ese es el dato que el líder quiere ver."
+          "broken_one": "Confirmaciones incumplidas: {{count}} de {{confirmed}}. Ese es el dato que el líder quiere ver.",
+          "broken_other": "Confirmaciones incumplidas: {{count}} de {{confirmed}}. Ese es el dato que el líder quiere ver."
         },
         "summary": {
           "convoked": "Convocados",

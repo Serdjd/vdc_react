@@ -245,7 +245,9 @@ describe("RehearsalAgenda month", () => {
     // A recorded and a running rehearsal are closed: their chips read without it.
     expect(chip(`${DONE.time} ${DONE.title}`)).toBeInTheDocument();
     expect(chip(`${LIVE.time} ${LIVE.title}`)).toBeInTheDocument();
-    expect(screen.getAllByText(openMark)).toHaveLength(1);
+    // The marker is a dot that carries its meaning in the accessible name: chips have one line for
+    // the time and one for the title, and a third line of text does not fit two rehearsals in a cell.
+    expect(screen.getAllByLabelText(openMark)).toHaveLength(1);
   });
 
   it("moves between months through links, never through its own state", () => {
