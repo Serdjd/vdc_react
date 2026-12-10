@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>01 · Agenda y hoja de asistencia</title>
+<style>
+  :root{
+    color-scheme: light;
+    --paper:#f7f5f0; --card:#ffffff; --line:#e2dccf; --line-strong:#97896f;
+    --ink:#1c1a16; --ink-2:#5f594c;
+    --green:#1f4a3d; --green-soft:#e7ede9;
+    --ochre:#8a5a1f; --ochre-line:#b5732a; --ok:#2f7d50; --danger:#a83a2f;
+    --r-field:9px; --r-card:10px;
+    --font:"Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e6e1d6;color:var(--ink);font-family:var(--font);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .board{width:1440px;margin:0 auto;padding:40px;display:flex;flex-direction:column;gap:32px}
+
+  .meta{display:grid;grid-template-columns:1fr 440px;gap:32px;align-items:start;padding-bottom:24px;border-bottom:1px solid var(--line-strong)}
+  .meta h1{margin:0 0 6px;font-size:28px;letter-spacing:-0.025em}
+  .meta p{margin:0;color:var(--ink-2);max-width:68ch}
+  .tradeoff{margin-top:14px;padding:12px 14px;border-left:3px solid var(--green);background:var(--green-soft);color:var(--ink);font-size:13px;border-radius:0 6px 6px 0}
+  .tokens{display:flex;flex-direction:column;gap:10px}
+  .tokens h5{margin:0;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+  .tokens ul{margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .tokens li{list-style:none;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--ink-2);border:1px solid var(--line-strong);border-radius:999px;padding:3px 7px;background:var(--card)}
+  .tokens i{width:10px;height:10px;border-radius:3px;display:inline-block;border:1px solid #00000012}
+  .frame-label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+  .desk{width:1180px;border:1px solid #b9b0a0;border-radius:12px;overflow:hidden;background:var(--paper);box-shadow:0 22px 44px -28px #3b3327}
+  .phone{width:390px;border:1px solid #b9b0a0;border-radius:24px;overflow:hidden;background:var(--paper);box-shadow:0 22px 44px -28px #3b3327}
+  .row{display:flex;gap:32px;align-items:flex-start}
+
+  /* ---------- shell ---------- */
+  .shell{display:grid;grid-template-columns:248px 1fr;min-height:820px}
+  .rail{background:var(--card);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
+  .rail .brand{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:6px 10px 18px}
+  .rail a{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;font-size:14px;color:var(--ink-2);text-decoration:none}
+  .rail a:hover{background:var(--green-soft);color:var(--green)}
+  .rail a[aria-current]{background:var(--green);color:#fff;font-weight:650}
+  .rail .ic{width:18px;height:18px;flex:0 0 auto}
+  .top{display:flex;align-items:center;gap:16px;height:64px;padding:0 32px;border-bottom:1px solid var(--line);background:var(--card)}
+  .top .who{margin-left:auto;font-size:14px;color:var(--ink-2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top .ghost{border:1px solid var(--line-strong);background:var(--card);border-radius:var(--r-field);min-height:36px;padding:0 12px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer}
+  .top .ghost:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .main{padding:32px;display:flex;flex-direction:column;gap:24px;background:var(--paper)}
+
+  h2.page{margin:0;font-size:24px;font-weight:650;letter-spacing:-0.02em}
+  .lede{margin:4px 0 0;color:var(--ink-2);font-size:14px}
+  .pagehead{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--r-field);padding:8px 14px;font:inherit;font-size:14px;font-weight:550;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+  .btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .btn-solid{background:var(--green);color:#fff}
+  .btn-tint{background:color-mix(in srgb,var(--green) 10%,transparent);color:var(--green)}
+  .btn-danger{border-color:color-mix(in srgb,var(--danger) 40%,transparent);color:var(--danger);background:transparent}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card)}
+  .label{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);margin:0}
+  .tag{display:inline-flex;align-items:center;border-radius:3px;border:1px solid;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+  .tag-ok{border-color:color-mix(in srgb,var(--green) 25%,transparent);background:var(--green-soft);color:var(--green)}
+  .tag-warn{border-color:color-mix(in srgb,var(--ochre-line) 50%,transparent);background:color-mix(in srgb,var(--ochre) 10%,transparent);color:var(--ochre)}
+  .tag-danger{border-color:color-mix(in srgb,var(--danger) 30%,transparent);background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
+  .tag-neutral{border-color:var(--line);background:var(--paper);color:var(--ink-2)}
+
+  /* ---------- agenda ---------- */
+  .month{display:flex;align-items:center;gap:12px;margin:0}
+  .month b{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);font-weight:650}
+  .month span{flex:1;height:1px;background:var(--line)}
+  .agenda{list-style:none;margin:0;padding:0;overflow:hidden}
+  .agenda li + li{border-top:1px solid var(--line)}
+  .agenda a{display:grid;grid-template-columns:96px 1fr auto;gap:20px;align-items:center;padding:16px 20px;text-decoration:none;color:inherit;min-height:76px}
+  .agenda a:hover{background:var(--paper)}
+  .agenda a:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+  .when{display:flex;flex-direction:column;gap:2px}
+  .when b{font-family:var(--mono);font-size:16px;font-variant-numeric:tabular-nums;font-weight:600}
+  .when span{font-family:var(--mono);font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .what b{display:block;font-size:15px;font-weight:600}
+  .what span{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+  .what .where{font-family:var(--mono);font-size:11.5px}
+  .who-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .who-side small{font-size:11px;color:var(--ink-2)}
+
+  /* ---------- detalle ---------- */
+  .back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;color:var(--green);font-size:14px;text-decoration:none;border-radius:4px}
+  .back:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .titleblock{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+  .titleblock h2{margin:0;font-size:24px;font-weight:650;letter-spacing:-0.02em}
+  .titleblock .sub{margin:6px 0 0;font-family:var(--mono);font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+  dl.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin:0;padding:18px 20px}
+  dl.summary div{display:flex;flex-direction:column;gap:4px}
+  dl.summary dt{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+  dl.summary dd{margin:0;font-size:14px;font-weight:550}
+  dl.summary dd.mono{font-family:var(--mono);font-size:12.5px;font-weight:400;color:var(--ink-2)}
+
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .card-head h3{margin:0;font-size:16px;font-weight:600}
+  .card-head .count{font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+
+  table.roster{width:100%;border-collapse:collapse;font-size:14px}
+  table.roster th{text-align:left;padding:10px 20px;font-size:11.5px;font-weight:400;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);background:var(--paper);border-bottom:1px solid var(--line)}
+  table.roster td{padding:10px 20px;border-bottom:1px solid var(--line);vertical-align:middle}
+  table.roster tr:last-child td{border-bottom:0}
+  table.roster tbody tr:hover{background:var(--paper)}
+  .person{display:flex;align-items:center;gap:10px;font-weight:550}
+  .avatar{width:28px;height:28px;border-radius:999px;background:var(--green-soft);border:1px solid color-mix(in srgb,var(--green) 25%,transparent);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--green);flex:0 0 auto}
+  .group{font-size:12.5px;color:var(--ink-2)}
+
+  /* control segmentado de asistencia: cinco estados, un toque */
+  .marks{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r-field);overflow:hidden;background:var(--card)}
+  .marks input{position:absolute;opacity:0;width:1px;height:1px}
+  .marks label{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 10px;font-size:12px;color:var(--ink-2);cursor:pointer;border-right:1px solid var(--line)}
+  .marks label:last-child{border-right:0}
+  .marks label:hover{background:var(--paper);color:var(--ink)}
+  .marks input:focus-visible + label{outline:2px solid var(--green);outline-offset:-2px}
+  .marks input:checked + label{background:var(--green);color:#fff;font-weight:650}
+  .marks input[value="faltó"]:checked + label{background:var(--danger)}
+  .marks input[value="no va"]:checked + label{background:var(--ink-2)}
+  .statusread{font-size:12px;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+
+  .convene{padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+  .chips li{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:var(--r-field);background:var(--card);padding:4px 4px 4px 10px;font-size:12.5px}
+  .chips button{width:24px;height:24px;border:0;border-radius:4px;background:transparent;color:var(--ink-2);cursor:pointer;font-size:13px;line-height:1}
+  .chips button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+  .chips button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .addrow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+  .control{min-height:44px;border-radius:var(--r-field);border:1px solid var(--line-strong);background:var(--card);padding:8px 12px;font:inherit;font-size:14px;color:var(--ink)}
+  .control:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .select-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:260px;min-height:44px;border-radius:var(--r-field);border:1px solid var(--line-strong);background:var(--card);padding:8px 12px;font-size:14px;cursor:pointer}
+  .select-trigger span{color:var(--ink-2)}
+  .chev{width:12px;height:12px;border-right:1.6px solid var(--ink-2);border-bottom:1.6px solid var(--ink-2);transform:rotate(45deg);margin-right:4px}
+
+  .rolebar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-top:1px solid var(--line);background:var(--paper);border-radius:0 0 var(--r-card) var(--r-card)}
+  .rolebar p{margin:0;font-size:12.5px;color:var(--ink-2)}
+  .respond{display:inline-flex;gap:8px}
+
+  .phone .p-top{padding:18px 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+  .phone .p-top b{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  .phone .p-body{padding:16px 18px 24px;display:flex;flex-direction:column;gap:16px}
+  .phone h3{margin:0;font-size:20px;font-weight:650;letter-spacing:-0.02em}
+  .phone .pmeta{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin:4px 0 0}
+  .p-rows{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);overflow:hidden}
+  .p-rows li + li{border-top:1px solid var(--line)}
+  .p-rows .p-row{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .p-rows .p-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .p-rows .p-line b{font-size:15px;font-weight:600}
+  .p-rows .p-line small{font-size:11px;color:var(--ink-2);font-family:var(--mono)}
+  .p-rows .p-control{display:flex;gap:6px}
+  .p-rows .p-control span{flex:1;text-align:center;font-size:11.5px;padding:9px 0;border:1px solid var(--line-strong);border-radius:var(--r-field);color:var(--ink-2);background:var(--card)}
+  .p-rows .p-control span.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:650}
+  .p-rows .p-control span.on.miss{background:var(--danger);border-color:var(--danger)}
+  .p-rows .p-control span.on.no{background:var(--ink-2);border-color:var(--ink-2)}
+  .note{color:var(--ink-2);font-size:12.5px;margin:0}
+</style>
+</head>
+<body>
+<div class="board">
+
+  <div class="meta">
+    <div>
+      <h1>01 · Agenda y hoja de asistencia</h1>
+      <p>Una columna de contenido sobre papel: la agenda cronológica arriba, el ensayo como página completa con su hoja de asistencia en tabla. La navegación suma <b>Ensayos</b> al riel existente.</p>
+      <p class="tradeoff"><b>Compromiso:</b> el calendario se escanea de un vistazo y la planilla del líder se lee como una lista de clase, pero en el móvil cada fila convoca cinco objetivos táctiles de 34px y tomar lista obliga a recorrer la nómina entera.</p>
+    </div>
+    <div class="tokens">
+      <h5>Tokens</h5>
+      <ul>
+        <li><i style="background:#f7f5f0"></i>canvas</li>
+        <li><i style="background:#ffffff"></i>surface</li>
+        <li><i style="background:#97896f"></i>border-strong</li>
+        <li><i style="background:#1f4a3d"></i>green</li>
+        <li><i style="background:#e7ede9"></i>green-soft</li>
+        <li><i style="background:#8a5a1f"></i>ochre</li>
+        <li><i style="background:#a83a2f"></i>danger</li>
+      </ul>
+      <h5>Cambios en el producto</h5>
+      <ul>
+        <li>+ nav Ensayos</li>
+        <li>+ estado de asistencia</li>
+        <li>+ segmentado por fila</li>
+        <li>44px mínimos</li>
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Escritorio 1180 · agenda</p>
+    <div class="desk">
+      <div class="shell">
+        <nav class="rail" aria-label="Secciones del panel">
+          <div class="brand">VDC</div>
+          <a href="#"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>Resumen</a>
+          <a href="#"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h14M3 10h14M3 14h9"/></svg>Inventario</a>
+          <a href="#"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3"/><path d="M4 17c0-3 3-5 6-5s6 2 6 5"/></svg>Miembros</a>
+          <a href="#" aria-current="page"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8h14M7 3v3M13 3v3"/></svg>Ensayos</a>
+          <a href="#"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="2.6"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2"/></svg>Ajustes</a>
+        </nav>
+        <div>
+          <div class="top">
+            <span style="font-size:14px;color:var(--ink-2)">Comparsa VDC</span>
+            <span class="who">Marta Alcaraz</span>
+            <button class="ghost" type="button">Salir</button>
+          </div>
+          <main class="main">
+            <div class="pagehead">
+              <div>
+                <h2 class="page">Ensayos</h2>
+                <p class="lede">Lo que viene y lo que ya pasó, con la asistencia de cada convocado.</p>
+              </div>
+              <button class="btn btn-solid" type="button">Crear ensayo</button>
+            </div>
+
+            <p class="month"><b>Marzo 2026</b><span></span><b style="color:var(--ink-2);letter-spacing:.05em">4 ensayos</b></p>
+            <ul class="agenda card" style="border-radius:10px">
+              <li>
+                <a href="#detalle">
+                  <span class="when"><b>14/03</b><span>sábado · 19:30</span></span>
+                  <span class="what">
+                    <b>Ensayo general de comparsa</b>
+                    <span>Cuerda, Viento y Percusión · 02:00 h</span>
+                    <span class="where">Nave de la comparsa · 39.4699, -0.3763</span>
+                  </span>
+                  <span class="who-side">
+                    <span class="tag tag-ok">En curso</span>
+                    <small>Estás convocada</small>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <span class="when"><b>21/03</b><span>sábado · 11:00</span></span>
+                  <span class="what">
+                    <b>Prueba de uniforme y ensayo</b>
+                    <span>Dirección y Percusión · 03:00 h</span>
+                    <span class="where">Local del barrio · 39.4628, -0.3921</span>
+                  </span>
+                  <span class="who-side">
+                    <span class="tag tag-neutral">Programado</span>
+                    <small>Confirmaste</small>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <span class="when"><b>09/03</b><span>lunes · 18:00</span></span>
+                  <span class="what">
+                    <b>Ensayo de percusión</b>
+                    <span>Percusión · 01:30 h</span>
+                    <span class="where">Batería de ensayo · 39.4702, -0.3715</span>
+                  </span>
+                  <span class="who-side">
+                    <span class="tag tag-neutral">Finalizado</span>
+                    <small>Asististe</small>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <span class="when"><b>02/03</b><span>lunes · 18:00</span></span>
+                  <span class="what">
+                    <b>Ensayo de cuerda</b>
+                    <span>Cuerda · 01:30 h</span>
+                    <span class="where">Sin ubicación registrada</span>
+                  </span>
+                  <span class="who-side">
+                    <span class="tag tag-danger">Cancelado</span>
+                    <small>No fuiste</small>
+                  </span>
+                </a>
+              </li>
+            </ul>
+            <p class="note">El estado del ensayo y tu asistencia son dos etiquetas distintas, y se leen siempre juntas: un ensayo «Finalizado» no dice si fuiste.</p>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="detalle">
+    <p class="frame-label">Escritorio 1180 · detalle del ensayo</p>
+    <div class="desk">
+      <div class="shell">
+        <nav class="rail" aria-label="Secciones del panel">
+          <div class="brand">VDC</div>
+          <a href="#"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>Resumen</a>
+          <a href="#"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h14M3 10h14M3 14h9"/></svg>Inventario</a>
+          <a href="#"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3"/><path d="M4 17c0-3 3-5 6-5s6 2 6 5"/></svg>Miembros</a>
+          <a href="#" aria-current="page"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8h14M7 3v3M13 3v3"/></svg>Ensayos</a>
+          <a href="#"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="2.6"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2"/></svg>Ajustes</a>
+        </nav>
+        <div>
+          <div class="top">
+            <span style="font-size:14px;color:var(--ink-2)">Comparsa VDC</span>
+            <span class="who">Marta Alcaraz</span>
+            <button class="ghost" type="button">Salir</button>
+          </div>
+          <main class="main">
+            <a class="back" href="#"><span aria-hidden="true">←</span> Volver a ensayos</a>
+
+            <div class="titleblock">
+              <div>
+                <h2>Ensayo general de comparsa</h2>
+                <p class="sub">14/03/2026 · 19:30 · 02:00 h</p>
+                <div class="tags">
+                  <span class="tag tag-ok">En curso</span>
+                  <span class="tag tag-warn">3 sin responder</span>
+                  <span class="tag tag-neutral">9 convocados</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-tint" type="button">Editar</button>
+                <button class="btn btn-danger" type="button">Cancelar ensayo</button>
+              </div>
+            </div>
+
+            <dl class="summary card">
+              <div><dt>Fecha</dt><dd>14/03/2026</dd><dd class="mono">sábado 19:30</dd></div>
+              <div><dt>Duración</dt><dd>02:00 h</dd><dd class="mono">180 min</dd></div>
+              <div><dt>Ubicación</dt><dd>Nave de la comparsa</dd><dd class="mono">39.4699, -0.3763</dd></div>
+              <div><dt>Grupos</dt><dd>Cuerda, Viento</dd><dd class="mono">y Percusión</dd></div>
+            </dl>
+
+            <section class="card" aria-labelledby="asistencia">
+              <div class="card-head">
+                <h3 id="asistencia">Asistencia</h3>
+                <span class="count">6 de 9 registrados</span>
+              </div>
+              <table class="roster">
+                <thead><tr><th>Persona</th><th>Grupo</th><th>Asistencia</th><th></th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><span class="person"><span class="avatar">MA</span>Marta Alcaraz</span></td>
+                    <td class="group">Percusión</td>
+                    <td>
+                      <div class="marks" role="radiogroup" aria-label="Asistencia de Marta Alcaraz">
+                        <input type="radio" name="m1" id="m1a" value="convocado"><label for="m1a">Convocado</label>
+                        <input type="radio" name="m1" id="m1b" value="confirmado"><label for="m1b">Confirmado</label>
+                        <input type="radio" name="m1" id="m1c" value="no va"><label for="m1c">No va</label>
+                        <input type="radio" name="m1" id="m1d" value="asistió" checked><label for="m1d">Asistió</label>
+                        <input type="radio" name="m1" id="m1e" value="faltó"><label for="m1e">Faltó</label>
+                      </div>
+                    </td>
+                    <td><span class="statusread">Ella</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person"><span class="avatar">JB</span>Julián Bermejo</span></td>
+                    <td class="group">Cuerda</td>
+                    <td>
+                      <div class="marks" role="radiogroup" aria-label="Asistencia de Julián Bermejo">
+                        <input type="radio" name="m2" id="m2a" value="convocado"><label for="m2a">Convocado</label>
+                        <input type="radio" name="m2" id="m2b" value="confirmado" checked><label for="m2b">Confirmado</label>
+                        <input type="radio" name="m2" id="m2c" value="no va"><label for="m2c">No va</label>
+                        <input type="radio" name="m2" id="m2d" value="asistió"><label for="m2d">Asistió</label>
+                        <input type="radio" name="m2" id="m2e" value="faltó"><label for="m2e">Faltó</label>
+                      </div>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person"><span class="avatar">NC</span>Nerea Castaño</span></td>
+                    <td class="group">Cuerda</td>
+                    <td>
+                      <div class="marks" role="radiogroup" aria-label="Asistencia de Nerea Castaño">
+                        <input type="radio" name="m3" id="m3a" value="convocado" checked><label for="m3a">Convocado</label>
+                        <input type="radio" name="m3" id="m3b" value="confirmado"><label for="m3b">Confirmado</label>
+                        <input type="radio" name="m3" id="m3c" value="no va"><label for="m3c">No va</label>
+                        <input type="radio" name="m3" id="m3d" value="asistió"><label for="m3d">Asistió</label>
+                        <input type="radio" name="m3" id="m3e" value="faltó"><label for="m3e">Faltó</label>
+                      </div>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person"><span class="avatar">RD</span>Rubén Domingo</span></td>
+                    <td class="group">Viento</td>
+                    <td>
+                      <div class="marks" role="radiogroup" aria-label="Asistencia de Rubén Domingo">
+                        <input type="radio" name="m4" id="m4a" value="convocado"><label for="m4a">Convocado</label>
+                        <input type="radio" name="m4" id="m4b" value="confirmado"><label for="m4b">Confirmado</label>
+                        <input type="radio" name="m4" id="m4c" value="no va" checked><label for="m4c">No va</label>
+                        <input type="radio" name="m4" id="m4d" value="asistió"><label for="m4d">Asistió</label>
+                        <input type="radio" name="m4" id="m4e" value="faltó"><label for="m4e">Faltó</label>
+                      </div>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person"><span class="avatar">LF</span>Lucía Ferrer</span></td>
+                    <td class="group">Viento</td>
+                    <td>
+                      <div class="marks" role="radiogroup" aria-label="Asistencia de Lucía Ferrer">
+                        <input type="radio" name="m5" id="m5a" value="convocado"><label for="m5a">Convocado</label>
+                        <input type="radio" name="m5" id="m5b" value="confirmado"><label for="m5b">Confirmado</label>
+                        <input type="radio" name="m5" id="m5c" value="no va"><label for="m5c">No va</label>
+                        <input type="radio" name="m5" id="m5d" value="asistió"><label for="m5d">Asistió</label>
+                        <input type="radio" name="m5" id="m5e" value="faltó" checked><label for="m5e">Faltó</label>
+                      </div>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person"><span class="avatar">IG</span>Iván Garrido</span></td>
+                    <td class="group">Percusión</td>
+                    <td>
+                      <div class="marks" role="radiogroup" aria-label="Asistencia de Iván Garrido">
+                        <input type="radio" name="m6" id="m6a" value="convocado"><label for="m6a">Convocado</label>
+                        <input type="radio" name="m6" id="m6b" value="confirmado" checked><label for="m6b">Confirmado</label>
+                        <input type="radio" name="m6" id="m6c" value="no va"><label for="m6c">No va</label>
+                        <input type="radio" name="m6" id="m6d" value="asistió"><label for="m6d">Asistió</label>
+                        <input type="radio" name="m6" id="m6e" value="faltó"><label for="m6e">Faltó</label>
+                      </div>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person"><span class="avatar">PI</span>Paula Ibáñez</span></td>
+                    <td class="group">Percusión</td>
+                    <td>
+                      <div class="marks" role="radiogroup" aria-label="Asistencia de Paula Ibáñez">
+                        <input type="radio" name="m7" id="m7a" value="convocado" checked><label for="m7a">Convocado</label>
+                        <input type="radio" name="m7" id="m7b" value="confirmado"><label for="m7b">Confirmado</label>
+                        <input type="radio" name="m7" id="m7c" value="no va"><label for="m7c">No va</label>
+                        <input type="radio" name="m7" id="m7d" value="asistió"><label for="m7d">Asistió</label>
+                        <input type="radio" name="m7" id="m7e" value="faltó"><label for="m7e">Faltó</label>
+                      </div>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person"><span class="avatar">SM</span>Sergio Mañas</span></td>
+                    <td class="group">Viento</td>
+                    <td>
+                      <div class="marks" role="radiogroup" aria-label="Asistencia de Sergio Mañas">
+                        <input type="radio" name="m8" id="m8a" value="convocado"><label for="m8a">Convocado</label>
+                        <input type="radio" name="m8" id="m8b" value="confirmado"><label for="m8b">Confirmado</label>
+                        <input type="radio" name="m8" id="m8c" value="no va"><label for="m8c">No va</label>
+                        <input type="radio" name="m8" id="m8d" value="asistió"><label for="m8d">Asistió</label>
+                        <input type="radio" name="m8" id="m8e" value="faltó" checked><label for="m8e">Faltó</label>
+                      </div>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person"><span class="avatar">AN</span>Alba Nieto</span></td>
+                    <td class="group">Cuerda</td>
+                    <td>
+                      <div class="marks" role="radiogroup" aria-label="Asistencia de Alba Nieto">
+                        <input type="radio" name="m9" id="m9a" value="convocado"><label for="m9a">Convocado</label>
+                        <input type="radio" name="m9" id="m9b" value="confirmado"><label for="m9b">Confirmado</label>
+                        <input type="radio" name="m9" id="m9c" value="no va"><label for="m9c">No va</label>
+                        <input type="radio" name="m9" id="m9d" value="asistió"><label for="m9d">Asistió</label>
+                        <input type="radio" name="m9" id="m9e" value="faltó" checked><label for="m9e">Faltó</label>
+                      </div>
+                    </td>
+                    <td></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="rolebar">
+                <p>Guardar registra la lista completa del ensayo en una sola llamada.</p>
+                <div class="respond">
+                  <button class="btn btn-tint" type="button">Marcar todos como asistentes</button>
+                  <button class="btn btn-solid" type="button">Guardar asistencia</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="convocatoria">
+              <div class="card-head"><h3 id="convocatoria">Convocatoria</h3><span class="count">9 personas</span></div>
+              <div class="convene">
+                <ul class="chips">
+                  <li>Marta Alcaraz<button type="button" aria-label="Quitar a Marta Alcaraz">✕</button></li>
+                  <li>Julián Bermejo<button type="button" aria-label="Quitar a Julián Bermejo">✕</button></li>
+                  <li>Nerea Castaño<button type="button" aria-label="Quitar a Nerea Castaño">✕</button></li>
+                  <li>Rubén Domingo<button type="button" aria-label="Quitar a Rubén Domingo">✕</button></li>
+                  <li>Lucía Ferrer<button type="button" aria-label="Quitar a Lucía Ferrer">✕</button></li>
+                  <li>Iván Garrido<button type="button" aria-label="Quitar a Iván Garrido">✕</button></li>
+                  <li>Paula Ibáñez<button type="button" aria-label="Quitar a Paula Ibáñez">✕</button></li>
+                  <li>Sergio Mañas<button type="button" aria-label="Quitar a Sergio Mañas">✕</button></li>
+                  <li>Alba Nieto<button type="button" aria-label="Quitar a Alba Nieto">✕</button></li>
+                </ul>
+                <div class="addrow">
+                  <div class="field">
+                    <label id="lbl-add">Añadir persona</label>
+                    <div class="select-trigger" role="button" tabindex="0" aria-labelledby="lbl-add" aria-haspopup="listbox">
+                      <span>Elige quién falta</span><span class="chev" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                  <button class="btn btn-tint" type="button">Añadir</button>
+                  <p class="note" style="margin-left:auto;max-width:34ch">El selector solo lista a quien no está convocado todavía.</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="mi-respuesta">
+              <div class="card-head"><h3 id="mi-respuesta">Tu respuesta</h3><span class="count">Como convocada</span></div>
+              <div class="convene">
+                <div class="respond">
+                  <button class="btn btn-solid" type="button">Confirmo que voy</button>
+                  <button class="btn btn-tint" type="button">No puedo ir</button>
+                </div>
+                <p class="note">Solo cambia tu propia marca: la lista de los demás la lleva quien dirige el ensayo.</p>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="frame-label">Móvil 390 · agenda y hoja</p>
+    <div class="row">
+      <div class="phone">
+        <div class="p-top"><b>Ensayos</b><span class="tag tag-ok">3 próximos</span></div>
+        <div class="p-body">
+          <div><h3>Marzo 2026</h3><p class="pmeta">4 ensayos · 2 grupos convocados</p></div>
+          <ul class="p-rows">
+            <li><div class="p-row">
+              <div class="p-line"><b>Ensayo general</b><small>14/03 · 19:30</small></div>
+              <div class="p-line"><span class="note">Cuerda, Viento, Percusión</span><span class="tag tag-ok">En curso</span></div>
+              <div class="p-line"><span class="note">Nave de la comparsa</span><small>02:00 h</small></div>
+            </div></li>
+            <li><div class="p-row">
+              <div class="p-line"><b>Prueba de uniforme</b><small>21/03 · 11:00</small></div>
+              <div class="p-line"><span class="note">Dirección y Percusión</span><span class="tag tag-neutral">Programado</span></div>
+              <div class="p-line"><span class="note">Local del barrio</span><small>03:00 h</small></div>
+            </div></li>
+            <li><div class="p-row">
+              <div class="p-line"><b>Ensayo de percusión</b><small>09/03 · 18:00</small></div>
+              <div class="p-line"><span class="note">Percusión</span><span class="tag tag-neutral">Finalizado</span></div>
+              <div class="p-line"><span class="note">Batería de ensayo</span><small>01:30 h</small></div>
+            </div></li>
+          </ul>
+          <p class="note">La agenda móvil es la misma lista, con la fecha a la derecha: sin tabla, sin scroll horizontal.</p>
+        </div>
+      </div>
+
+      <div class="phone">
+        <div class="p-top"><b>Asistencia</b><button class="ghost" type="button" style="border:1px solid var(--line-strong);background:var(--card);border-radius:9px;min-height:32px;padding:0 10px;font:inherit;font-size:12px;color:var(--ink-2)">Guardar</button></div>
+        <div class="p-body">
+          <div><h3 style="font-size:18px">Ensayo general</h3><p class="pmeta">14/03/2026 · 19:30 · 9 convocados</p></div>
+          <ul class="p-rows">
+            <li><div class="p-row">
+              <div class="p-line"><b>Marta Alcaraz</b><small>Percusión</small></div>
+              <div class="p-control"><span class="on">Asistió</span><span>Faltó</span><span>No va</span></div>
+            </div></li>
+            <li><div class="p-row">
+              <div class="p-line"><b>Julián Bermejo</b><small>Cuerda</small></div>
+              <div class="p-control"><span class="on">Asistió</span><span>Faltó</span><span>No va</span></div>
+            </div></li>
+            <li><div class="p-row">
+              <div class="p-line"><b>Nerea Castaño</b><small>Cuerda</small></div>
+              <div class="p-control"><span>Asistió</span><span class="on miss">Faltó</span><span>No va</span></div>
+            </div></li>
+            <li><div class="p-row">
+              <div class="p-line"><b>Rubén Domingo</b><small>Viento</small></div>
+              <div class="p-control"><span>Asistió</span><span>Faltó</span><span class="on no">No va</span></div>
+            </div></li>
+          </ul>
+          <p class="note">En el móvil la fila conserva solo tres destinos —asistió, faltó, no va— y el resto queda en el detalle de escritorio.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

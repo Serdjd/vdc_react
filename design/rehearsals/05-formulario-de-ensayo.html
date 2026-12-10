@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>05 · Alta, edición y borrado del ensayo</title>
+<style>
+  :root{
+    color-scheme: light;
+    --paper:#f7f5f0; --card:#ffffff; --line:#e2dccf; --line-strong:#97896f;
+    --ink:#1c1a16; --ink-2:#5f594c;
+    --green:#1f4a3d; --green-soft:#e7ede9;
+    --ochre:#8a5a1f; --ochre-line:#b5732a; --ok:#2f7d50; --danger:#a83a2f;
+    --r-field:9px; --r-card:10px;
+    --font:"Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    /* Fuera del set · declarado: fondo del tablero, borde de marco y sombra de marco */
+    --board:#e6e1d6; --frame:#b9b0a0; --frame-shadow:#3b3327;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--board);color:var(--ink);font-family:var(--font);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .board{width:1440px;margin:0 auto;padding:40px;display:flex;flex-direction:column;gap:36px}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;animation:none !important} }
+
+  .meta{display:grid;grid-template-columns:1fr 420px;gap:32px;align-items:start;padding-bottom:24px;border-bottom:1px solid var(--line-strong)}
+  .meta h1{margin:0 0 6px;font-size:28px;letter-spacing:-0.025em}
+  .meta p{margin:0;color:var(--ink-2);max-width:72ch}
+  .limits{margin-top:12px;padding:12px 14px;border:1px solid var(--ochre-line);background:color-mix(in srgb,var(--ochre) 7%,var(--card));border-radius:6px}
+  .limits h4{margin:0 0 6px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ochre)}
+  .limits ol{margin:0;padding-left:18px;color:var(--ink-2);font-size:12.5px}
+  .limits li + li{margin-top:4px}
+  .limits b{color:var(--ink)}
+  .tokens{display:flex;flex-direction:column;gap:10px}
+  .tokens h5{margin:0;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+  .tokens ul{margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .tokens li{list-style:none;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--ink-2);border:1px solid var(--line-strong);border-radius:999px;padding:3px 7px;background:var(--card)}
+  .tokens i{width:10px;height:10px;border-radius:3px;display:inline-block;border:1px solid #00000012}
+
+  h2.sec{margin:0 0 4px;font-size:16px;font-weight:650;letter-spacing:-0.01em}
+  .sec-note{margin:0 0 12px;font-size:12.5px;color:var(--ink-2);max-width:78ch}
+  .frame-label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+  .row{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap}
+
+  /* ---------- escenario: página real + velo + hoja/diálogo ---------- */
+  .stage{position:relative;width:1180px;border:1px solid var(--frame);border-radius:12px;overflow:hidden;background:var(--paper);box-shadow:0 22px 44px -28px var(--frame-shadow)}
+  .stage.tall{height:860px}
+  .page-skin{position:relative;height:100%;display:grid;grid-template-columns:248px 1fr}
+  .rail{background:var(--card);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
+  .rail .brand{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:6px 10px 18px}
+  .rail a{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;font-size:14px;color:var(--ink-2);text-decoration:none}
+  .rail a[aria-current]{background:var(--green);color:#fff;font-weight:650}
+  .skin-main{padding:24px 28px;display:flex;flex-direction:column;gap:18px}
+  .skin-head{display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .skin-head h3{margin:0;font-size:24px;font-weight:650;letter-spacing:-0.02em}
+  .skeleton{display:grid;grid-template-columns:1fr 400px;gap:18px}
+  .sk-block{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);height:300px}
+  .sk-block.short{height:180px}
+  .sk-line{height:10px;border-radius:999px;background:var(--line);margin:14px 16px}
+  .sk-line.w60{width:60%}
+  .sk-line.w40{width:40%}
+  .scrim{position:absolute;inset:0;background:color-mix(in srgb,#1c1a16 34%,transparent)}
+
+  /* ---------- hoja lateral (alta / edición) ---------- */
+  .sheet{position:absolute;top:0;right:0;bottom:0;width:520px;background:var(--card);border-left:1px solid var(--line-strong);display:flex;flex-direction:column;box-shadow:-18px 0 40px -30px var(--frame-shadow)}
+  .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+  .sheet-head h3{margin:0 0 4px;font-size:19px;font-weight:650;letter-spacing:-0.015em}
+  .sheet-head p{margin:0;font-size:12px;color:var(--ink-2)}
+  .xbtn{width:36px;height:36px;border-radius:var(--r-field);border:1px solid var(--line-strong);background:var(--card);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+  .xbtn:hover{background:var(--paper);color:var(--ink)}
+  .xbtn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .sheet-body{padding:18px 20px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+  .sheet-foot{border-top:1px solid var(--line);background:var(--paper);padding:14px 20px;display:flex;flex-direction:column;gap:8px}
+
+  /* ---------- campos ---------- */
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field > label,.lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+  .input{min-height:44px;border-radius:var(--r-field);border:1px solid var(--line-strong);background:var(--card);padding:8px 12px;font:inherit;font-size:15px;color:var(--ink);width:100%}
+  .input::placeholder{color:var(--ink-2)}
+  .input:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  textarea.input{min-height:78px;resize:vertical;line-height:1.45}
+  .input[aria-invalid="true"]{border-color:var(--danger)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hint{margin:0;font-size:12px;color:var(--ink-2)}
+  .err{margin:0;font-size:12px;color:var(--danger);display:flex;align-items:center;gap:6px}
+  .err svg{flex:0 0 auto}
+
+  .select{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border-radius:var(--r-field);border:1px solid var(--line-strong);background:var(--card);padding:8px 6px 8px 12px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;text-align:left}
+  .select:hover{background:color-mix(in srgb,var(--paper) 60%,var(--card))}
+  .select:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .select .chev{width:20px;height:20px;border-radius:4px;display:grid;place-items:center;color:var(--ink-2);margin-left:auto;flex:0 0 auto}
+  .select .val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .tchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:6px;background:var(--paper);padding:4px 5px 4px 9px;font-size:12.5px;color:var(--ink);min-height:30px}
+  .tchip button{width:24px;height:24px;min-height:24px;border:0;border-radius:4px;background:transparent;color:var(--ink-2);display:grid;place-items:center;cursor:pointer;padding:0}
+  .tchip button:hover{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
+  .tchip button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+
+  /* ---------- botones y etiquetas ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:var(--r-field);padding:8px 14px;font:inherit;font-size:14px;font-weight:550;cursor:pointer;border:1px solid transparent;white-space:nowrap;text-decoration:none}
+  .btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .btn-solid{background:var(--green);color:#fff}
+  .btn-solid:hover{background:color-mix(in srgb,var(--green) 90%,#000)}
+  .btn-tint{background:color-mix(in srgb,var(--green) 10%,transparent);color:var(--green)}
+  .btn-tint:hover{background:color-mix(in srgb,var(--green) 20%,transparent)}
+  .btn-quiet{background:transparent;color:var(--ink-2);border-color:var(--line-strong)}
+  .btn-quiet:hover{background:var(--paper);color:var(--ink)}
+  .btn-danger{background:transparent;color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,transparent)}
+  .btn-danger:hover{background:color-mix(in srgb,var(--danger) 10%,transparent)}
+  .btn[disabled]{cursor:not-allowed;opacity:.4}
+  .btn-block{width:100%}
+
+  .tag{display:inline-flex;align-items:center;border-radius:3px;border:1px solid;padding:2px 7px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+  .tag-ok{border-color:color-mix(in srgb,var(--green) 25%,transparent);background:var(--green-soft);color:var(--green)}
+  .tag-warn{border-color:color-mix(in srgb,var(--ochre-line) 50%,transparent);background:color-mix(in srgb,var(--ochre) 10%,transparent);color:var(--ochre)}
+  .tag-danger{border-color:color-mix(in srgb,var(--danger) 30%,transparent);background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
+  .tag-neutral{border-color:var(--line);background:var(--paper);color:var(--ink-2)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+
+  .banner{display:flex;gap:10px;border:1px solid color-mix(in srgb,var(--danger) 40%,transparent);background:color-mix(in srgb,var(--danger) 10%,transparent);border-radius:var(--r-card);padding:10px 12px}
+  .banner b{display:block;font-size:13.5px;color:var(--danger);font-weight:650}
+  .banner span{font-size:12px;color:var(--ink-2)}
+  .banner svg{flex:0 0 auto;color:var(--danger);margin-top:2px}
+
+  /* ---------- diálogo centrado ---------- */
+  .dialog{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:520px;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-card);box-shadow:0 32px 60px -32px var(--frame-shadow);overflow:hidden}
+  .dialog-head{padding:18px 20px 0}
+  .dialog-head h3{margin:0 0 6px;font-size:19px;font-weight:650;letter-spacing:-0.015em}
+  .dialog-head p{margin:0;font-size:13px;color:var(--ink-2)}
+  .dialog-body{padding:14px 20px 18px;display:flex;flex-direction:column;gap:12px}
+  .dialog-foot{border-top:1px solid var(--line);background:var(--paper);padding:14px 20px;display:flex;gap:8px;justify-content:flex-end}
+  .fact{border:1px solid var(--line);border-radius:var(--r-card);background:var(--paper);padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+  .fact b{font-size:14px;font-weight:650}
+  .fact span{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .fact em{font-style:normal;font-size:12px;color:var(--ink-2)}
+
+  /* ---------- estados de control ---------- */
+  .states{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;width:1180px}
+  .state-card{flex:1 1 260px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);padding:14px}
+  .state-card h4{margin:0 0 4px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+  .state-card p{margin:0 0 10px;font-size:12px;color:var(--ink-2)}
+  .spin{width:14px;height:14px;border:2px solid color-mix(in srgb,#fff 45%,transparent);border-top-color:#fff;border-radius:999px;display:inline-block}
+
+  /* ---------- móvil ---------- */
+  .phone{width:390px;border:1px solid var(--frame);border-radius:24px;overflow:hidden;background:var(--paper);box-shadow:0 22px 44px -28px var(--frame-shadow);position:relative}
+  .p-top{padding:16px 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--card)}
+  .p-top b{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  .p-body{padding:14px 18px 22px;display:flex;flex-direction:column;gap:14px}
+  .p-foot{padding:12px 18px 16px;border-top:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:8px}
+  .bottom-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line-strong);border-radius:16px 16px 0 0;padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 -18px 40px -30px var(--frame-shadow)}
+  .grab{width:36px;height:4px;border-radius:999px;background:var(--line-strong);margin:0 auto 4px}
+  .inline-note{margin:0;font-size:11.5px;color:var(--ink-2)}
+  .kv{display:flex;flex-direction:column;gap:2px}
+  .kv b{font-size:13px}
+  .kv span{font-size:11.5px;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<div class="board">
+
+  <header class="meta">
+    <div>
+      <h1>05 · Alta, edición y borrado del ensayo</h1>
+      <p>Las pantallas de escritura del ensayo, sobre la misma dirección que el tablero 04: la agenda manda y la hoja se trabaja dentro de ella. Aquí se agrega lo que faltaba —crear, corregir y eliminar— y el control de estado, que hoy está bloqueado por el contrato.</p>
+      <div class="limits">
+        <h4>Lo que este tablero decide</h4>
+        <ol>
+          <li><b>Alta y edición son la misma hoja lateral de 520</b>, no un formulario dentro del panel del día: el panel derecho queda para la asistencia, que es lo que se usa con prisa.</li>
+          <li><b>Los campos son de una columna hasta <code>md</code></b>; recién ahí fecha y hora comparten fila y la duración se pega a ellas.</li>
+          <li><b>La ubicación se elige del catálogo</b> y en la ficha se lee como <b>botón con el nombre</b> que abre la app de mapas del dispositivo. Sin mapa embebido: decisión del owner.</li>
+          <li><b>El borrado pide confirmación con el costo escrito</b>: dice cuánta asistencia se pierde. El botón de peligro es de contorno, la variante <code>danger</code> del sistema; no se inventó un botón sólido rojo.</li>
+          <li><b>El control de estado está marcado como pendiente del back</b>: el contrato no tiene operación que mueva <code>state</code>, así que se dibuja pero no se implementa hasta que exista.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="tokens">
+      <h5>Superficie</h5>
+      <ul>
+        <li><i style="background:#f7f5f0"></i>canvas</li>
+        <li><i style="background:#ffffff"></i>surface</li>
+        <li><i style="background:#e2dccf"></i>border</li>
+        <li><i style="background:#97896f"></i>border-strong</li>
+      </ul>
+      <h5>Texto y estado</h5>
+      <ul>
+        <li><i style="background:#1c1a16"></i>ink</li>
+        <li><i style="background:#5f594c"></i>ink-2</li>
+        <li><i style="background:#1f4a3d"></i>green</li>
+        <li><i style="background:#e7ede9"></i>green-soft</li>
+        <li><i style="background:#8a5a1f"></i>ochre</li>
+        <li><i style="background:#a83a2f"></i>danger</li>
+      </ul>
+      <h5>Forma</h5>
+      <ul>
+        <li>radius-field 9</li>
+        <li>radius-card 10</li>
+        <li>mono para fecha y hora</li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- ============ 1 · ALTA ============ -->
+  <section aria-labelledby="sec-alta">
+    <h2 class="sec" id="sec-alta">1 · Alta de ensayo — hoja lateral 520 sobre la agenda</h2>
+    <p class="sec-note">La hoja entra por la derecha, tapa el panel del día pero deja ver el calendario. Un solo botón primario, y el alta nunca se envía con la fecha en pasado ni sin ubicación.</p>
+    <div class="stage tall">
+      <div class="page-skin" aria-hidden="true">
+        <nav class="rail">
+          <div class="brand">Banda</div>
+          <a href="#">Resumen</a>
+          <a href="#">Inventario</a>
+          <a href="#" aria-current="page">Ensayos</a>
+          <a href="#">Miembros</a>
+          <a href="#">Ajustes</a>
+        </nav>
+        <div class="skin-main">
+          <div class="skin-head"><h3>Ensayos</h3><span class="tag tag-neutral">marzo 2026</span></div>
+          <div class="skeleton">
+            <div class="sk-block"><div class="sk-line w60"></div><div class="sk-line w40"></div><div class="sk-line"></div><div class="sk-line w60"></div></div>
+            <div class="sk-block short"><div class="sk-line w60"></div><div class="sk-line"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim" aria-hidden="true"></div>
+
+      <form class="sheet" aria-labelledby="alta-title">
+        <div class="sheet-head">
+          <div>
+            <h3 id="alta-title">Nuevo ensayo</h3>
+            <p>Sábado 21 de marzo de 2026, comparsa</p>
+          </div>
+          <button class="xbtn" type="button" aria-label="Cerrar el formulario">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+          </button>
+        </div>
+
+        <div class="sheet-body">
+          <div class="field">
+            <label for="alta-title-in">Título</label>
+            <input class="input" id="alta-title-in" name="title" type="text" value="Ensayo general de comparsa" />
+          </div>
+
+          <div class="field">
+            <label for="alta-comment">Comentario</label>
+            <textarea class="input" id="alta-comment" name="comment">Repaso del pasacalles completo y prueba del vestuario nuevo. Traer calzado de cambio.</textarea>
+          </div>
+
+          <div class="grid2">
+            <div class="field">
+              <label for="alta-date">Fecha</label>
+              <input class="input" id="alta-date" name="date" type="text" inputmode="numeric" value="21/03/2026" />
+            </div>
+            <div class="field">
+              <label for="alta-time">Hora de inicio</label>
+              <input class="input" id="alta-time" name="time" type="text" inputmode="numeric" value="19:30" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="alta-duration">Duración</label>
+            <input class="input" id="alta-duration" name="duration" type="text" inputmode="numeric" value="02:00" style="max-width:140px" />
+            <p class="hint">Horas y minutos, en formato 24 h.</p>
+          </div>
+
+          <div class="field">
+            <span class="lbl" id="alta-place-lbl">Ubicación</span>
+            <button class="select" type="button" aria-labelledby="alta-place-lbl" aria-haspopup="listbox">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 14s4.5-4.2 4.5-7.5A4.5 4.5 0 0 0 3.5 6.5C3.5 9.8 8 14 8 14z"/><circle cx="8" cy="6.5" r="1.6"/></svg>
+              <span class="val">Nave de la comparsa</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></span>
+            </button>
+            <p class="hint">Del catálogo de ubicaciones. En la ficha se abre con el mapa del teléfono.</p>
+          </div>
+
+          <div class="field">
+            <span class="lbl" id="alta-groups-lbl">Grupos convocados</span>
+            <div class="chips">
+              <span class="tchip">Banda completa
+                <button type="button" aria-label="Quitar el grupo Banda completa"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+              </span>
+              <span class="tchip">Percusión
+                <button type="button" aria-label="Quitar el grupo Percusión"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+              </span>
+            </div>
+            <button class="select" type="button" aria-labelledby="alta-groups-lbl" aria-haspopup="listbox">
+              <span class="val" style="color:var(--ink-2)">Añadir un grupo…</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></span>
+            </button>
+            <p class="hint">La convocatoria es por grupo; después se ajusta persona a persona desde el panel del día.</p>
+          </div>
+        </div>
+
+        <div class="sheet-foot">
+          <button class="btn btn-solid btn-block" type="submit">Crear ensayo</button>
+          <button class="btn btn-quiet btn-block" type="button">Cancelar</button>
+          <p class="inline-note">Se convoca a 12 personas de 2 grupos.</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ 2 · EDICIÓN ============ -->
+  <section aria-labelledby="sec-edicion">
+    <h2 class="sec" id="sec-edicion">2 · Edición del ensayo — misma hoja, prellenada, más el control de estado</h2>
+    <p class="sec-note">Editar reusa la hoja del alta con los valores ya puestos y un aviso cuando hay asistencia registrada. El bloque de estado aparece solo en la edición y queda pendiente del back.</p>
+    <div class="stage tall">
+      <div class="page-skin" aria-hidden="true">
+        <nav class="rail">
+          <div class="brand">Banda</div>
+          <a href="#">Resumen</a>
+          <a href="#">Inventario</a>
+          <a href="#" aria-current="page">Ensayos</a>
+          <a href="#">Miembros</a>
+          <a href="#">Ajustes</a>
+        </nav>
+        <div class="skin-main">
+          <div class="skin-head"><h3>Ensayos</h3><span class="tag tag-neutral">marzo 2026</span></div>
+          <div class="skeleton">
+            <div class="sk-block"><div class="sk-line w60"></div><div class="sk-line w40"></div><div class="sk-line"></div></div>
+            <div class="sk-block short"><div class="sk-line w60"></div><div class="sk-line"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim" aria-hidden="true"></div>
+
+      <form class="sheet" aria-labelledby="edit-title">
+        <div class="sheet-head">
+          <div>
+            <h3 id="edit-title">Editar ensayo</h3>
+            <p>Percusión · sábado 14 de marzo de 2026</p>
+          </div>
+          <button class="xbtn" type="button" aria-label="Cerrar el formulario">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+          </button>
+        </div>
+
+        <div class="sheet-body">
+          <div class="banner" role="alert">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.6M8 11h.01"/></svg>
+            <div>
+              <b>Este ensayo ya tiene asistencia registrada</b>
+              <span>Cambiar los grupos conserva las marcas de quien sigue convocado y descarta las de quien sale.</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="edit-title-in">Título</label>
+            <input class="input" id="edit-title-in" type="text" value="Ensayo de percusión" />
+          </div>
+
+          <div class="field">
+            <label for="edit-comment">Comentario</label>
+            <textarea class="input" id="edit-comment">Trabajo de ritmo de la primera parte.</textarea>
+          </div>
+
+          <div class="grid2">
+            <div class="field">
+              <label for="edit-date">Fecha</label>
+              <input class="input" id="edit-date" type="text" value="14/03/2026" />
+            </div>
+            <div class="field">
+              <label for="edit-time">Hora de inicio</label>
+              <input class="input" id="edit-time" type="text" value="19:30" />
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="field">
+              <label for="edit-duration">Duración</label>
+              <input class="input" id="edit-duration" type="text" value="01:30" aria-invalid="true" aria-describedby="edit-duration-err" />
+              <p class="err" id="edit-duration-err">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.6M8 11h.01"/></svg>
+                Indica una duración mayor que cero.
+              </p>
+            </div>
+            <div class="field">
+              <label for="edit-place">Ubicación</label>
+              <button class="select" id="edit-place" type="button" aria-haspopup="listbox">
+                <span class="val">Local de ensayo</span>
+                <span class="chev"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet-foot">
+          <div class="field" style="gap:8px">
+            <span class="lbl">Estado del ensayo <span class="tag tag-neutral" style="margin-left:6px">pendiente del back</span></span>
+            <div class="tags">
+              <button class="btn btn-quiet" type="button">Iniciar ensayo</button>
+              <button class="btn btn-quiet" type="button">Cerrar y registrar</button>
+            </div>
+            <p class="inline-note">El contrato actual no permite mover el estado: el panel deriva los modos del reloj. Estas acciones entran cuando el back exponga la transición.</p>
+          </div>
+          <button class="btn btn-solid btn-block" type="submit">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ 3 · BORRADO ============ -->
+  <section aria-labelledby="sec-borrado">
+    <h2 class="sec" id="sec-borrado">3 · Borrado — confirmación con el costo escrito</h2>
+    <p class="sec-note">Un ensayo mal cargado solo se arregla borrando, así que la confirmación dice qué se pierde y con cuánta gente: la fecha, el estado y la asistencia registrada.</p>
+    <div class="stage" style="height:560px">
+      <div class="page-skin" aria-hidden="true">
+        <nav class="rail">
+          <div class="brand">Banda</div>
+          <a href="#">Resumen</a>
+          <a href="#">Inventario</a>
+          <a href="#" aria-current="page">Ensayos</a>
+          <a href="#">Miembros</a>
+          <a href="#">Ajustes</a>
+        </nav>
+        <div class="skin-main">
+          <div class="skin-head"><h3>Ensayos</h3><span class="tag tag-neutral">marzo 2026</span></div>
+          <div class="skeleton">
+            <div class="sk-block"><div class="sk-line w60"></div><div class="sk-line w40"></div></div>
+            <div class="sk-block short"><div class="sk-line w60"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim" aria-hidden="true"></div>
+
+      <div class="dialog" role="alertdialog" aria-labelledby="del-title" aria-describedby="del-desc">
+        <div class="dialog-head">
+          <h3 id="del-title">¿Eliminar el ensayo?</h3>
+          <p id="del-desc">Esta acción no se puede deshacer.</p>
+        </div>
+        <div class="dialog-body">
+          <div class="fact">
+            <b>Ensayo general de comparsa</b>
+            <span>21/03/2026 · 19:30 · 02:00 h</span>
+            <em>Nave de la comparsa</em>
+          </div>
+          <div class="tags">
+            <span class="tag tag-ok">En curso</span>
+            <span class="tag tag-warn">9 convocados · 6 marcas guardadas</span>
+          </div>
+          <p class="hint">Se borran el ensayo y su asistencia registrada. Las personas, los grupos y las ubicaciones quedan intactos.</p>
+        </div>
+        <div class="dialog-foot">
+          <button class="btn btn-quiet" type="button">Cancelar</button>
+          <button class="btn btn-danger" type="button">Sí, eliminar el ensayo</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="frame-label" style="margin-top:18px">Estados de los controles · lo que el implementador tiene que pintar</p>
+    <div class="states">
+      <div class="state-card">
+        <h4>Envío en curso</h4>
+        <p>El botón primario se deshabilita y cambia su texto. Nada más se mueve.</p>
+        <button class="btn btn-solid" type="button" disabled><span class="spin" aria-hidden="true"></span> Creando ensayo…</button>
+      </div>
+      <div class="state-card">
+        <h4>Campo inválido</h4>
+        <p>Borde y mensaje en <code>danger</code>, con <code>aria-invalid</code> y <code>aria-describedby</code>.</p>
+        <input class="input" type="text" value="00:00" aria-invalid="true" aria-describedby="st-err" style="margin-bottom:6px" />
+        <p class="err" id="st-err">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.6M8 11h.01"/></svg>
+          Indica una duración mayor que cero.
+        </p>
+      </div>
+      <div class="state-card">
+        <h4>Fallo del servidor</h4>
+        <p>El banner del sistema, con el detalle del back debajo del mensaje traducido.</p>
+        <div class="banner" role="alert">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.6M8 11h.01"/></svg>
+          <div><b>No se pudo crear el ensayo</b><span>Ya existe un ensayo a esa hora en la nave.</span></div>
+        </div>
+      </div>
+      <div class="state-card">
+        <h4>Grupo sin personas</h4>
+        <p>Se puede crear, pero avisa antes de que el líder se entere en el panel.</p>
+        <div class="tags" style="margin-bottom:8px"><span class="tag tag-warn">0 personas</span></div>
+        <p class="inline-note">El grupo Baile no tiene miembros activos: el ensayo quedaría sin convocados.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4 · MÓVIL ============ -->
+  <section aria-labelledby="sec-movil">
+    <h2 class="sec" id="sec-movil">4 · Móvil — alta a pantalla completa y borrado como hoja inferior</h2>
+    <p class="sec-note">En el teléfono la hoja lateral no entra: el formulario ocupa la pantalla con el pie fijo, y la confirmación sube desde abajo. Los campos crecen a 15 px y el botón primario queda siempre a la vista.</p>
+    <div class="row">
+      <div>
+        <p class="frame-label">390 · Alta de ensayo</p>
+        <div class="phone" style="height:760px">
+          <div class="p-top">
+            <button class="xbtn" type="button" aria-label="Volver"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+            <b>Nuevo ensayo</b>
+            <span style="width:36px"></span>
+          </div>
+          <div class="p-body" style="overflow:hidden">
+            <div class="field">
+              <label for="m-title">Título</label>
+              <input class="input" id="m-title" type="text" value="Ensayo general de comparsa" />
+            </div>
+            <div class="field">
+              <label for="m-comment">Comentario</label>
+              <textarea class="input" id="m-comment">Repaso del pasacalles completo.</textarea>
+            </div>
+            <div class="grid2">
+              <div class="field">
+                <label for="m-date">Fecha</label>
+                <input class="input" id="m-date" type="text" value="21/03/2026" />
+              </div>
+              <div class="field">
+                <label for="m-time">Hora</label>
+                <input class="input" id="m-time" type="text" value="19:30" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="m-duration">Duración</label>
+              <input class="input" id="m-duration" type="text" value="02:00" />
+            </div>
+          </div>
+          <div class="p-foot">
+            <div class="kv"><b>Nave de la comparsa</b><span>Ubicación del catálogo</span></div>
+            <button class="btn btn-solid btn-block" type="button">Crear ensayo</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="frame-label">390 · Borrado</p>
+        <div class="phone" style="height:760px">
+          <div class="p-top"><b>Ensayos</b><span class="tag tag-neutral">marzo</span></div>
+          <div class="p-body">
+            <div class="kv"><b>Ensayo general de comparsa</b><span>21/03/2026 · 19:30</span></div>
+            <div class="kv"><b>Ensayo de percusión</b><span>14/03/2026 · 19:30</span></div>
+            <div class="kv"><b>Ensayo de viento</b><span>07/03/2026 · 18:00</span></div>
+          </div>
+          <div class="scrim" aria-hidden="true"></div>
+          <div class="bottom-sheet" role="alertdialog" aria-labelledby="mp-del" aria-describedby="mp-del-d">
+            <span class="grab" aria-hidden="true"></span>
+            <h3 id="mp-del" style="margin:0;font-size:18px;font-weight:650">¿Eliminar el ensayo?</h3>
+            <p id="mp-del-d" class="inline-note">Se borran el ensayo del 21/03 y la asistencia de 9 personas. No se puede deshacer.</p>
+            <button class="btn btn-danger btn-block" type="button">Sí, eliminar el ensayo</button>
+            <button class="btn btn-quiet btn-block" type="button">Cancelar</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="frame-label">520 · Edición con estado · detalle del bloque</p>
+        <div style="width:520px;border:1px solid var(--frame);border-radius:12px;overflow:hidden;background:var(--card);box-shadow:0 22px 44px -28px var(--frame-shadow)">
+          <div class="sheet-head">
+            <div><h3>Estado del ensayo</h3><p>Programado para el 21/03 a las 19:30</p></div>
+            <span class="tag tag-neutral">SCHEDULED</span>
+          </div>
+          <div class="dialog-body" style="background:var(--paper)">
+            <p class="hint" style="margin:0">Mientras el contrato no exponga la transición, este bloque no se implementa: el panel del día sigue derivando el modo del reloj.</p>
+            <div class="tags">
+              <button class="btn btn-tint" type="button">Iniciar ensayo</button>
+              <button class="btn btn-quiet" type="button">Cerrar y registrar</button>
+              <button class="btn btn-danger" type="button">Cancelar el ensayo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
