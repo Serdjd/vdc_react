@@ -4,7 +4,6 @@ import type {
   InvitationRequest,
   LoginUserRequest,
   RegisterUserRequest,
-  User,
   UserProfileResponse,
 } from "../types";
 
@@ -62,7 +61,7 @@ export function authenticatedUser(
 }
 
 /** `GET /users/` (`allUsers`) — every user visible to the caller. */
-export function allUsers(): Promise<User[]> {
+export function allUsers(): Promise<UserProfileResponse[]> {
   return apiRequest("/users/");
 }
 
