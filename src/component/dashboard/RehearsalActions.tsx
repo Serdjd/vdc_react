@@ -427,7 +427,7 @@ export default function RehearsalActions({
               </Tag>
             </div>
 
-            <p className="text-ink-2 text-xs">
+            <p className="hidden text-ink-2 text-xs sm:block">
               {t("dashboard.rehearsals.remove.body")}
             </p>
             <p className="text-ink-2 text-xs sm:hidden">

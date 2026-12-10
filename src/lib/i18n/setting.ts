@@ -31,6 +31,9 @@ export function getOptions(lng = fallbackLng, ns = defaultNS) {
     ns,
     defaultNS,
     returnNull: false,
+    // React escapes what it renders, so escaping the interpolated values here only leaks entities:
+    // a date travelled as `12&#x2F;12&#x2F;2026` and a name with an apostrophe as `&#x27;`.
+    interpolation: { escapeValue: false },
     react: { useSuspense: true },
     resources,
   };
