@@ -1185,128 +1185,6 @@ export interface components {
             /** Format: int64 */
             groupId?: number | null;
         };
-        Category: {
-            /** Format: int64 */
-            id: number;
-            code: string;
-            name: string;
-            /** @enum {string} */
-            type: "INSTRUMENT" | "UNIFORM";
-            active: boolean;
-        };
-        GrantedAuthority: {
-            authority?: string;
-        };
-        Group: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            active: boolean;
-            leader?: components["schemas"]["User"] | null;
-            people: components["schemas"]["Person"][];
-        };
-        Item: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            /** Format: int64 */
-            serialCode: number;
-            category: components["schemas"]["Category"];
-            status: components["schemas"]["ItemStatus"];
-            location?: components["schemas"]["Location"] | null;
-            tags: components["schemas"]["Tag"][];
-            assignments: components["schemas"]["ItemAssignment"][];
-        };
-        ItemAssignment: {
-            /** Format: int64 */
-            id?: number | null;
-            item: components["schemas"]["Item"];
-            person: components["schemas"]["Person"];
-            /**
-             * Format: date-time
-             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
-             * @example 2026-12-08T20:00:00Z
-             */
-            assignedAt: string;
-            /**
-             * Format: date-time
-             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
-             * @example 2026-12-08T20:00:00Z
-             */
-            returnedAt?: string | null;
-            assignedByUser?: components["schemas"]["User"] | null;
-        };
-        ItemStatus: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            active: boolean;
-            isProtected: boolean;
-            protected?: boolean;
-        };
-        Location: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            active: boolean;
-        };
-        Person: {
-            /** Format: int64 */
-            id: number;
-            fullName: string;
-            phone: string;
-            federated: boolean;
-            photoUrl?: string | null;
-            primaryPlayedInstrumentType?: components["schemas"]["PlayedInstrumentType"] | null;
-            user?: components["schemas"]["User"] | null;
-            itemAssignments: components["schemas"]["ItemAssignment"][];
-            tags: components["schemas"]["Tag"][];
-            playedInstrumentTypes: components["schemas"]["PlayedInstrumentType"][];
-            group: components["schemas"]["Group"];
-        };
-        PlayedInstrumentType: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            active: boolean;
-        };
-        Tag: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            active: boolean;
-        };
-        User: {
-            /** Format: int64 */
-            id?: number | null;
-            email?: string | null;
-            pass?: string | null;
-            /** @enum {string} */
-            role: "ADMIN" | "GROUP_LEADER" | "MUSICIAN";
-            /**
-             * Format: date-time
-             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
-             * @example 2026-12-08T20:00:00Z
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
-             * @example 2026-12-08T20:00:00Z
-             */
-            updateAt: string;
-            active: boolean;
-            person: components["schemas"]["Person"];
-            username: string;
-            password?: string;
-            authorities: components["schemas"]["GrantedAuthority"][];
-            isAdmin: boolean;
-            isAccountNonExpired: boolean;
-            isCredentialsNonExpired: boolean;
-            isAccountNonLocked: boolean;
-            name: string;
-            isEnabled: boolean;
-        };
         PersonRehearsalResponseDto: {
             /** Format: int64 */
             id: number;
@@ -4783,7 +4661,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["User"][];
+                    "*/*": components["schemas"]["UserProfileResponse"][];
                 };
             };
             /** @description The request body or a parameter is invalid */
