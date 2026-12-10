@@ -305,6 +305,35 @@ describe("RehearsalForm edit", () => {
     ).toBeNull();
   });
 
+  it("keeps what the leader typed when the write is rejected", async () => {
+    const user = userEvent.setup();
+    const typed = {
+      title: "Ensayo que no quiero volver a escribir",
+      comment: "Un comentario largo",
+      date: "22/12/2026",
+      time: "19:00",
+      duration: "01:45",
+      venueId: 4,
+      groupIds: [2],
+    };
+    mocks.result.current = { status: "error", code: "pastDate", values: typed };
+
+    const { container } = renderWithI18n(
+      <RehearsalForm options={OPTIONS} edit={EDIT} />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: t("dashboard.rehearsals.form.save") }),
+    );
+    await screen.findByText(t("dashboard.rehearsals.form.errors.pastDate"));
+
+    for (const name of ["title", "comment", "date", "time", "duration"]) {
+      const field = container.querySelector<
+        HTMLInputElement | HTMLTextAreaElement
+      >(`[name="${name}"]`);
+      expect(field?.value).toBe(typed[name as keyof typeof typed] as string);
+    }
+  });
+
   it("renders the action's validation code under the field it names and stays put", async () => {
     const user = userEvent.setup();
     mocks.result.current = { status: "error", code: "invalidDate" };
