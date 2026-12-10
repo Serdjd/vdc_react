@@ -64,6 +64,7 @@
       "label": "Dashboard sections",
       "overview": "Overview",
       "inventory": "Inventory",
+      "rehearsals": "Rehearsals",
       "members": "Members",
       "settings": "Settings"
     },
@@ -368,6 +369,276 @@
       },
       "rename": "Rename"
     },
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "rehearsals": {
+      "title": "Rehearsals",
+      "subtitle": "The month on the left, the list of the chosen day on the right.",
+      "create": "Create rehearsal",
+      "openLocation": "Open the location in the maps app",
+      "markLabel": "Attendance for {{name}}",
+      "unavailable": "We could not load the rehearsals right now.",
+      "state": {
+        "SCHEDULED": "Scheduled",
+        "IN_PROGRESS": "In progress",
+        "FINALIZED": "Finished",
+        "CANCELLED": "Cancelled"
+      },
+      "response": {
+        "INVITED": "Invited",
+        "CONFIRMED": "Confirmed",
+        "DENIED": "Not coming",
+        "UNANSWERED": "No answer"
+      },
+      "attendance": {
+        "ATTENDED": "Attended",
+        "MISSES": "Missed",
+        "PENDING": "Unmarked"
+      },
+      "month": {
+        "previous": "Previous month",
+        "next": "Next month",
+        "label": "Calendar for {{month}}",
+        "summary_one": "{{month}} · {{count}} rehearsal",
+        "summary_other": "{{month}} · {{count}} rehearsals",
+        "today": "Today",
+        "openMark": "Not closed",
+        "weekLabel": "Week from {{from}} to {{to}}",
+        "weekdays": {
+          "mon": "Mon",
+          "tue": "Tue",
+          "wed": "Wed",
+          "thu": "Thu",
+          "fri": "Fri",
+          "sat": "Sat",
+          "sun": "Sun"
+        }
+      },
+      "panel": {
+        "convoked_one": "{{count}} invited",
+        "convoked_other": "{{count}} invited",
+        "notRecorded": "Not recorded",
+        "recorded": "Attendance recorded",
+        "progress": {
+          "marked": "Marked",
+          "count": "{{done}} of {{total}}",
+          "proposed": "Proposed by the convocation"
+        },
+        "preview": {
+          "lead": "Before the rehearsal.",
+          "body": "This is what anyone in the group sees: who has signed up and who has not answered. Nobody marks anything yet."
+        },
+        "live": {
+          "lead": "The rehearsal is in progress.",
+          "body": "Mark only whether they came or not; each answer is read next to the name and is not touched from here."
+        },
+        "after": {
+          "lead": "The rehearsal ended on {{date}}.",
+          "body": "Only whether they came or not is marked. The proposal is already filled in —those who confirmed as «Attended» and those who did not answer as «Missed»— and it is corrected row by row."
+        },
+        "done": {
+          "body": "The sheet of this rehearsal is already recorded. Every row keeps both things: what the musician said and what happened. It is only corrected from here."
+        },
+        "previewNote": "The same list as the recorded attendance, without buttons: the musician sees where they stand and who still has to answer.",
+        "actions": {
+          "markAll": "Mark everyone as attended",
+          "repropose": "Propose again from the convocation",
+          "discard": "Discard",
+          "save": "Save attendance",
+          "register": "Record final attendance",
+          "correct": "Correct attendance"
+        },
+        "notes": {
+          "saveAll": "The whole sheet of the rehearsal is saved.",
+          "proposal": "Those who did not answer count as missed if you do not change them.",
+          "recordedBy": "Recorded by {{name}} on {{date}} at {{time}}.",
+          "broken_one": "{{count}} of {{confirmed}} confirmations was not kept. That is the figure the leader wants to see.",
+          "broken_other": "{{count}} of {{confirmed}} confirmations were not kept. That is the figure the leader wants to see."
+        },
+        "summary": {
+          "convoked": "Invited",
+          "confirmed": "Confirmed",
+          "going": "Coming",
+          "notGoing": "Not coming",
+          "notComing": "Was not coming",
+          "unanswered": "No answer",
+          "attended_one": "Attended",
+          "attended_other": "Attended",
+          "missed_one": "Missed",
+          "missed_other": "Missed",
+          "unmarked": "Unmarked"
+        },
+        "columns": {
+          "person": "Person",
+          "response": "Answer",
+          "mark": "Attendance"
+        },
+        "said": {
+          "coming": "Said they were coming · confirmed on {{date}}",
+          "notComing": "Said they were not coming · said so on {{date}}",
+          "broke": "Said they were coming · confirmed on {{date}} and did not show up"
+        }
+      },
+      "mobile": {
+        "saveNote": "All {{count}} rows are saved at once.",
+        "attended_one": "{{count}} attended",
+        "attended_other": "{{count}} attended",
+        "missed_one": "{{count}} missed",
+        "missed_other": "{{count}} missed",
+        "unmarked_one": "{{count}} unmarked",
+        "unmarked_other": "{{count}} unmarked"
+      },
+      "correct": {
+        "tag": "Recorded",
+        "note": "The rehearsal has finished and the sheet is saved. Correcting leaves a change on the record.",
+        "save": "Save correction",
+        "discard": "Discard changes"
+      },
+      "form": {
+        "newTitle": "New rehearsal",
+        "editTitle": "Edit rehearsal",
+        "close": "Close the form",
+        "back": "Back",
+        "title": "Title",
+        "comment": "Comment",
+        "date": "Date",
+        "time": "Start time",
+        "duration": "Duration",
+        "durationHint": "Hours and minutes, in 24-hour format.",
+        "venue": "Location",
+        "venueCatalog": "Location from the catalog",
+        "venueHint": "From the location catalog. On the card it opens in the phone's maps app.",
+        "venuePlaceholder": "Pick a location…",
+        "venueNoOptions": "No locations in the catalog",
+        "groups": "Convoked groups",
+        "groupsPlaceholder": "Add a group…",
+        "groupsHint": "The convocation is by group; it is then adjusted person by person from the day panel.",
+        "groupsNoOptions": "No groups available",
+        "convocationRule": "On save the convocation will be exactly the union of the chosen groups: anyone added by hand who is not in those groups will drop off the list.",
+        "groupsEmpty": "The server returned no groups.",
+        "groupRemove": "Remove the group {{name}}",
+        "groupEmptyTag": "0 people",
+        "groupEmpty": "The group {{name}} has no active members: the rehearsal would be left with nobody convoked.",
+        "convoked_one": "Convoking {{count}} person from {{groups}}.",
+        "convoked_other": "Convoking {{count}} people from {{groups}}.",
+        "convokedNone": "No group is convoked yet.",
+        "submit": "Create rehearsal",
+        "save": "Save changes",
+        "creating": "Creating rehearsal…",
+        "cancel": "Cancel",
+        "attendanceTitle": "This rehearsal already has recorded attendance",
+        "attendanceBody": "Changing the groups keeps the marks of those still convoked and drops those of whoever leaves.",
+        "errors": {
+          "missingTitle": "Write a title.",
+          "missingDate": "Pick the date of the rehearsal.",
+          "invalidDate": "Write the date as dd/mm/yyyy.",
+          "pastDate": "The date cannot be earlier than today.",
+          "missingTime": "Pick the start time.",
+          "invalidTime": "Write the time as hh:mm.",
+          "missingDuration": "Say how long the rehearsal lasts.",
+          "invalidDuration": "Enter a duration greater than zero.",
+          "invalidDurationFormat": "Write the duration as hh:mm.",
+          "missingVenue": "Pick a location from the catalog.",
+          "missingGroups": "Pick at least one group."
+        },
+        "state": {
+          "title": "Rehearsal state",
+          "scheduledFor": "Scheduled for {{date}} at {{time}}",
+          "start": "Start rehearsal",
+          "close": "Close and record",
+          "cancel": "Cancel the rehearsal",
+          "reopen": "Reopen rehearsal"
+        },
+        "datePlaceholder": "dd/mm/yyyy",
+        "timePlaceholder": "hh:mm",
+        "durationPlaceholder": "hh:mm"
+      },
+      "remove": {
+        "action": "Delete the rehearsal",
+        "title": "Delete the rehearsal?",
+        "warning": "This cannot be undone.",
+        "body": "The rehearsal and its recorded attendance are deleted. People, groups and locations stay as they are.",
+        "facts_one": "{{convoked}} · {{count}} mark saved",
+        "facts_other": "{{convoked}} · {{count}} marks saved",
+        "confirm": "Yes, delete the rehearsal",
+        "mobileBody": "The rehearsal on {{date}} and the attendance of {{count}} people are deleted. This cannot be undone."
+      },
+      "convocation": {
+        "title": "Convocation",
+        "searchLabel": "Search people",
+        "searchPlaceholder": "Search by name or phone…",
+        "invited": "Convoked",
+        "available": "Can be added",
+        "groups_one": "{{count}} group",
+        "groups_other": "{{count}} groups",
+        "shown": "Showing {{shown}} of {{total}} · the rest stays in the list.",
+        "free": "free today",
+        "addLabel": "Add {{name}}",
+        "removeLabel": "Remove {{name}} from the convocation",
+        "pending": "Unapplied changes",
+        "added_one": "{{count}} added",
+        "added_other": "{{count}} added",
+        "removed_one": "{{count}} removed",
+        "removed_other": "{{count}} removed",
+        "apply": "Apply changes",
+        "noChanges": "No changes",
+        "note": "Whoever joins now starts as «Invited» until they answer. The marks of whoever leaves are dropped.",
+        "emptySearch": {
+          "title": "Nobody matches «{{query}}»",
+          "body": "Search by surname or by phone, or create the person from Members and come back.",
+          "action": "Go to Members"
+        }
+      },
+      "answer": {
+        "question": "Can you make it?",
+        "confirm": "Yes, I'll be there",
+        "decline": "I can't make it",
+        "cardConfirm": "I'm coming",
+        "cardDecline": "I can't come",
+        "label": "Your attendance",
+        "note": "Your answer is saved straight away. You can change it until the leader takes the register.",
+        "restNote": "Whoever runs the rehearsal keeps the rest of the list.",
+        "registered": "Recorded by the leader on {{date}} at {{time}}.",
+        "registeredShort": "recorded on {{date}}",
+        "readOnlyNote": "If you were marked by mistake, ask the leader: the musician does not rewrite the sheet.",
+        "pendingTag": "Your turn",
+        "notInvitedTag": "Not convoked",
+        "notInvited": "You are not on the convocation",
+        "notInvitedNote": "The leader of your group has not added you to this rehearsal yet. If you think you should be there, ask them."
+      },
+      "empty": {
+        "monthTitle": "No rehearsals in {{month}}",
+        "monthBody": "Schedule the first one and the month's agenda fills up on its own. You can convoke by group and adjust afterwards.",
+        "monthAction": "Schedule a rehearsal",
+        "dayTitle": "{{date}} has no rehearsals",
+        "dayBody": "Pick another day on the calendar or schedule one for this date.",
+        "dayAction": "Schedule for {{date}}",
+        "peopleTitle": "Nobody is convoked yet",
+        "peopleBody": "The groups of this rehearsal are empty. Add people by hand or check the groups in Settings.",
+        "peopleAction": "Add people",
+        "peopleGroups": "View groups",
+        "readOnlyTitle": "Only the leader marks attendance",
+        "readOnlyBody": "You can see the sheet but cannot change it. You can still give your own answer.",
+        "readOnlyTag": "Read only"
+      },
+      "failures": {
+        "create": "We could not create the rehearsal",
+        "update": "We could not save the rehearsal",
+        "remove": "We could not delete the rehearsal",
+        "attendance": "We could not save the attendance",
+        "convocation": "We could not apply the convocation",
+        "response": "We could not save your answer"
+      },
+      "action": {
+        "missingId": "We do not know which rehearsal to edit.",
+        "missingState": "Say which state the rehearsal moves to.",
+        "missingResponse": "Say what your answer is.",
+        "missingPersons": "Pick at least one person.",
+        "missingAttendance": "No attendance mark arrived.",
+        "invalidMarks": "There is an attendance mark we do not recognise."
+      },
+      "warnings": {
+        "convocationReduced": "On save the convocation becomes exactly the union of the chosen groups: {{removed}} people are dropped, {{retained}} stay and {{invited}} join."
+      }
+    }
   }
 }
