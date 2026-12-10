@@ -1160,7 +1160,11 @@ export interface components {
         };
         AuthResponse: {
             token: string;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Milliseconds until `token` expires (not seconds). A one-hour token answers `3600000`, and the token's own `exp - iat` is 3600 seconds.
+             * @example 3600000
+             */
             tokenExpiresIn: number;
             refreshToken: string;
         };
