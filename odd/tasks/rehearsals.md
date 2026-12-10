@@ -56,6 +56,28 @@ Feature document for Bloque 1 of the backend-contract sync: the band's rehearsal
 | Q7 | Un grupo sin miembros activos | aviso de convocatoria vacía |
 | Q8 | Dos sesiones de líder abiertas sobre el mismo ensayo | conflicto de planilla |
 
+### Restricciones del back que condicionan los datos
+
+Siete cosas del backend que cambian cómo se prepara cada caso. Salen de su propia entrega (`Banda #26`), no de una suposición.
+
+1. **Migraciones `V6`–`V8` ya aplicadas, sin vuelta atrás limpia.** `V6` creó `rehearsal_location` y `ensayo.location_id`; `V7` renombró `person_ensayo.attendance` a `attendance_legacy` y agregó `response`/`attendance` NOT NULL con default; `V8` sacó el default de la legacy. Sembrar por SQL exige `CAST(? AS public.member_response)` y `CAST(? AS public.attendance_mark)`; las columnas viejas quedaron opcionales y sin mapear.
+2. **Las marcas anteriores a la migración leen `response=INVITED`.** La columna vieja borraba la respuesta al marcar, así que la data histórica **no sirve** para el caso «confirmó y vino»: hay que crearlo —`respond` → `CONFIRMED`, después `takeAttendance` → `ATTENDED`—.
+3. **Editar un ensayo borra filas.** `PUT /rehearsals/{id}` deja la convocatoria en la unión exacta de los `groupIds`: quien sale pierde su fila y su marca. Si un caso necesita una marca que sobreviva, no se edita ese ensayo después.
+4. **Un ensayo cancelado sigue ocupando el horario.** El solapamiento es por fecha y duración y no excluye `CANCELLED`: «cancelo y reprogramo en el mismo horario» **no se puede probar**, el alta responde 400.
+5. **`rehearsal_location.name` es único**, sin distinguir mayúsculas en el servicio: dos sedes de prueba necesitan nombres distintos de verdad.
+6. **`takeAttendance` no crea filas.** Marcar a alguien no convocado da 400; hay que convocarlo antes.
+7. **`GET /rehearsals` devuelve todos los ensayos a un organizador**, sin filtro de fecha del servidor: el recorte del mes es nuestro, y es exactamente lo que B2 comprueba.
+
+### Cuentas: cómo se consiguen de verdad
+
+| Rol | Cómo se crea |
+| --- | --- |
+| `MUSICIAN` | `POST /auth/signup` con `invitationToken`; linkea la `Persona` por `phone`, y sin coincidencia no hay link |
+| `GROUP_LEADER` | No se registra: se nombra con `PUT /groups/{id}/leader`, que degrada al líder anterior |
+| `ADMIN` | No hay endpoint: viene del seed de la base |
+
+Consecuencia para A3 y A4: los dos líderes tienen que ser de **secciones distintas**, y es el segundo grupo del ensayo de prueba el que separa «puede marcar» de «solo lee».
+
 ### Casos
 
 **A · Acceso y permisos**
@@ -213,3 +235,4 @@ Los resultados se registran como entradas nuevas del `Log` con la fecha, agrupad
 - **L34 — QA escrita antes de probar.** El owner pide «probar todo y asegurarse de que funcione», así que la sección `## QA` fija **49 casos** en doce bloques —acceso y permisos, agenda, las cuatro caras, asistencia, convocatoria, alta y edición, borrado, ubicación, hora y zona, copia, responsive y accesibilidad, y errores— cada uno con su criterio de aceptación, más ocho datos que hay que dejar preparados en el back y cinco cuentas para los permisos. Se escribió antes de ejecutarla para que nadie improvise, y **no se ejecutó**: el back no estaba arriba (`localhost:8080` sin respuesta), y sin él toda pantalla degrada a su estado de error. Lo único observado en runtime hasta ahora: la app arranca, las cuatro rutas se registran y el proxy redirige al login de cada idioma.
 - **L35 — Los defectos del back se reportan.** Autorización del owner: si durante la QA aparece un error que es del back, se le reporta a su sesión. No se parchea en el front ni se disimula en la UI, y el reporte lleva verbo y endpoint, request exacto, respuesta exacta con `status` y `body`, fecha y hora, la línea del contrato 1.3.0 que incumple y qué se esperaba. Un caso solo se cierra con evidencia: captura o texto de la respuesta.
 - **L36 — Segunda entrega del back: `/users/` arreglado.** El back mandó el YAML a `vdc_react/docs/api/auth-openapi.yaml` (319 líneas de diff, todo alrededor de una ruta): `GET /users/` pasó de responder `User` —que en producción daba **500** por el `lateinit` de `User.person` y la recursión `person` ↔ `Person.user`— a `UserProfileResponse[]`, la misma forma que `/users/me` con `role`, `personId` y `groupId`, y con `name` cayendo al email cuando la cuenta no tiene persona. El schema `User` desapareció y con él el subgrafo que solo era alcanzable por ahí (`Category`, `Group`, `GrantedAuthority`, `Person`); los endpoints que sirven esas filas ya respondían `CategoryResponse`, `GroupResponse`, `PersonResponseDto` y `CatalogEntryResponse`, así que **nada de lo que este front lee cambió de forma**. Seis operaciones de ensayo ganaron `summary`/`description` con su regla. Sin cambios de path ni de `operationId` (48 y 68). Tipos regenerados y un solo consumidor del alias borrado: `allUsers`, que ahora devuelve `UserProfileResponse[]`. Verde: `tsc` 0, `lint` 0 sobre 119 archivos, 156 tests. Queda desbloqueado el punto de QA que decía que `/users/` devolvía 500.
+- **L37 — El back está arriba y sus restricciones entran en la QA.** Verificado por mi cuenta contra `http://localhost:8080`: `version: 1.3.0`, 48 paths, 401 sin token y 400 en login vacío. El back reportó siete restricciones que condicionan los datos de prueba —migraciones `V6`–`V8` aplicadas con columnas viejas sin mapear, la data histórica leyendo `response=INVITED`, la edición que borra filas, el horario de un ensayo cancelado que sigue ocupado, el nombre de sede único, `takeAttendance` que no crea filas y el listado sin filtro de fecha— y el mecanismo real de las cuentas: `signup` exige invitación y crea músicos, el líder se nombra con `PUT /groups/{id}/leader`, y el admin viene del seed. Las siete quedaron escritas en la checklist, junto con las cuentas, antes de ejecutar un solo caso.
