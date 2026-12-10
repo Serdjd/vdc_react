@@ -8,7 +8,6 @@ export type LoginUserRequest = Schemas["LoginUserRequest"];
 export type RegisterUserRequest = Schemas["RegisterUserRequest"];
 export type RefreshTokenRequest = Schemas["RefreshTokenRequest"];
 export type UserProfileResponse = Schemas["UserProfileResponse"];
-export type User = Schemas["User"];
 
 export type RehearsalRequestDto = Schemas["RehearsalRequestDto"];
 export type RehearsalResponseDto = Schemas["RehearsalResponseDto"];
