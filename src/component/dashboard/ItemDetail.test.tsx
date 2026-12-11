@@ -225,3 +225,88 @@ describe("ItemDetail tags", () => {
     expect(chipIds(card)).toEqual([1]);
   });
 });
+
+describe("ItemDetail history", () => {
+  /** The history card, found through its own heading. */
+  function historyCard(): HTMLElement {
+    const heading = screen
+      .getAllByRole("heading", { level: 2 })
+      .find(
+        (node) => node.textContent === i18n.t("dashboard.detail.historyTitle"),
+      );
+    if (!heading) throw new Error("the item's history card is not on the page");
+
+    const card = heading.closest("div.rounded-card");
+    if (!card) throw new Error("the history card has no card box");
+
+    return card as HTMLElement;
+  }
+
+  const WITH_HISTORY: ItemDetailView = {
+    ...DETAIL,
+    holder: "Ada Lovelace",
+    history: [
+      {
+        id: 1,
+        changedAt: "2026-12-11T10:00:00Z",
+        action: "assigned",
+        member: "Ada Lovelace",
+        location: null,
+        status: "ASSIGNED",
+        note: null,
+      },
+      {
+        id: 2,
+        changedAt: "2026-12-10T10:00:00Z",
+        action: "location_changed",
+        member: null,
+        location: "Bodega principal",
+        status: null,
+        note: "QA nota",
+      },
+      {
+        id: 3,
+        changedAt: "2026-12-09T10:00:00Z",
+        action: "assigned_by_someone_else",
+        member: null,
+        location: null,
+        status: null,
+        note: null,
+      },
+    ],
+  };
+
+  it("names every known movement in the page's language", () => {
+    renderWithI18n(<ItemDetail detail={WITH_HISTORY} options={OPTIONS} />);
+    const card = historyCard();
+
+    expect(
+      within(card).getByText(
+        i18n.t("dashboard.detail.historyActions.assigned"),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText(
+        i18n.t("dashboard.detail.historyActions.location_changed"),
+      ),
+    ).toBeInTheDocument();
+    expect(within(card).queryByText("location_changed")).toBeNull();
+  });
+
+  it("keeps the raw movement when the page has no copy for it", () => {
+    renderWithI18n(<ItemDetail detail={WITH_HISTORY} options={OPTIONS} />);
+    const card = historyCard();
+
+    expect(
+      within(card).getByText("assigned_by_someone_else"),
+    ).toBeInTheDocument();
+  });
+
+  it("says so when the item has no movements yet", () => {
+    renderWithI18n(<ItemDetail detail={DETAIL} options={OPTIONS} />);
+
+    expect(
+      within(historyCard()).getByText(i18n.t("dashboard.detail.noHistory")),
+    ).toBeInTheDocument();
+  });
+});

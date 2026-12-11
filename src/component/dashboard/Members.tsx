@@ -228,10 +228,13 @@ export default function Members({
             </label>
 
             {/* Both multi-value fields are tag editors: chips plus a catalog picker, no checkboxes.
-                A create form has nothing to preserve, so it carries no section marker. */}
+                They still declare their section markers: `member-action` reads the posted ids only
+                for a section that announced itself, so a create form without them would drop what
+                the user picked and store the member with no tags and no instruments. */}
             <div className="grid gap-4 sm:grid-cols-2">
               <TagEditor
                 name="tagIds"
+                sectionMarker={{ name: "tagSection" }}
                 label={t("dashboard.forms.member.tags")}
                 addLabel={t("dashboard.forms.addTag")}
                 removeLabel={(tagName) =>
@@ -246,6 +249,7 @@ export default function Members({
 
               <TagEditor
                 name="playedInstrumentTypeIds"
+                sectionMarker={{ name: "playedSection" }}
                 label={t("dashboard.forms.member.played")}
                 addLabel={t("dashboard.forms.addPlayed")}
                 removeLabel={(tagName) =>

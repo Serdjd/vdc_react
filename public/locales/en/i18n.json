@@ -168,6 +168,12 @@
       "holderTitle": "Current assignment",
       "noHolder": "The item is in storage, unassigned.",
       "historyTitle": "History",
+      "historyActions": {
+        "assigned": "Assigned",
+        "unassigned": "Returned to storage",
+        "location_changed": "Location changed",
+        "status_changed": "Status changed"
+      },
       "noHistory": "This item has no recorded movements yet.",
       "historyMember": "{{name}}"
     },

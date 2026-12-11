@@ -168,6 +168,12 @@
       "holderTitle": "Asignación actual",
       "noHolder": "El ítem está en el depósito, sin asignar.",
       "historyTitle": "Historial",
+      "historyActions": {
+        "assigned": "Asignado",
+        "unassigned": "Devuelto al depósito",
+        "location_changed": "Cambio de ubicación",
+        "status_changed": "Cambio de estado"
+      },
       "noHistory": "Este ítem todavía no tiene movimientos registrados.",
       "historyMember": "{{name}}"
     },
