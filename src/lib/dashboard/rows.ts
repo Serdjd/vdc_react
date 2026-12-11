@@ -37,7 +37,7 @@ export function toInventoryRow(item: InventoryItemResponse): InventoryRow {
  *
  * The spec declares `InventoryItemResponse.itemType` as an open string, so the two families the
  * dashboard knows are recognised case-insensitively and anything else stays `other` instead of
- * being guessed into one of them.
+ * being guessed into one of them. The uniform family travels as `costume`.
  */
 export function inventoryType(
   item: InventoryItemResponse,
@@ -45,7 +45,9 @@ export function inventoryType(
   const family = item.itemType?.toLowerCase();
 
   if (family === "instrument") return "instrument";
-  if (family === "uniform") return "uniform";
+  // The backend answers `costume` for what this dashboard calls the uniform family; `uniform` is
+  // accepted too so a rename on either side does not empty the tab again.
+  if (family === "uniform" || family === "costume") return "uniform";
 
   return "other";
 }
