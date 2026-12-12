@@ -30,6 +30,9 @@ const NONE = "—";
 does not carry is painted as the backend sent it instead of being dropped, because an untranslated
 event is still information and a hidden one is not.
  */
+// Keyed in lowercase and looked up after lowercasing the value: the backend sends the movement in
+// the same uppercase it uses everywhere else (`ASSIGNED`, `LOCATION_CHANGED`), and comparing the two
+// casings exactly is the trap that emptied the uniforms tab once already.
 const HISTORY_ACTIONS: Record<string, string> = {
   assigned: "dashboard.detail.historyActions.assigned",
   unassigned: "dashboard.detail.historyActions.unassigned",
@@ -722,8 +725,8 @@ export default function ItemDetail({
               >
                 <div className="flex flex-col gap-1">
                   <p className="text-ink text-sm">
-                    {HISTORY_ACTIONS[entry.action]
-                      ? t(HISTORY_ACTIONS[entry.action])
+                    {HISTORY_ACTIONS[entry.action.toLowerCase()]
+                      ? t(HISTORY_ACTIONS[entry.action.toLowerCase()])
                       : entry.action}
                   </p>
                   <p className="text-ink-2 text-xs">
