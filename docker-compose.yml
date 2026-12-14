@@ -1,0 +1,26 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        # Inlined by Next at build time (next.config.ts `env`), so changing it
+        # needs a rebuild: `docker-compose up --build`.
+        #
+        # Deliberately not `${BACKEND_URL}`: the dev `.env` sets that to
+        # localhost, which inside the container is the container itself.
+        BACKEND_URL: ${WEB_BACKEND_URL:-http://host.docker.internal:8080}
+    image: vdc-react:latest
+    container_name: vdc-react
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3030}:3030"
+    # Resolves host.docker.internal on Linux too, so the container can reach a
+    # backend running on the host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3030/es/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
