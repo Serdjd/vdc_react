@@ -168,6 +168,12 @@
       "holderTitle": "Current assignment",
       "noHolder": "The item is in storage, unassigned.",
       "historyTitle": "History",
+      "historyActions": {
+        "assigned": "Assigned",
+        "unassigned": "Returned to storage",
+        "location_changed": "Location changed",
+        "status_changed": "Status changed"
+      },
       "noHistory": "This item has no recorded movements yet.",
       "historyMember": "{{name}}"
     },
@@ -222,7 +228,8 @@
         "offline": "We could not reach the server. Try again in a moment.",
         "forbidden": "Your account is not allowed to make this change.",
         "invalid": "Some data is missing or invalid.",
-        "notFound": "That record no longer exists."
+        "notFound": "That record no longer exists.",
+        "attendanceChanged": "Somebody recorded the attendance while you were looking. The sheet has been refreshed: check the marks and save again."
       },
       "item": {
         "new": "New item",
@@ -372,7 +379,7 @@
     "loading": "Loading…",
     "rehearsals": {
       "title": "Rehearsals",
-      "subtitle": "The month on the left, the list of the chosen day on the right.",
+      "subtitle": "The month and the list of the chosen day.",
       "create": "Create rehearsal",
       "openLocation": "Open the location in the maps app",
       "markLabel": "Attendance for {{name}}",
@@ -451,8 +458,8 @@
           "saveAll": "The whole sheet of the rehearsal is saved.",
           "proposal": "Those who did not answer count as missed if you do not change them.",
           "recordedBy": "Recorded by {{name}} on {{date}} at {{time}}.",
-          "broken_one": "{{count}} of {{confirmed}} confirmations was not kept. That is the figure the leader wants to see.",
-          "broken_other": "{{count}} of {{confirmed}} confirmations were not kept. That is the figure the leader wants to see."
+          "broken_one": "Confirmed and missed: {{count}} of {{confirmed}}. That is the figure the leader wants to see.",
+          "broken_other": "Confirmed and missed: {{count}} of {{confirmed}}. That is the figure the leader wants to see."
         },
         "summary": {
           "convoked": "Invited",

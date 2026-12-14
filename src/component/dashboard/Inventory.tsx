@@ -376,7 +376,7 @@ export default function Inventory({
           <>
             {/* Below md the six columns would need a sideways scroll: each item becomes one
                 navigable row with its name, its context and its status word. */}
-            <ul className="divide-y divide-border md:hidden">
+            <ul className="divide-y divide-border lg:hidden">
               {filtered.map((row) => (
                 <li key={row.id}>
                   <Link
@@ -400,7 +400,7 @@ export default function Inventory({
               ))}
             </ul>
 
-            <table className="hidden w-full text-sm md:table">
+            <table className="hidden w-full text-sm lg:table">
               <thead>
                 <tr className="border-b border-border bg-canvas">
                   <th scope="col" className={TH}>

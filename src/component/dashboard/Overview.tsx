@@ -149,7 +149,7 @@ export default function Overview({
           <>
             {/* Below md the five columns would need a sideways scroll, so each assignment
                 becomes a row: what was assigned, to whom, and the status with its word. */}
-            <ul className="divide-y divide-border md:hidden">
+            <ul className="divide-y divide-border lg:hidden">
               {summary.assignments.map((assignment) => (
                 <li
                   key={assignment.key}
@@ -172,7 +172,7 @@ export default function Overview({
               ))}
             </ul>
 
-            <table className="hidden w-full text-sm md:table">
+            <table className="hidden w-full text-sm lg:table">
               <thead>
                 <tr className="border-b border-border bg-canvas">
                   <th scope="col" className={TH}>

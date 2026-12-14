@@ -146,12 +146,19 @@ export async function refreshWasAttempted(): Promise<boolean> {
   return Boolean(cookieStore.get(REFRESH_ATTEMPT_COOKIE)?.value);
 }
 
-/** Converts the backend `AuthResponse` into a session, `tokenExpiresIn` being relative seconds. */
+/**
+ * Converts the backend `AuthResponse` into a session.
+ *
+ * `tokenExpiresIn` arrives in **milliseconds** — a one-hour token answers `3600000`, and the token's
+ * own `exp - iat` is 3600 seconds. The contract documents the unit for exactly this reason: the
+ * field used to be read as seconds here, which put the recorded expiry forty-one days out and hid a
+ * session that had already expired from every proactive rotation.
+ */
 export function sessionFromAuthResponse(
   auth: AuthResponse,
   issuedAt = Date.now(),
 ): Session {
-  const lifetimeMs = Math.max(0, auth.tokenExpiresIn) * 1000;
+  const lifetimeMs = Math.max(0, auth.tokenExpiresIn);
 
   return {
     accessToken: auth.token,

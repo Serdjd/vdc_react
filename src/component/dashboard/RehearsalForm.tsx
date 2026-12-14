@@ -164,7 +164,9 @@ export default function RehearsalForm({
   const venueId = useId();
   const stateTitleId = useId();
 
-  const values = edit?.values ?? EMPTY_VALUES;
+  // A rejected write sends back what was typed: the inputs are uncontrolled and would re-render
+  // empty, so the sheet reseeds from the submission before falling back to the record.
+  const values = state?.values ?? edit?.values ?? EMPTY_VALUES;
   const agenda = `/${lng}/dashboard/rehearsals`;
   const code = state.status === "error" ? (state.code ?? "unknown") : null;
   // A code that names a field belongs to that field, and is not repeated in the banner.

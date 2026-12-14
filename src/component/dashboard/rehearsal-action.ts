@@ -54,6 +54,17 @@ import { languages } from "@/lib/i18n/setting";
  *   the action answers `warning` with the whole recount instead of pretending the save was neutral.
  */
 
+/** What the create and edit sheet sent, so a rejected write can paint it back instead of losing it. */
+export interface RehearsalFormValues {
+  title: string;
+  comment: string;
+  date: string;
+  time: string;
+  duration: string;
+  venueId: number | null;
+  groupIds: number[];
+}
+
 export interface RehearsalActionState {
   status: "idle" | "warning" | "error";
   code?:
@@ -84,6 +95,7 @@ export interface RehearsalActionState {
   rehearsalId?: number;
   /** Who the write kept, dropped and invited: what the edit sheet has to warn about. */
   convocation?: ConvocationRecount;
+  values?: RehearsalFormValues;
   /** The delta a convocation write really applied, for the sheet to confirm it. */
   applied?: ConvocationDelta;
 }
@@ -147,9 +159,15 @@ export async function rehearsalAction(
 
   switch (operation) {
     case "create":
-      return createRehearsalWrite(formData);
+      return withSubmittedValues(
+        await createRehearsalWrite(formData),
+        formData,
+      );
     case "update":
-      return updateRehearsalWrite(formData);
+      return withSubmittedValues(
+        await updateRehearsalWrite(formData),
+        formData,
+      );
     case "state":
       return moveState(formData);
     case "attendance":
@@ -165,6 +183,44 @@ export async function rehearsalAction(
     case "delete":
       return deleteOne(formData);
   }
+}
+
+/**
+ * Carries the sheet's values back with the outcome.
+ *
+ * The inputs are uncontrolled and seeded from props, so a rejected write re-renders them empty:
+ * six filled fields and a server-side rejection cost the leader everything they typed.
+ */
+function withSubmittedValues(
+  state: RehearsalActionState,
+  formData: FormData,
+): RehearsalActionState {
+  return {
+    ...state,
+    values: {
+      title: readField(formData, "title"),
+      comment: readField(formData, "comment"),
+      date: readField(formData, "date"),
+      time: readField(formData, "time"),
+      duration: readField(formData, "duration"),
+      venueId: readVenueId(formData),
+      groupIds: readGroupIds(formData),
+    },
+  };
+}
+
+function readVenueId(formData: FormData): number | null {
+  const raw = readField(formData, "locationId");
+  const id = Number(raw);
+
+  return raw !== "" && Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function readGroupIds(formData: FormData): number[] {
+  return formData
+    .getAll("groupIds")
+    .map((value) => Number(value.toString().trim()))
+    .filter((id) => Number.isInteger(id) && id > 0);
 }
 
 /** Schedules a rehearsal for the groups the form convokes. */
@@ -500,7 +556,13 @@ function readSheet(formData: FormData): AttendanceSheetRow[] | null {
 
     const chosen = readField(formData, `mark-${personId}`);
 
-    if (chosen !== "" && chosen !== "ATTENDED" && chosen !== "MISSES") {
+    // An empty field means "not touched"; `PENDING` is the leader clearing a mark on purpose.
+    if (
+      chosen !== "" &&
+      chosen !== "PENDING" &&
+      chosen !== "ATTENDED" &&
+      chosen !== "MISSES"
+    ) {
       return null;
     }
 

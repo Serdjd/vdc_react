@@ -60,7 +60,10 @@ const INVITATION_STEP = 0;
 const PERSON_STEP = 1;
 const ACCESS_STEP = 2;
 
-const INVITATION_PATTERN = /^CMP-\d{4}-[0-9A-Z]+$/i;
+// The backend issues UUIDs; the `CMP-…` form is the older one and still accepted. Anything else
+// is left for the server to reject, which answers a precise `detail` per case.
+const INVITATION_PATTERN =
+  /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|CMP-\d{4}-[0-9A-Z]+)$/i;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**

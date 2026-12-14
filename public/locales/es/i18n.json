@@ -168,6 +168,12 @@
       "holderTitle": "Asignación actual",
       "noHolder": "El ítem está en el depósito, sin asignar.",
       "historyTitle": "Historial",
+      "historyActions": {
+        "assigned": "Asignado",
+        "unassigned": "Devuelto al depósito",
+        "location_changed": "Cambio de ubicación",
+        "status_changed": "Cambio de estado"
+      },
       "noHistory": "Este ítem todavía no tiene movimientos registrados.",
       "historyMember": "{{name}}"
     },
@@ -222,7 +228,8 @@
         "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato.",
         "forbidden": "Tu cuenta no tiene permiso para este cambio.",
         "invalid": "Faltan datos o alguno no es válido.",
-        "notFound": "Ese registro ya no existe."
+        "notFound": "Ese registro ya no existe.",
+        "attendanceChanged": "Alguien registró la asistencia mientras mirabas. La planilla se ha actualizado: revisa las marcas y vuelve a guardar."
       },
       "item": {
         "new": "Nuevo ítem",
@@ -372,7 +379,7 @@
     "loading": "Cargando…",
     "rehearsals": {
       "title": "Ensayos",
-      "subtitle": "El mes a la izquierda, la lista del día elegido a la derecha.",
+      "subtitle": "El mes y la lista del día elegido.",
       "create": "Crear ensayo",
       "openLocation": "Abrir la ubicación en la app de mapas",
       "markLabel": "Asistencia de {{name}}",
@@ -451,8 +458,8 @@
           "saveAll": "Se guarda la lista completa del ensayo.",
           "proposal": "Los que no respondieron cuentan como falta si no los cambias.",
           "recordedBy": "La registró {{name}} el {{date}} a las {{time}}.",
-          "broken_one": "{{count}} de {{confirmed}} confirmaciones no se cumplió. Ese es el dato que el líder quiere ver.",
-          "broken_other": "{{count}} de {{confirmed}} confirmaciones no se cumplieron. Ese es el dato que el líder quiere ver."
+          "broken_one": "Confirmaciones incumplidas: {{count}} de {{confirmed}}. Ese es el dato que el líder quiere ver.",
+          "broken_other": "Confirmaciones incumplidas: {{count}} de {{confirmed}}. Ese es el dato que el líder quiere ver."
         },
         "summary": {
           "convoked": "Convocados",

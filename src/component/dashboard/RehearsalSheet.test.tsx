@@ -282,7 +282,7 @@ describe("RehearsalSheet live", () => {
     expect(markValue(markGroup("Iván Garrido"), "ATTENDED")).toBe("false");
   });
 
-  it("posts the mark the leader chose and clears it when pressed again", async () => {
+  it("posts the mark the leader chose, and PENDING when pressed again", async () => {
     const user = userEvent.setup();
     const { container } = renderWithI18n(
       <RehearsalSheet detail={detailFor({ face: "live" })} />,
@@ -306,7 +306,7 @@ describe("RehearsalSheet live", () => {
         name: t("dashboard.rehearsals.attendance.MISSES"),
       }),
     );
-    expect(field?.value).toBe("");
+    expect(field?.value).toBe("PENDING");
     expect(markValue(group, "MISSES")).toBe("false");
   });
 

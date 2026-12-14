@@ -1,0 +1,181 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { i18n, i18nReady, renderWithI18n } from "@/test/render";
+import Members from "./Members";
+import type { MemberFormOptions, MemberRow } from "./view";
+
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ lng: "es" }),
+}));
+
+vi.mock("./member-action", () => ({
+  memberAction: vi.fn(async () => ({ status: "idle" })),
+}));
+
+const ROWS: MemberRow[] = [
+  {
+    id: 3,
+    name: "Jorge Iván Peña",
+    phone: "5512345682",
+    federated: true,
+    group: "Metales",
+    tags: [],
+    playedInstrumentTypes: ["tuba"],
+    holds: { instruments: 1, uniforms: 0 },
+    tagRefs: [],
+    playedRefs: [{ id: 4, label: "tuba" }],
+  },
+  {
+    id: 7,
+    name: "Valeria Núñez",
+    phone: null,
+    federated: false,
+    group: "Color Guard",
+    tags: [],
+    playedInstrumentTypes: ["flauta"],
+    holds: { instruments: 0, uniforms: 2 },
+    tagRefs: [],
+    playedRefs: [{ id: 9, label: "flauta" }],
+  },
+];
+
+const OPTIONS: MemberFormOptions = {
+  groups: [
+    { id: 2, label: "Maderas" },
+    { id: 4, label: "Metales" },
+  ],
+  tags: [{ id: 2, label: "Nuevo" }],
+  playedInstrumentTypes: [{ id: 9, label: "flauta" }],
+};
+
+/** The create panel, found through the button that opens it. */
+async function openCreatePanel(): Promise<HTMLElement> {
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", { name: i18n.t("dashboard.forms.member.new") }),
+  );
+
+  const heading = screen
+    .getAllByRole("heading", { level: 2 })
+    .find(
+      (node) => node.textContent === i18n.t("dashboard.forms.member.newTitle"),
+    );
+  if (!heading) throw new Error("the create panel is not on the page");
+
+  const panel = heading.closest("section");
+  if (!panel) throw new Error("the create panel has no box");
+
+  return panel as HTMLElement;
+}
+
+/** The ids of one multi-value field, as the Server Action reads them. */
+function hiddenIds(scope: HTMLElement, name: string): number[] {
+  return [
+    ...scope.querySelectorAll<HTMLInputElement>(
+      `input[type="hidden"][name="${name}"]`,
+    ),
+  ].map((input) => Number(input.value));
+}
+
+/** Adds one entry of a tag editor through its own picker. */
+async function addChoice(
+  scope: HTMLElement,
+  label: string,
+  option: string,
+): Promise<void> {
+  const user = userEvent.setup();
+  await user.click(within(scope).getByRole("combobox", { name: label }));
+  await user.click(await screen.findByRole("option", { name: option }));
+}
+
+beforeAll(async () => {
+  await i18nReady;
+});
+
+describe("Members list", () => {
+  it("draws the four columns and the count of what the list shows", () => {
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+
+    expect(
+      screen.getAllByRole("columnheader").map((cell) => cell.textContent),
+    ).toEqual([
+      i18n.t("dashboard.membersPage.columns.name"),
+      i18n.t("dashboard.membersPage.columns.group"),
+      i18n.t("dashboard.membersPage.columns.instruments"),
+      i18n.t("dashboard.membersPage.columns.uniforms"),
+    ]);
+    expect(
+      screen.getByText(i18n.t("dashboard.membersPage.count", { count: 2 })),
+    ).toBeInTheDocument();
+  });
+
+  it("filters the rows by group and restores them with the all-groups entry", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+    // The list paints a navigable row per member below md and the table above it, so the
+    // assertions stay on the table and do not count both.
+    const table = () => within(screen.getByRole("table"));
+
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.membersPage.filters.group"),
+      }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Color Guard" }),
+    );
+
+    expect(
+      screen.getByText(i18n.t("dashboard.membersPage.count", { count: 1 })),
+    ).toBeInTheDocument();
+    expect(table().getByText("Valeria Núñez")).toBeInTheDocument();
+    expect(table().queryByText("Jorge Iván Peña")).toBeNull();
+
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.membersPage.filters.group"),
+      }),
+    );
+    await user.click(
+      await screen.findByRole("option", {
+        name: i18n.t("dashboard.membersPage.filters.allGroups"),
+      }),
+    );
+
+    expect(table().getByText("Jorge Iván Peña")).toBeInTheDocument();
+  });
+});
+
+describe("Members create panel", () => {
+  it("declares the two multi-value sections so the action reads what the form shows", async () => {
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+    const panel = await openCreatePanel();
+
+    await addChoice(panel, i18n.t("dashboard.forms.member.played"), "flauta");
+    await addChoice(panel, i18n.t("dashboard.forms.tags"), "Nuevo");
+
+    // Without the markers `member-action` keeps the member's stored values, and a new member has
+    // none: the tags and instruments of the form were silently dropped on create.
+    expect(
+      panel.querySelector<HTMLInputElement>('input[name="playedSection"]')
+        ?.value,
+    ).toBe("1");
+    expect(
+      panel.querySelector<HTMLInputElement>('input[name="tagSection"]')?.value,
+    ).toBe("1");
+    expect(hiddenIds(panel, "playedInstrumentTypeIds")).toEqual([9]);
+    expect(hiddenIds(panel, "tagIds")).toEqual([2]);
+  });
+
+  it("sends no ids when the user picked nothing", async () => {
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+    const panel = await openCreatePanel();
+
+    expect(hiddenIds(panel, "playedInstrumentTypeIds")).toEqual([]);
+    expect(hiddenIds(panel, "tagIds")).toEqual([]);
+    expect(
+      panel.querySelector<HTMLInputElement>('input[name="fullName"]')?.value,
+    ).toBe("");
+  });
+});

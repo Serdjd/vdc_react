@@ -23,6 +23,23 @@ import {
 
 const NONE = "—";
 
+/**
+ * The movements the history knows, mapped to their copy key.
+ *
+ * The wire declares `action` as an open string, so the map is not the whole universe: a value it
+does not carry is painted as the backend sent it instead of being dropped, because an untranslated
+event is still information and a hidden one is not.
+ */
+// Keyed in lowercase and looked up after lowercasing the value: the backend sends the movement in
+// the same uppercase it uses everywhere else (`ASSIGNED`, `LOCATION_CHANGED`), and comparing the two
+// casings exactly is the trap that emptied the uniforms tab once already.
+const HISTORY_ACTIONS: Record<string, string> = {
+  assigned: "dashboard.detail.historyActions.assigned",
+  unassigned: "dashboard.detail.historyActions.unassigned",
+  location_changed: "dashboard.detail.historyActions.location_changed",
+  status_changed: "dashboard.detail.historyActions.status_changed",
+};
+
 /** The submit action of a detail form: full width under the field on a phone, inline from sm. */
 const SUBMIT_CLASS = "w-full sm:w-auto sm:self-start";
 
@@ -707,7 +724,11 @@ export default function ItemDetail({
                 className="flex min-h-16 flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 sm:px-5"
               >
                 <div className="flex flex-col gap-1">
-                  <p className="text-ink text-sm">{entry.action}</p>
+                  <p className="text-ink text-sm">
+                    {HISTORY_ACTIONS[entry.action.toLowerCase()]
+                      ? t(HISTORY_ACTIONS[entry.action.toLowerCase()])
+                      : entry.action}
+                  </p>
                   <p className="text-ink-2 text-xs">
                     {[
                       entry.member &&
