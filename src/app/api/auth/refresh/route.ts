@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { localPath, loginPathFor } from "@/lib/auth/refresh";
+import { localPath, loginPathFor, originFromHeaders } from "@/lib/auth/refresh";
 import { exchangeSession, type RotationOutcome } from "@/lib/auth/rotation";
 import {
   expiredSessionCookies,
@@ -37,9 +37,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // cookies stay and the browser goes back to `next` with the attempt marker: that render degrades
   // instead of bouncing here, and the user keeps a session that may still be good.
   const destination = outcome.status === "rejected" ? loginPathFor(next) : next;
-  const response = NextResponse.redirect(
-    new URL(destination, request.nextUrl.origin),
-  );
+  // Not `request.nextUrl.origin`: that is the bind address (`0.0.0.0` in the container).
+  const origin = originFromHeaders(request.headers, request.nextUrl.origin);
+  const response = NextResponse.redirect(new URL(destination, origin));
 
   for (const cookie of cookiesFor(outcome)) {
     response.cookies.set(cookie.name, cookie.value, cookie.options);

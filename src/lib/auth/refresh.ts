@@ -46,3 +46,33 @@ export function loginPathFor(next: string): string {
 
   return `/${language}/login`;
 }
+
+/**
+ * Origin the browser dialled, rebuilt from the request headers.
+ *
+ * `request.nextUrl.origin` reports the address the server bound to, which in a container is
+ * `0.0.0.0`; a redirect built on it leaves the site. The `Host` header carries the address the
+ * browser used, `X-Forwarded-Host` carries it when a proxy rewrote it, and `X-Forwarded-Proto`
+ * carries the scheme when a proxy terminated TLS.
+ */
+export function originFromHeaders(headers: Headers, fallback: string): string {
+  const host = firstValue(
+    headers.get("x-forwarded-host") ?? headers.get("host"),
+  );
+
+  if (!host) return fallback;
+
+  const scheme =
+    firstValue(headers.get("x-forwarded-proto")) ??
+    new URL(fallback).protocol.replace(":", "");
+
+  return `${scheme}://${host}`;
+}
+
+/** First non-empty entry of a header a proxy may send as a comma-separated list. */
+function firstValue(value: string | null): string | undefined {
+  return (value ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .find(Boolean);
+}
