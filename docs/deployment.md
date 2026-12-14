@@ -23,8 +23,9 @@ Local development keeps using `docker-compose.yml` (`docker-compose up --build`)
 | --- | --- | --- |
 | `DOCKERHUB_REPOSITORY` | `serdjd/vdc-web` | Image name without the registry prefix. |
 | `WEB_BACKEND_URL` | `http://host.docker.internal:8080` | `BACKEND_URL` baked into the image. See the warning below. |
-| `WEB_PUBLIC_URL` | `http://127.0.0.1:3030` | URL the deploy workflow polls for health. Set it to the Tunnel hostname when there is one. |
+| `WEB_PUBLIC_URL` | `http://127.0.0.1:3030` | URL the deploy workflow polls for health. On a runner that is not the Portainer host, set it to the host's published address (`http://192.168.0.253:3030`) or to the Tunnel hostname. |
 | `DEPLOY_RUNS_ON` | `self-hosted` | Runner label for the deploy job. Set it to `ubuntu-latest` only if Portainer is reachable from GitHub. |
+| `PORTAINER_TLS_INSECURE` | unset | `true` makes the webhook call skip certificate verification. Portainer's 9443 serves a Let's Encrypt leaf without the intermediate, so `curl` fails with exit 60 against it. |
 
 ### `BACKEND_URL` is baked at build time
 
@@ -54,6 +55,10 @@ as long as the container can reach it.
 4. Deploy the stack, then open the stack -> Webhooks -> create one and copy its
    URL (`http://192.168.0.253:9000/api/webhooks/<uuid>`).
 5. Repository secret: `PORTAINER_WEBHOOK_URL` = that URL.
+
+If Portainer only answers on `9443` with a certificate `curl` cannot verify, set the
+variable `PORTAINER_TLS_INSECURE=true`; the deploy log prints when verification was
+skipped.
 
 The webhook redeploys the stack and pulls the image again. That is what makes
 `latest` move; without a webhook the stack keeps the image it already has.

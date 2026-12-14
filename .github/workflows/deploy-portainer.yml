@@ -31,6 +31,9 @@ jobs:
     environment: production
     env:
       PORTAINER_WEBHOOK_URL: ${{ secrets.PORTAINER_WEBHOOK_URL }}
+      # Portainer's 9443 answers with a Let's Encrypt leaf and no intermediate, so
+      # curl fails to verify it. Set the variable to `true` for a LAN Portainer.
+      PORTAINER_TLS_INSECURE: ${{ vars.PORTAINER_TLS_INSECURE }}
       # Public Tunnel hostname if there is one; otherwise the port published on
       # the Portainer host, which is where a self-hosted runner reaches it.
       WEB_URL: ${{ vars.WEB_PUBLIC_URL || 'http://127.0.0.1:3030' }}
@@ -43,8 +46,13 @@ jobs:
             echo "::error::Missing secret PORTAINER_WEBHOOK_URL (Portainer -> Stacks -> vdc -> Webhooks)."
             exit 1
           fi
+          tls=()
+          if [ "${PORTAINER_TLS_INSECURE:-}" = "true" ]; then
+            tls=(-k)
+            echo "TLS verification disabled for this call (PORTAINER_TLS_INSECURE=true)."
+          fi
           body=$(mktemp)
-          code=$(curl -sS -o "$body" -w '%{http_code}' -X POST --max-time 60 "$PORTAINER_WEBHOOK_URL")
+          code=$(curl -sS ${tls[@]+"${tls[@]}"} -o "$body" -w '%{http_code}' -X POST --max-time 60 "$PORTAINER_WEBHOOK_URL")
           echo "Portainer answered HTTP $code"
           cat "$body"; echo
           case "$code" in
