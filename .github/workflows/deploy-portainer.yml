@@ -1,9 +1,11 @@
 name: Deploy to Portainer
 
 # Fires after a successful publish, or by hand.
-# Calls the Portainer stack webhook (Community edition supports it) and then
-# waits for the web to answer again: a webhook that is accepted is not a
-# deployment that worked.
+# Portainer CE has no stack webhook for compose stacks that do not come from
+# Git, so the deploy updates the stack through its API: PUT /api/stacks/{id}
+# with this repository's deploy/portainer-stack.yml. Portainer answers as soon
+# as it accepts the update and deploys in the background, so the job then waits
+# for the web to answer again.
 on:
   workflow_run:
     workflows: [Publish image]
@@ -30,34 +32,60 @@ jobs:
     runs-on: ${{ vars.DEPLOY_RUNS_ON || 'self-hosted' }}
     environment: production
     env:
-      PORTAINER_WEBHOOK_URL: ${{ secrets.PORTAINER_WEBHOOK_URL }}
-      # Portainer's 9443 answers with a Let's Encrypt leaf and no intermediate, so
-      # curl fails to verify it. Set the variable to `true` for a LAN Portainer.
+      PORTAINER_URL: ${{ vars.PORTAINER_URL || 'https://192.168.0.253:9443' }}
+      PORTAINER_STACK_ID: ${{ vars.PORTAINER_STACK_ID || '96' }}
+      PORTAINER_ENDPOINT_ID: ${{ vars.PORTAINER_ENDPOINT_ID || '2' }}
+      # Portainer's 9443 answers with a Let's Encrypt leaf and no intermediate,
+      # so curl fails to verify it. Set the variable to `true` for a LAN Portainer.
       PORTAINER_TLS_INSECURE: ${{ vars.PORTAINER_TLS_INSECURE }}
+      PORTAINER_API_TOKEN: ${{ secrets.PORTAINER_API_TOKEN }}
+      CLOUDFLARE_TUNNEL_TOKEN: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}
       # Public Tunnel hostname if there is one; otherwise the port published on
       # the Portainer host, which is where a self-hosted runner reaches it.
       WEB_URL: ${{ vars.WEB_PUBLIC_URL || 'http://127.0.0.1:3030' }}
       CONTAINER_NAME: vdc-web
     steps:
-      - name: Trigger the Portainer stack webhook
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Update the Portainer stack
         run: |
           set -euo pipefail
-          if [ -z "${PORTAINER_WEBHOOK_URL}" ]; then
-            echo "::error::Missing secret PORTAINER_WEBHOOK_URL (Portainer -> Stacks -> vdc -> Webhooks)."
-            exit 1
-          fi
+          for name in PORTAINER_API_TOKEN CLOUDFLARE_TUNNEL_TOKEN; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing secret $name."
+              exit 1
+            fi
+          done
+
           tls=()
           if [ "${PORTAINER_TLS_INSECURE:-}" = "true" ]; then
             tls=(-k)
             echo "TLS verification disabled for this call (PORTAINER_TLS_INSECURE=true)."
           fi
-          body=$(mktemp)
-          code=$(curl -sS ${tls[@]+"${tls[@]}"} -o "$body" -w '%{http_code}' -X POST --max-time 60 "$PORTAINER_WEBHOOK_URL")
+
+          # JSON-escape the stack file without assuming jq or python on the runner.
+          payload=$(mktemp)
+          response=$(mktemp)
+          {
+            printf '{"stackFileContent":"'
+            sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/$/\\n/' deploy/portainer-stack.yml | tr -d '\n'
+            printf '","env":[{"name":"CLOUDFLARE_TUNNEL_TOKEN","value":"'
+            printf '%s' "$CLOUDFLARE_TUNNEL_TOKEN" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+            printf '"}],"repullImageAndRedeploy":true,"prune":false}'
+          } > "$payload"
+
+          code=$(curl -sS ${tls[@]+"${tls[@]}"} -o "$response" -w '%{http_code}' \
+            -X PUT \
+            -H "X-API-Key: $PORTAINER_API_TOKEN" \
+            -H 'Content-Type: application/json' \
+            --data @"$payload" --max-time 60 \
+            "$PORTAINER_URL/api/stacks/$PORTAINER_STACK_ID?endpointId=$PORTAINER_ENDPOINT_ID")
           echo "Portainer answered HTTP $code"
-          cat "$body"; echo
+          head -c 600 "$response"; echo
           case "$code" in
             2*) ;;
-            *) echo "::error::Portainer refused the redeploy (HTTP $code)."; exit 1 ;;
+            *) echo "::error::Portainer refused the stack update (HTTP $code)."; exit 1 ;;
           esac
 
       - name: Wait for the web to answer again

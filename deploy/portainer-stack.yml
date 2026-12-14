@@ -1,17 +1,21 @@
-# Stack definition for Portainer (Stacks -> Add stack -> Web editor).
+# Stack `vdc-web` for Portainer (id 96, endpoint 2).
 #
-# The image is built and pushed by .github/workflows/docker-publish.yml and
-# redeployed by .github/workflows/deploy-portainer.yml through this stack's
-# webhook. There is no `build:` section on purpose: Portainer only pulls.
+# .github/workflows/deploy-portainer.yml sends this file to
+# PUT /api/stacks/96?endpointId=2 on every publish, so this is the source of
+# truth for the running stack. There is no `build:` section: Portainer pulls.
+#
+# The Cloudflare Tunnel token is not here: it lives in the stack environment as
+# CLOUDFLARE_TUNNEL_TOKEN (a Portainer stack variable and a GitHub secret) and
+# the workflow sends it with every update.
 services:
-  web:
-    image: ${WEB_IMAGE:-docker.io/serdjd/vdc-web:latest}
+  app:
+    image: docker.io/serdjd/vdc-web:latest
     container_name: vdc-web
-    restart: unless-stopped
+    restart: always
     ports:
-      - "${WEB_PORT:-3030}:3030"
-    # Lets the Next server reach a backend published on the Docker host by
-    # host.docker.internal, which is the default BACKEND_URL baked into the image.
+      - "3030:3030"
+    # The Next server reaches the backend published on the Docker host by
+    # host.docker.internal, which is the BACKEND_URL baked into the image.
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
@@ -20,3 +24,12 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: always
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - app
