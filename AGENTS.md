@@ -14,13 +14,14 @@ pnpm test      # vitest run (jsdom + Testing Library)
 ```
 - **pnpm is canonical** (`pnpm-lock.yaml`, Dockerfile). A stale `package-lock.json` is also tracked — never run `npm install`/`npm ci`; it desyncs the tree.
 - No `typecheck` script: use `pnpm exec tsc --noEmit`.
-- Tests: vitest + jsdom + Testing Library (`vitest.config.ts`, `src/test/setup.ts`). Test files are `src/**/*.test.ts[x]`; components that read copy render through `renderWithI18n` (`src/test/render.tsx`). Tests cover component behaviour (no layout engine in jsdom), so visual/layout claims still need the dev server. No CI.
+- Tests: vitest + jsdom + Testing Library (`vitest.config.ts`, `src/test/setup.ts`). Test files are `src/**/*.test.ts[x]`; components that read copy render through `renderWithI18n` (`src/test/render.tsx`). Tests cover component behaviour (no layout engine in jsdom), so visual/layout claims still need the dev server. No test workflow in CI.
 
 ## Environment
 - `BACKEND_URL` (default `http://localhost:8080`) is read only in server code: `src/lib/api/config.ts` (`backendBaseUrl`) and `src/lib/auth/rotation.ts` (through this client). No client component may import them.
 - `next.config.ts` copies it into `env`, so it is **inlined at build time**; changing it on a running container has no effect. Docker passes it as a build `ARG`.
 - `.env*` is gitignored (`.env.example` exists). The root layout also calls `dotenv.config()`; don't add more dotenv wiring.
-- Docker: `output: "standalone"`, runs `node server.js` on **port 3030** (not 3000).
+- Docker: `output: "standalone"`, runs `node server.js` on **port 3030** (not 3000). `docker-compose.yml` builds locally; `deploy/portainer-stack.yml` is the image-only stack for the server.
+- CI/CD: GitHub Actions publishes the image to Docker Hub (`docker-publish.yml`) and redeploys the Portainer stack through its webhook (`deploy-portainer.yml`). Setup, secrets and the self-hosted runner: `docs/deployment.md`.
 
 ## Routing and auth
 - All pages live under `src/app/[lng]/`. In Next 16 `params` is a Promise — `await params`.

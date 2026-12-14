@@ -1,0 +1,81 @@
+name: Deploy to Portainer
+
+# Fires after a successful publish, or by hand.
+# Calls the Portainer stack webhook (Community edition supports it) and then
+# waits for the web to answer again: a webhook that is accepted is not a
+# deployment that worked.
+on:
+  workflow_run:
+    workflows: [Publish image]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    # Portainer listens on a private LAN address (192.168.0.253), which a
+    # GitHub-hosted runner cannot reach: the default is a self-hosted runner on
+    # the server. Expose Portainer through a Tunnel and set the repository
+    # variable DEPLOY_RUNS_ON to `ubuntu-latest` to move it back to GitHub.
+    runs-on: ${{ vars.DEPLOY_RUNS_ON || 'self-hosted' }}
+    environment: production
+    env:
+      PORTAINER_WEBHOOK_URL: ${{ secrets.PORTAINER_WEBHOOK_URL }}
+      # Public Tunnel hostname if there is one; otherwise the port published on
+      # the Portainer host, which is where a self-hosted runner reaches it.
+      WEB_URL: ${{ vars.WEB_PUBLIC_URL || 'http://127.0.0.1:3030' }}
+      CONTAINER_NAME: vdc-web
+    steps:
+      - name: Trigger the Portainer stack webhook
+        run: |
+          set -euo pipefail
+          if [ -z "${PORTAINER_WEBHOOK_URL}" ]; then
+            echo "::error::Missing secret PORTAINER_WEBHOOK_URL (Portainer -> Stacks -> vdc -> Webhooks)."
+            exit 1
+          fi
+          body=$(mktemp)
+          code=$(curl -sS -o "$body" -w '%{http_code}' -X POST --max-time 60 "$PORTAINER_WEBHOOK_URL")
+          echo "Portainer answered HTTP $code"
+          cat "$body"; echo
+          case "$code" in
+            2*) ;;
+            *) echo "::error::Portainer refused the redeploy (HTTP $code)."; exit 1 ;;
+          esac
+
+      - name: Wait for the web to answer again
+        run: |
+          set -euo pipefail
+          target="${WEB_URL%/}/es/login"
+          for attempt in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$target" || true)
+            if [ "$code" = "200" ]; then
+              echo "GET $target -> 200 on attempt $attempt"
+              exit 0
+            fi
+            echo "attempt $attempt: GET $target -> ${code:-no answer}"
+            sleep 10
+          done
+          echo "::error::$target never answered 200 after the redeploy."
+          exit 1
+
+      - name: Report container health
+        if: always()
+        run: |
+          set -euo pipefail
+          if ! command -v docker >/dev/null 2>&1; then
+            echo "docker is not available on this runner, skipping container inspection."
+            exit 0
+          fi
+          docker inspect --format \
+            'container={{.Name}} image={{.Config.Image}} state={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} image_id={{.Image}}' \
+            "$CONTAINER_NAME" || echo "container $CONTAINER_NAME not found on this host"

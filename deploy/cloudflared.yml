@@ -1,0 +1,25 @@
+# Optional: Cloudflare Tunnel for the web, as its own Portainer stack.
+#
+# The ingress rule lives in the Cloudflare Zero Trust dashboard
+# (Networks -> Tunnels -> Public hostname), not here. Point it at the port the
+# web stack publishes on the host:
+#
+#   Public hostname: banda.example.com
+#   Service:         http://host.docker.internal:3030
+#
+# host.docker.internal works because of extra_hosts below; it reaches the web
+# container through the port published by deploy/portainer-stack.yml.
+#
+# The Tunnel only carries the browser traffic. It does not change BACKEND_URL:
+# the Next server calls the backend itself, so that address is baked into the
+# image at build time by the publish workflow.
+services:
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: vdc-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in the stack environment}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

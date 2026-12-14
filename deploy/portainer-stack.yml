@@ -1,0 +1,22 @@
+# Stack definition for Portainer (Stacks -> Add stack -> Web editor).
+#
+# The image is built and pushed by .github/workflows/docker-publish.yml and
+# redeployed by .github/workflows/deploy-portainer.yml through this stack's
+# webhook. There is no `build:` section on purpose: Portainer only pulls.
+services:
+  web:
+    image: ${WEB_IMAGE:-docker.io/serdjd/vdc-web:latest}
+    container_name: vdc-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3030}:3030"
+    # Lets the Next server reach a backend published on the Docker host by
+    # host.docker.internal, which is the default BACKEND_URL baked into the image.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3030/es/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
