@@ -10,8 +10,10 @@
 # environment (GitHub secrets and variables of this repository), never from
 # this file.
 #
-# Named volumes hold the durable state: `db-data` (the database) and `images`
-# (member photos).
+# The durable state lives on the host: `/data/banda/db` (the database) and
+# `/data/banda/storage/images` (member photos). The directories have to exist
+# and be writable by the users the containers run as: uid 70 for postgres and
+# uid 999 for the API.
 services:
   app:
     image: docker.io/serdjd/vdc-web:latest
@@ -49,7 +51,7 @@ services:
       # No default on purpose: set it in the stack environment.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - /data/banda/db:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-banda} -d ${POSTGRES_DB:-banda}"]
       interval: 5s
@@ -80,7 +82,7 @@ services:
       # Member photos live on the named volume below.
       APP_STORAGE_IMAGES_ROOT: /app/data/images
     volumes:
-      - images:/app/data/images
+      - /data/banda/storage/images:/app/data/images
     healthcheck:
       # /v3/api-docs is public and only answers once Flyway and JPA validation
       # succeeded, so it doubles as a readiness probe.
@@ -89,7 +91,3 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
-
-volumes:
-  db-data:
-  images:
