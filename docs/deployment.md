@@ -24,6 +24,9 @@ Secrets:
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | Publish image | Docker Hub credentials. |
 | `PORTAINER_API_TOKEN` | Deploy to Portainer | Portainer API token (My account -> Access tokens) allowed to update the stack. |
 | `CLOUDFLARE_TUNNEL_TOKEN` | Deploy to Portainer | Tunnel token, sent as the stack variable `CLOUDFLARE_TUNNEL_TOKEN` on every stack update. |
+| `SPRING_SECURITY_JWT_SECRET_KEY` | Deploy to Portainer | Backend JWT signing key, Base64 of at least 32 decoded bytes (`openssl rand -base64 48`). The API refuses to start without it. |
+| `POSTGRES_PASSWORD` | Deploy to Portainer | Password of the stack's PostgreSQL; the API reuses it as `SPRING_DATASOURCE_PASSWORD`. |
+| `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Deploy to Portainer | Optional SMTP credentials; empty means no SMTP authentication and invitation emails fail. |
 
 Variables:
 
@@ -36,7 +39,11 @@ Variables:
 | `PORTAINER_STACK_ID` | `96` | Stack id (`vdc-web`). |
 | `PORTAINER_ENDPOINT_ID` | `2` | Environment id (`local`). |
 | `PORTAINER_TLS_INSECURE` | unset | `true` makes the API call skip certificate verification: Portainer's 9443 serves a Let's Encrypt leaf without the intermediate, so `curl` fails with exit 60 against it. |
-| `DEPLOY_RUNS_ON` | `self-hosted` | Runner label for the deploy job. Set it to `ubuntu-latest` only if Portainer is reachable from GitHub Labels. |
+| `DEPLOY_RUNS_ON` | `self-hosted` | Runner label for the deploy job. Set it to `ubuntu-latest` only if Portainer is reachable from GitHub. |
+| `WEB_BASE` | `https://inventario.sergdm.es` | Public URL of the web, used by the backend for invitation links (`SPRING_APP_WEB_BASE`). |
+| `API_PUBLIC_URL` | `http://192.168.0.253:8080` | URL the deploy workflow polls for the API readiness (`/v3/api-docs`). |
+| `API_IMAGE`, `API_PORT` | `docker.io/serdjd/banda-api:latest`, `8080` | Backend image and published port. |
+| `POSTGRES_DB`, `POSTGRES_USER`, `SPRING_DATASOURCE_URL` | `banda`, `banda`, `jdbc:postgresql://db:5432/banda` | Database name, user and JDBC URL. Change the URL too when changing the name. |
 
 ### `BACKEND_URL` is baked at build time
 
@@ -49,12 +56,17 @@ Variables:
 
 ## 3. Portainer stack
 
-The stack is `vdc-web` (id 96) on endpoint 2, with two services:
+The stack is `vdc-web` (id 96) on endpoint 2 and holds the whole application:
 
-- `app`: `docker.io/serdjd/vdc-web:latest` as container `vdc-web`, publishing `${WEB_PORT:-3030}:3030`, with a healthcheck on `/es/login`.
+- `app`: `docker.io/serdjd/vdc-web:latest` as container `vdc-web`, publishing `3030:3030`, with a healthcheck on `/es/login` and `host.docker.internal:host-gateway` so the Next server reaches the API at `http://host.docker.internal:8080`.
 - `cloudflared`: the Cloudflare Tunnel, reading `TUNNEL_TOKEN` from the stack variable `CLOUDFLARE_TUNNEL_TOKEN`.
+- `db`: `postgres:17-alpine` as `banda-db`, no published port, on the named volume `db-data`.
+- `api`: `docker.io/serdjd/banda-api:latest` as `banda-api`, publishing `8080:8080`, starting after `db` is healthy, with the photos volume `images` and a readiness probe on `/v3/api-docs`.
 
-`deploy/portainer-stack.yml` is the source of truth: the deploy workflow sends it to `PUT /api/stacks/96?endpointId=2` on every publish, with `repullImageAndRedeploy`. The tunnel token is the only value that lives outside the file.
+The backend repository (`Serdjd/Banda`) only publishes its image; this
+repository owns the stack and deploys both halves.
+
+`deploy/portainer-stack.yml` is the source of truth: the deploy workflow sends it to `PUT /api/stacks/96?endpointId=2` on every publish, with `repullImageAndRedeploy` and the whole stack environment, because that PUT replaces both. Credentials and addresses therefore live in this repository's secrets and variables, never in the file.
 
 Portainer CE has no webhook for compose stacks that are not deployed from Git
 (`POST /api/stacks/webhooks/{id}` only resolves Git stacks), which is why the
@@ -62,7 +74,8 @@ deploy uses the API token instead. The repository is private, so a Git-based
 stack would also need credentials.
 
 The API call returns as soon as Portainer accepts the update and deploys in the
-background, which is why the workflow then polls the web until it answers `200`.
+background, which is why the workflow then polls the web and the API until both
+answer `200`.
 
 ## 4. The deploy runner
 

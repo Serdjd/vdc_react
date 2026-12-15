@@ -1,11 +1,15 @@
 name: Deploy to Portainer
 
 # Fires after a successful publish, or by hand.
-# Portainer CE has no stack webhook for compose stacks that do not come from
-# Git, so the deploy updates the stack through its API: PUT /api/stacks/{id}
-# with this repository's deploy/portainer-stack.yml. Portainer answers as soon
-# as it accepts the update and deploys in the background, so the job then waits
-# for the web to answer again.
+# The stack holds the whole application: web, Cloudflare Tunnel, backend and its
+# PostgreSQL. Portainer CE has no stack webhook for compose stacks that do not
+# come from Git, so the deploy updates the stack through its API: PUT
+# /api/stacks/{id} with this repository's deploy/portainer-stack.yml and the
+# stack environment. That PUT replaces the whole stack and its environment, so
+# everything the stack needs travels in the payload built below.
+#
+# Portainer answers as soon as it accepts the update and deploys in the
+# background, so the job then waits for the web and the API to answer again.
 on:
   workflow_run:
     workflows: [Publish image]
@@ -35,14 +39,27 @@ jobs:
       PORTAINER_URL: ${{ vars.PORTAINER_URL || 'https://192.168.0.253:9443' }}
       PORTAINER_STACK_ID: ${{ vars.PORTAINER_STACK_ID || '96' }}
       PORTAINER_ENDPOINT_ID: ${{ vars.PORTAINER_ENDPOINT_ID || '2' }}
-      # Portainer's 9443 answers with a Let's Encrypt leaf and no intermediate,
-      # so curl fails to verify it. Set the variable to `true` for a LAN Portainer.
+      # Portainer's 9443 answers with a certificate curl cannot verify (expired,
+      # no intermediate). Set the variable to `true` for a LAN Portainer.
       PORTAINER_TLS_INSECURE: ${{ vars.PORTAINER_TLS_INSECURE }}
       PORTAINER_API_TOKEN: ${{ secrets.PORTAINER_API_TOKEN }}
       CLOUDFLARE_TUNNEL_TOKEN: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}
-      # Public Tunnel hostname if there is one; otherwise the port published on
-      # the Portainer host, which is where a self-hosted runner reaches it.
+      # Backend runtime values: the PUT replaces the stack environment, so they
+      # live here (GitHub secrets and variables), never only in Portainer.
+      SPRING_SECURITY_JWT_SECRET_KEY: ${{ secrets.SPRING_SECURITY_JWT_SECRET_KEY }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      SPRING_MAIL_USERNAME: ${{ secrets.SPRING_MAIL_USERNAME }}
+      SPRING_MAIL_PASSWORD: ${{ secrets.SPRING_MAIL_PASSWORD }}
+      POSTGRES_DB: ${{ vars.POSTGRES_DB }}
+      POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+      SPRING_DATASOURCE_URL: ${{ vars.SPRING_DATASOURCE_URL }}
+      WEB_BASE: ${{ vars.WEB_BASE || 'https://inventario.sergdm.es' }}
+      API_IMAGE: ${{ vars.API_IMAGE }}
+      API_PORT: ${{ vars.API_PORT }}
+      # Public Tunnel hostname if there is one; otherwise the published ports,
+      # which is where a self-hosted runner reaches them.
       WEB_URL: ${{ vars.WEB_PUBLIC_URL || 'http://127.0.0.1:3030' }}
+      API_URL: ${{ vars.API_PUBLIC_URL || 'http://192.168.0.253:8080' }}
       CONTAINER_NAME: vdc-web
     steps:
       - name: Checkout
@@ -51,9 +68,10 @@ jobs:
       - name: Update the Portainer stack
         run: |
           set -euo pipefail
-          for name in PORTAINER_API_TOKEN CLOUDFLARE_TUNNEL_TOKEN; do
+          for name in PORTAINER_API_TOKEN CLOUDFLARE_TUNNEL_TOKEN \
+            SPRING_SECURITY_JWT_SECRET_KEY POSTGRES_PASSWORD; do
             if [ -z "${!name:-}" ]; then
-              echo "::error::Missing secret $name."
+              echo "::error::Missing required value $name."
               exit 1
             fi
           done
@@ -64,15 +82,34 @@ jobs:
             echo "TLS verification disabled for this call (PORTAINER_TLS_INSECURE=true)."
           fi
 
+          esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+          add_env() {
+            entry="{\"name\":\"$1\",\"value\":\"$(esc "$2")\"}"
+            if [ -z "$env_json" ]; then env_json="$entry"; else env_json="$env_json,$entry"; fi
+          }
+
+          # The stack environment, named exactly as deploy/portainer-stack.yml
+          # interpolates it. Optional values are sent only when set.
+          env_json=""
+          add_env CLOUDFLARE_TUNNEL_TOKEN "$CLOUDFLARE_TUNNEL_TOKEN"
+          add_env SPRING_SECURITY_JWT_SECRET_KEY "$SPRING_SECURITY_JWT_SECRET_KEY"
+          add_env POSTGRES_PASSWORD "$POSTGRES_PASSWORD"
+          if [ -n "${POSTGRES_DB:-}" ]; then add_env POSTGRES_DB "$POSTGRES_DB"; fi
+          if [ -n "${POSTGRES_USER:-}" ]; then add_env POSTGRES_USER "$POSTGRES_USER"; fi
+          if [ -n "${SPRING_DATASOURCE_URL:-}" ]; then add_env SPRING_DATASOURCE_URL "$SPRING_DATASOURCE_URL"; fi
+          if [ -n "${SPRING_MAIL_USERNAME:-}" ]; then add_env SPRING_MAIL_USERNAME "$SPRING_MAIL_USERNAME"; fi
+          if [ -n "${SPRING_MAIL_PASSWORD:-}" ]; then add_env SPRING_MAIL_PASSWORD "$SPRING_MAIL_PASSWORD"; fi
+          if [ -n "${WEB_BASE:-}" ]; then add_env WEB_BASE "$WEB_BASE"; fi
+          if [ -n "${API_IMAGE:-}" ]; then add_env API_IMAGE "$API_IMAGE"; fi
+          if [ -n "${API_PORT:-}" ]; then add_env API_PORT "$API_PORT"; fi
+
           # JSON-escape the stack file without assuming jq or python on the runner.
           payload=$(mktemp)
           response=$(mktemp)
           {
             printf '{"stackFileContent":"'
             sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/$/\\n/' deploy/portainer-stack.yml | tr -d '\n'
-            printf '","env":[{"name":"CLOUDFLARE_TUNNEL_TOKEN","value":"'
-            printf '%s' "$CLOUDFLARE_TUNNEL_TOKEN" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
-            printf '"}],"repullImageAndRedeploy":true,"prune":false}'
+            printf '","env":[%s],"repullImageAndRedeploy":true,"prune":false}' "$env_json"
           } > "$payload"
 
           code=$(curl -sS ${tls[@]+"${tls[@]}"} -o "$response" -w '%{http_code}' \
@@ -104,6 +141,22 @@ jobs:
           echo "::error::$target never answered 200 after the redeploy."
           exit 1
 
+      - name: Wait for the API to answer again
+        run: |
+          set -euo pipefail
+          target="${API_URL%/}/v3/api-docs"
+          for attempt in $(seq 1 36); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$target" || true)
+            if [ "$code" = "200" ]; then
+              echo "GET $target -> 200 on attempt $attempt"
+              exit 0
+            fi
+            echo "attempt $attempt: GET $target -> ${code:-no answer}"
+            sleep 10
+          done
+          echo "::error::$target never answered 200 after the redeploy."
+          exit 1
+
       - name: Report container health
         if: always()
         run: |
@@ -112,6 +165,8 @@ jobs:
             echo "docker is not available on this runner, skipping container inspection."
             exit 0
           fi
-          docker inspect --format \
-            'container={{.Name}} image={{.Config.Image}} state={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} image_id={{.Image}}' \
-            "$CONTAINER_NAME" || echo "container $CONTAINER_NAME not found on this host"
+          for name in "$CONTAINER_NAME" banda-api banda-db; do
+            docker inspect --format \
+              'container={{.Name}} image={{.Config.Image}} state={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} image_id={{.Image}}' \
+              "$name" || echo "container $name not found on this host"
+          done

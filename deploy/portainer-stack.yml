@@ -1,12 +1,17 @@
-# Stack `vdc-web` for Portainer (id 96, endpoint 2).
+# Stack `vdc-web` for Portainer (id 96, endpoint 2): the whole application in one
+# stack — web, Cloudflare Tunnel, backend and its PostgreSQL.
 #
 # .github/workflows/deploy-portainer.yml sends this file to
-# PUT /api/stacks/96?endpointId=2 on every publish, so this is the source of
-# truth for the running stack. There is no `build:` section: Portainer pulls.
+# PUT /api/stacks/96?endpointId=2 on every publish, and that PUT replaces the
+# whole stack, so this file is the single source of truth and this repository
+# owns the stack. Banda's repository only publishes its image.
 #
-# The Cloudflare Tunnel token is not here: it lives in the stack environment as
-# CLOUDFLARE_TUNNEL_TOKEN (a Portainer stack variable and a GitHub secret) and
-# the workflow sends it with every update.
+# Every credential and every deployment-specific address comes from the stack
+# environment (GitHub secrets and variables of this repository), never from
+# this file.
+#
+# Named volumes hold the durable state: `db-data` (the database) and `images`
+# (member photos).
 services:
   app:
     image: docker.io/serdjd/vdc-web:latest
@@ -33,3 +38,58 @@ services:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
     depends_on:
       - app
+
+  db:
+    image: postgres:17-alpine
+    container_name: banda-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-banda}
+      POSTGRES_USER: ${POSTGRES_USER:-banda}
+      # No default on purpose: set it in the stack environment.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-banda} -d ${POSTGRES_DB:-banda}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    image: ${API_IMAGE:-docker.io/serdjd/banda-api:latest}
+    container_name: banda-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8080}:8080"
+    environment:
+      SPRING_SECURITY_JWT_SECRET_KEY: ${SPRING_SECURITY_JWT_SECRET_KEY}
+      # Defaults to the stack's own db service; override only for an external DB.
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://db:5432/banda}
+      # Same credentials as the db service, so the operator keeps one pair.
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-banda}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      # Optional: empty means no SMTP authentication.
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      # Invitation emails link to the web app.
+      SPRING_APP_WEB_BASE: ${WEB_BASE:-http://localhost:3030}
+      # Member photos live on the named volume below.
+      APP_STORAGE_IMAGES_ROOT: /app/data/images
+    volumes:
+      - images:/app/data/images
+    healthcheck:
+      # /v3/api-docs is public and only answers once Flyway and JPA validation
+      # succeeded, so it doubles as a readiness probe.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/v3/api-docs"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+volumes:
+  db-data:
+  images:
