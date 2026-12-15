@@ -97,7 +97,7 @@ function detailFor({
 } = {}): RehearsalDetailView {
   return {
     id: 7,
-    title: "Ensayo general de comparsa",
+    title: "Ensayo general de la banda",
     comment: "Con uniforme completo.",
     date: DATE,
     duration: "02:00:00",
@@ -105,7 +105,7 @@ function detailFor({
     face: "preview",
     venue: {
       id: 3,
-      name: "Nave de la comparsa",
+      name: "Local de ensayo",
       point: { latitude: 39.4699, longitude: -0.3763 },
     },
     groupIds: [4, 5],
@@ -431,12 +431,12 @@ describe("RehearsalActions delete", () => {
     });
 
     expect(
-      within(dialog).getByText("Ensayo general de comparsa"),
+      within(dialog).getByText("Ensayo general de la banda"),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText("14/03/2026 · 19:30 · 02:00 h"),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText("Nave de la comparsa")).toBeInTheDocument();
+    expect(within(dialog).getByText("Local de ensayo")).toBeInTheDocument();
     expect(
       within(dialog).getByText(t(`dashboard.rehearsals.state.IN_PROGRESS`)),
     ).toBeInTheDocument();

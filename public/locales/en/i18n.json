@@ -42,7 +42,7 @@
   },
   "dashboard": {
     "title": "Inventory Dashboard",
-    "subtitle": "Manage and track all assets for the VDC",
+    "subtitle": "Manage and track the band's instruments and uniforms.",
     "instruments": "Total Instruments",
     "uniforms": "Total Uniforms",
     "members": "Members",
@@ -69,11 +69,11 @@
       "settings": "Settings"
     },
     "login": {
-      "brandLine": "VDC · Comparsa",
+      "brandLine": "Banda de Música Virgen del Castillo · Lebrija",
       "title": "Your inventory, in order.",
-      "lede": "Instruments and costumes: who has them, where they are and what needs replacing.",
+      "lede": "Instruments and uniforms: who has them, where they are and what needs replacing.",
       "createAccount": "Create account",
-      "firstTime": "First time here? Ask coordination to enable your access.",
+      "firstTime": "First time here? Ask the band's board to invite you.",
       "showPassword": "Show",
       "hidePassword": "Hide"
     },
@@ -93,13 +93,13 @@
       "continue": "Continue",
       "phoneHint": "Only for return reminders.",
       "passwordHint": "Between 8 and 16 characters, with one uppercase letter, one lowercase letter, one number and one symbol.",
-      "instrumentsHint": "You can pick more than one. Coordination adjusts it later.",
+      "instrumentsHint": "You can pick more than one. The band's board adjusts it later.",
       "noInstruments": "The server returned no instruments. You can create the account without picking them.",
       "step": {
         "invitation": {
           "title": "Let’s start with your invitation",
-          "lede": "Coordination has sent you a code. We check it now so you don’t fill in everything for nothing.",
-          "hint": "Format CMP-YEAR-CODE, as it appears in the email from coordination.",
+          "lede": "The band's board has sent you a code. We check it now so you don’t fill in everything for nothing.",
+          "hint": "Format CMP-YEAR-CODE, as it appears in the invitation email.",
           "action": "Validate and continue"
         },
         "person": {
@@ -183,12 +183,12 @@
       "search": "Search by name, tag or instrument…",
       "searchLabel": "Search members",
       "filters": {
-        "allGroups": "All groups",
-        "group": "Filter by group"
+        "allGroups": "All sections",
+        "group": "Filter by section"
       },
       "columns": {
         "name": "MEMBER",
-        "group": "GROUP",
+        "group": "SECTION",
         "instruments": "INSTRUMENTS",
         "uniforms": "UNIFORMS"
       },
@@ -204,7 +204,7 @@
       "back": "Back to members",
       "unavailable": "We could not load this member. They may no longer exist, or the server may not answer.",
       "fields": {
-        "group": "Group",
+        "group": "Section",
         "phone": "Phone",
         "played": "Instruments played",
         "tags": "Tags"
@@ -222,7 +222,7 @@
         "missingSize": "Write the size of the uniform.",
         "missingId": "We could not identify the item or the member. Please try again.",
         "missingStatus": "Pick the status of the item.",
-        "missingGroup": "Pick the group of the member.",
+        "missingGroup": "Pick the section of the member.",
         "unknown": "We could not understand that action. Please try again.",
         "backend": "The server rejected the change.",
         "offline": "We could not reach the server. Try again in a moment.",
@@ -279,16 +279,16 @@
         "newTitle": "New member",
         "name": "Full name",
         "namePlaceholder": "María García",
-        "group": "Group",
-        "groupPlaceholder": "Pick a group",
-        "groupUnknown": "The group ({{name}}) is not in the catalog: pick one to save the change.",
+        "group": "Section",
+        "groupPlaceholder": "Pick a section",
+        "groupUnknown": "The section ({{name}}) is not in the catalog: pick one to save the change.",
         "phone": "Phone",
         "phonePlaceholder": "Optional",
         "federated": "Federated",
         "tags": "Tags",
         "played": "Instruments played",
         "create": "Create member",
-        "noGroups": "The server returned no groups.",
+        "noGroups": "The server returned no sections.",
         "noTags": "The server returned no tags.",
         "noPlayed": "The server returned no instruments.",
         "editTitle": "Edit details",
@@ -311,8 +311,8 @@
       "count_other": "{{count}} entries",
       "categoryCount_one": "{{count}} category",
       "categoryCount_other": "{{count}} categories",
-      "groupCount_one": "{{count}} group",
-      "groupCount_other": "{{count}} groups",
+      "groupCount_one": "{{count}} section",
+      "groupCount_other": "{{count}} sections",
       "save": "Save",
       "add": "Add",
       "addPlaceholder": "New entry",
@@ -359,8 +359,8 @@
           "description": "The instrument and uniform categories, with their code."
         },
         "groups": {
-          "title": "Groups",
-          "description": "The groups of the band and their leader."
+          "title": "Sections",
+          "description": "The sections of the band and their leader."
         }
       },
       "errors": {
@@ -432,7 +432,7 @@
         },
         "preview": {
           "lead": "Before the rehearsal.",
-          "body": "This is what anyone in the group sees: who has signed up and who has not answered. Nobody marks anything yet."
+          "body": "This is what anyone in the section sees: who has signed up and who has not answered. Nobody marks anything yet."
         },
         "live": {
           "lead": "The rehearsal is in progress.",
@@ -516,24 +516,24 @@
         "venueHint": "From the location catalog. On the card it opens in the phone's maps app.",
         "venuePlaceholder": "Pick a location…",
         "venueNoOptions": "No locations in the catalog",
-        "groups": "Convoked groups",
-        "groupsPlaceholder": "Add a group…",
-        "groupsHint": "The convocation is by group; it is then adjusted person by person from the day panel.",
-        "groupsNoOptions": "No groups available",
-        "convocationRule": "On save the convocation will be exactly the union of the chosen groups: anyone added by hand who is not in those groups will drop off the list.",
-        "groupsEmpty": "The server returned no groups.",
-        "groupRemove": "Remove the group {{name}}",
+        "groups": "Convoked sections",
+        "groupsPlaceholder": "Add a section…",
+        "groupsHint": "The convocation is by section; it is then adjusted person by person from the day panel.",
+        "groupsNoOptions": "No sections available",
+        "convocationRule": "On save the convocation will be exactly the union of the chosen sections: anyone added by hand who is not in those sections will drop off the list.",
+        "groupsEmpty": "The server returned no sections.",
+        "groupRemove": "Remove the section {{name}}",
         "groupEmptyTag": "0 people",
-        "groupEmpty": "The group {{name}} has no active members: the rehearsal would be left with nobody convoked.",
+        "groupEmpty": "The section {{name}} has no active members: the rehearsal would be left with nobody convoked.",
         "convoked_one": "Convoking {{count}} person from {{groups}}.",
         "convoked_other": "Convoking {{count}} people from {{groups}}.",
-        "convokedNone": "No group is convoked yet.",
+        "convokedNone": "No section is convoked yet.",
         "submit": "Create rehearsal",
         "save": "Save changes",
         "creating": "Creating rehearsal…",
         "cancel": "Cancel",
         "attendanceTitle": "This rehearsal already has recorded attendance",
-        "attendanceBody": "Changing the groups keeps the marks of those still convoked and drops those of whoever leaves.",
+        "attendanceBody": "Changing the sections keeps the marks of those still convoked and drops those of whoever leaves.",
         "errors": {
           "missingTitle": "Write a title.",
           "missingDate": "Pick the date of the rehearsal.",
@@ -545,7 +545,7 @@
           "invalidDuration": "Enter a duration greater than zero.",
           "invalidDurationFormat": "Write the duration as hh:mm.",
           "missingVenue": "Pick a location from the catalog.",
-          "missingGroups": "Pick at least one group."
+          "missingGroups": "Pick at least one section."
         },
         "state": {
           "title": "Rehearsal state",
@@ -563,7 +563,7 @@
         "action": "Delete the rehearsal",
         "title": "Delete the rehearsal?",
         "warning": "This cannot be undone.",
-        "body": "The rehearsal and its recorded attendance are deleted. People, groups and locations stay as they are.",
+        "body": "The rehearsal and its recorded attendance are deleted. People, sections and locations stay as they are.",
         "facts_one": "{{convoked}} · {{count}} mark saved",
         "facts_other": "{{convoked}} · {{count}} marks saved",
         "confirm": "Yes, delete the rehearsal",
@@ -575,8 +575,8 @@
         "searchPlaceholder": "Search by name or phone…",
         "invited": "Convoked",
         "available": "Can be added",
-        "groups_one": "{{count}} group",
-        "groups_other": "{{count}} groups",
+        "groups_one": "{{count}} section",
+        "groups_other": "{{count}} sections",
         "shown": "Showing {{shown}} of {{total}} · the rest stays in the list.",
         "free": "free today",
         "addLabel": "Add {{name}}",
@@ -610,19 +610,19 @@
         "pendingTag": "Your turn",
         "notInvitedTag": "Not convoked",
         "notInvited": "You are not on the convocation",
-        "notInvitedNote": "The leader of your group has not added you to this rehearsal yet. If you think you should be there, ask them."
+        "notInvitedNote": "The leader of your section has not added you to this rehearsal yet. If you think you should be there, ask them."
       },
       "empty": {
         "monthTitle": "No rehearsals in {{month}}",
-        "monthBody": "Schedule the first one and the month's agenda fills up on its own. You can convoke by group and adjust afterwards.",
+        "monthBody": "Schedule the first one and the month's agenda fills up on its own. You can convoke by section and adjust afterwards.",
         "monthAction": "Schedule a rehearsal",
         "dayTitle": "{{date}} has no rehearsals",
         "dayBody": "Pick another day on the calendar or schedule one for this date.",
         "dayAction": "Schedule for {{date}}",
         "peopleTitle": "Nobody is convoked yet",
-        "peopleBody": "The groups of this rehearsal are empty. Add people by hand or check the groups in Settings.",
+        "peopleBody": "The sections of this rehearsal are empty. Add people by hand or check the sections in Settings.",
         "peopleAction": "Add people",
-        "peopleGroups": "View groups",
+        "peopleGroups": "View sections",
         "readOnlyTitle": "Only the leader marks attendance",
         "readOnlyBody": "You can see the sheet but cannot change it. You can still give your own answer.",
         "readOnlyTag": "Read only"
@@ -645,7 +645,7 @@
         "attendanceChanged": "Somebody recorded the attendance while you were looking. The sheet has been refreshed: check the marks and save again."
       },
       "warnings": {
-        "convocationReduced": "On save the convocation becomes exactly the union of the chosen groups: {{removed}} people are dropped, {{retained}} stay and {{invited}} join."
+        "convocationReduced": "On save the convocation becomes exactly the union of the chosen sections: {{removed}} people are dropped, {{retained}} stay and {{invited}} join."
       }
     }
   }

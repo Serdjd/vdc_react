@@ -142,7 +142,7 @@ function detailFor({
 }): RehearsalDetailView {
   return {
     id: 7,
-    title: "Ensayo general de comparsa",
+    title: "Ensayo general de la banda",
     comment: "Con uniforme completo.",
     date: DATE,
     duration: "02:00:00",
@@ -150,7 +150,7 @@ function detailFor({
     face,
     venue: {
       id: 3,
-      name: "Nave de la comparsa",
+      name: "Local de ensayo",
       point: { latitude: 39.4699, longitude: -0.3763 },
     },
     groupIds: [4],

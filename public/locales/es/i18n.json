@@ -42,7 +42,7 @@
   },
   "dashboard": {
     "title": "Panel de Inventario",
-    "subtitle": "Gestiona y sigue todos los activos de la VDC",
+    "subtitle": "Gestiona y sigue los instrumentos y uniformes de la banda.",
     "instruments": "Instrumentos Totales",
     "uniforms": "Uniformes Totales",
     "members": "Miembros",
@@ -52,7 +52,7 @@
     "viewAll": "Ver Todo",
     "columns": {
       "musician": "MIEMBRO",
-      "item": "ÍTEM ASIGNADO",
+      "item": "ARTÍCULO ASIGNADO",
       "date": "FECHA",
       "category": "CATEGORÍA",
       "status": "ESTADO"
@@ -69,11 +69,11 @@
       "settings": "Ajustes"
     },
     "login": {
-      "brandLine": "VDC · Comparsa",
+      "brandLine": "Banda de Música Virgen del Castillo · Lebrija",
       "title": "Tu inventario, en orden.",
-      "lede": "Instrumentos y vestuario: quién los tiene, dónde están y qué falta reponer.",
+      "lede": "Instrumentos y uniformes: quién los tiene, dónde están y qué falta reponer.",
       "createAccount": "Crear cuenta",
-      "firstTime": "¿Es tu primera vez? Pide a coordinación que te habilite el acceso.",
+      "firstTime": "¿Es tu primera vez? Pide a la junta directiva que te invite.",
       "showPassword": "Mostrar",
       "hidePassword": "Ocultar"
     },
@@ -93,18 +93,18 @@
       "continue": "Continuar",
       "phoneHint": "Solo para avisos de devolución.",
       "passwordHint": "Entre 8 y 16 caracteres, con una mayúscula, una minúscula, un número y un símbolo.",
-      "instrumentsHint": "Puedes elegir más de uno. Coordinación lo ajusta después.",
+      "instrumentsHint": "Puedes elegir más de uno. La junta directiva lo ajusta después.",
       "noInstruments": "El servidor no devolvió instrumentos. Puedes crear la cuenta sin elegirlos.",
       "step": {
         "invitation": {
           "title": "Empecemos por tu invitación",
-          "lede": "Coordinación te ha pasado un código. Lo comprobamos ahora para que no rellenes todo en vano.",
-          "hint": "Formato CMP-AÑO-CÓDIGO, tal como aparece en el correo de coordinación.",
+          "lede": "La junta directiva te ha pasado un código. Lo comprobamos ahora para que no rellenes todo en vano.",
+          "hint": "Formato CMP-AÑO-CÓDIGO, tal como aparece en el correo de invitación.",
           "action": "Validar y continuar"
         },
         "person": {
           "title": "¿Cómo te llamas?",
-          "lede": "Así te verá el resto de la comparsa cuando pidas un instrumento.",
+          "lede": "Así te verá el resto de la banda cuando pidas un instrumento.",
           "action": "Continuar"
         },
         "access": {
@@ -127,7 +127,7 @@
       "subtitle": "Todos los instrumentos y uniformes de la banda, con quién los tiene.",
       "search": "Buscar por nombre, código o miembro…",
       "searchLabel": "Buscar en el inventario",
-      "tabsLabel": "Filtrar por tipo de ítem",
+      "tabsLabel": "Filtrar por tipo de artículo",
       "tabs": {
         "all": "Todo",
         "instrument": "Instrumentos",
@@ -140,20 +140,20 @@
       },
       "columns": {
         "code": "CÓDIGO",
-        "name": "ÍTEM",
+        "name": "ARTÍCULO",
         "status": "ESTADO",
         "location": "UBICACIÓN",
         "holder": "EN MANOS DE"
       },
       "results": "Resultados",
-      "count_one": "{{count}} ítem",
-      "count_other": "{{count}} ítems",
-      "empty": "Ningún ítem coincide con el filtro.",
+      "count_one": "{{count}} artículo",
+      "count_other": "{{count}} artículos",
+      "empty": "Ningún artículo coincide con el filtro.",
       "unavailable": "No pudimos cargar el inventario ahora."
     },
     "detail": {
       "back": "Volver al inventario",
-      "unavailable": "No pudimos cargar este ítem. Puede que ya no exista o que el servidor no responda.",
+      "unavailable": "No pudimos cargar este artículo. Puede que ya no exista o que el servidor no responda.",
       "heldBy": "En manos de {{name}}",
       "inStorage": "En depósito",
       "since": "Desde el {{date}}",
@@ -166,7 +166,7 @@
         "tags": "Etiquetas"
       },
       "holderTitle": "Asignación actual",
-      "noHolder": "El ítem está en el depósito, sin asignar.",
+      "noHolder": "El artículo está en el depósito, sin asignar.",
       "historyTitle": "Historial",
       "historyActions": {
         "assigned": "Asignado",
@@ -174,7 +174,7 @@
         "location_changed": "Cambio de ubicación",
         "status_changed": "Cambio de estado"
       },
-      "noHistory": "Este ítem todavía no tiene movimientos registrados.",
+      "noHistory": "Este artículo todavía no tiene movimientos registrados.",
       "historyMember": "{{name}}"
     },
     "membersPage": {
@@ -183,12 +183,12 @@
       "search": "Buscar por nombre, etiqueta o instrumento…",
       "searchLabel": "Buscar miembros",
       "filters": {
-        "allGroups": "Todos los grupos",
-        "group": "Filtrar por grupo"
+        "allGroups": "Todas las secciones",
+        "group": "Filtrar por sección"
       },
       "columns": {
         "name": "MIEMBRO",
-        "group": "GRUPO",
+        "group": "SECCIÓN",
         "instruments": "INSTRUMENTOS",
         "uniforms": "UNIFORMES"
       },
@@ -204,25 +204,25 @@
       "back": "Volver a miembros",
       "unavailable": "No pudimos cargar este miembro. Puede que ya no exista o que el servidor no responda.",
       "fields": {
-        "group": "Grupo",
+        "group": "Sección",
         "phone": "Teléfono",
         "played": "Instrumentos que toca",
         "tags": "Etiquetas"
       },
-      "heldTitle": "Ítems asignados",
-      "heldCount_one": "{{count}} ítem",
-      "heldCount_other": "{{count}} ítems",
-      "noHeld": "Este miembro no tiene ítems asignados."
+      "heldTitle": "Artículos asignados",
+      "heldCount_one": "{{count}} artículo",
+      "heldCount_other": "{{count}} artículos",
+      "noHeld": "Este miembro no tiene artículos asignados."
     },
     "forms": {
       "working": "Guardando…",
       "errors": {
         "missingName": "Escribe un nombre.",
-        "missingCategory": "Elige la categoría del ítem.",
+        "missingCategory": "Elige la categoría del artículo.",
         "missingSize": "Escribe el talle del uniforme.",
-        "missingId": "No pudimos identificar el ítem o el miembro. Vuelve a intentarlo.",
-        "missingStatus": "Elige el estado del ítem.",
-        "missingGroup": "Elige el grupo del miembro.",
+        "missingId": "No pudimos identificar el artículo o el miembro. Vuelve a intentarlo.",
+        "missingStatus": "Elige el estado del artículo.",
+        "missingGroup": "Elige la sección del miembro.",
         "unknown": "No pudimos entender esa acción. Vuelve a intentarlo.",
         "backend": "El servidor rechazó el cambio.",
         "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato.",
@@ -232,9 +232,9 @@
         "attendanceChanged": "Alguien registró la asistencia mientras mirabas. La planilla se ha actualizado: revisa las marcas y vuelve a guardar."
       },
       "item": {
-        "new": "Nuevo ítem",
-        "newTitle": "Nuevo ítem",
-        "kindLabel": "Tipo de ítem",
+        "new": "Nuevo artículo",
+        "newTitle": "Nuevo artículo",
+        "kindLabel": "Tipo de artículo",
         "kind": {
           "instrument": "Instrumento",
           "uniform": "Uniforme"
@@ -249,7 +249,7 @@
         "sizePlaceholder": "M",
         "location": "Ubicación",
         "noLocation": "Sin ubicación",
-        "create": "Crear ítem",
+        "create": "Crear artículo",
         "noCategories": "El servidor no devolvió categorías.",
         "noMembers": "El servidor no devolvió miembros.",
         "noStatuses": "El servidor no devolvió estados.",
@@ -263,7 +263,7 @@
         "assign": "Asignar",
         "returnTitle": "Devolver al depósito",
         "returnAction": "Devolver",
-        "holderUnknown": "El ítem figura a nombre de {{name}}, que no tiene ficha de miembro: no podemos devolverlo desde aquí.",
+        "holderUnknown": "El artículo figura a nombre de {{name}}, que no tiene ficha de miembro: no podemos devolverlo desde aquí.",
         "statusTitle": "Cambiar estado",
         "status": "Estado",
         "statusPlaceholder": "Elige un estado",
@@ -279,16 +279,16 @@
         "newTitle": "Nuevo miembro",
         "name": "Nombre completo",
         "namePlaceholder": "María García",
-        "group": "Grupo",
-        "groupPlaceholder": "Elige un grupo",
-        "groupUnknown": "El grupo ({{name}}) no está en el catálogo: elige uno para guardar el cambio.",
+        "group": "Sección",
+        "groupPlaceholder": "Elige una sección",
+        "groupUnknown": "La sección ({{name}}) no está en el catálogo: elige una para guardar el cambio.",
         "phone": "Teléfono",
         "phonePlaceholder": "Opcional",
         "federated": "Federado",
         "tags": "Etiquetas",
         "played": "Instrumentos que toca",
         "create": "Crear miembro",
-        "noGroups": "El servidor no devolvió grupos.",
+        "noGroups": "El servidor no devolvió secciones.",
         "noTags": "El servidor no devolvió etiquetas.",
         "noPlayed": "El servidor no devolvió instrumentos.",
         "editTitle": "Editar datos",
@@ -311,8 +311,8 @@
       "count_other": "{{count}} elementos",
       "categoryCount_one": "{{count}} categoría",
       "categoryCount_other": "{{count}} categorías",
-      "groupCount_one": "{{count}} grupo",
-      "groupCount_other": "{{count}} grupos",
+      "groupCount_one": "{{count}} sección",
+      "groupCount_other": "{{count}} secciones",
       "save": "Guardar",
       "add": "Agregar",
       "addPlaceholder": "Nuevo elemento",
@@ -340,15 +340,15 @@
       "catalogs": {
         "locations": {
           "title": "Ubicaciones",
-          "description": "Dónde se guarda cada ítem del inventario."
+          "description": "Dónde se guarda cada artículo del inventario."
         },
         "statuses": {
           "title": "Estados",
-          "description": "El estado en el que puede estar un ítem."
+          "description": "El estado en el que puede estar un artículo."
         },
         "tags": {
           "title": "Etiquetas",
-          "description": "Etiquetas para clasificar ítems y miembros."
+          "description": "Etiquetas para clasificar artículos y miembros."
         },
         "played-instrument-types": {
           "title": "Instrumentos que se tocan",
@@ -359,8 +359,8 @@
           "description": "Las categorías de instrumentos y uniformes, con su código."
         },
         "groups": {
-          "title": "Grupos",
-          "description": "Los grupos de la banda y su referente."
+          "title": "Secciones",
+          "description": "Las secciones de la banda y su responsable."
         }
       },
       "errors": {
@@ -432,7 +432,7 @@
         },
         "preview": {
           "lead": "Antes del ensayo.",
-          "body": "Esto es lo que ve cualquiera del grupo: quién se ha apuntado y quién no ha contestado. Nadie marca todavía."
+          "body": "Esto es lo que ve cualquiera de la sección: quién se ha apuntado y quién no ha contestado. Nadie marca todavía."
         },
         "live": {
           "lead": "El ensayo está en curso.",
@@ -516,24 +516,24 @@
         "venueHint": "Del catálogo de ubicaciones. En la ficha se abre con el mapa del teléfono.",
         "venuePlaceholder": "Elige una ubicación…",
         "venueNoOptions": "No hay ubicaciones en el catálogo",
-        "groups": "Grupos convocados",
-        "groupsPlaceholder": "Añadir un grupo…",
-        "groupsHint": "La convocatoria es por grupo; después se ajusta persona a persona desde el panel del día.",
-        "groupsNoOptions": "No hay grupos disponibles",
-        "convocationRule": "Al guardar, la convocatoria será exactamente la unión de los grupos elegidos: las personas añadidas a mano que no estén en esos grupos saldrán de la lista.",
-        "groupsEmpty": "El servidor no devolvió grupos.",
-        "groupRemove": "Quitar el grupo {{name}}",
+        "groups": "Secciones convocadas",
+        "groupsPlaceholder": "Añadir una sección…",
+        "groupsHint": "La convocatoria es por sección; después se ajusta persona a persona desde el panel del día.",
+        "groupsNoOptions": "No hay secciones disponibles",
+        "convocationRule": "Al guardar, la convocatoria será exactamente la unión de las secciones elegidas: las personas añadidas a mano que no estén en esas secciones saldrán de la lista.",
+        "groupsEmpty": "El servidor no devolvió secciones.",
+        "groupRemove": "Quitar la sección {{name}}",
         "groupEmptyTag": "0 personas",
-        "groupEmpty": "El grupo {{name}} no tiene miembros activos: el ensayo quedaría sin convocados.",
+        "groupEmpty": "La sección {{name}} no tiene miembros activos: el ensayo quedaría sin convocados.",
         "convoked_one": "Se convoca a {{count}} persona de {{groups}}.",
         "convoked_other": "Se convoca a {{count}} personas de {{groups}}.",
-        "convokedNone": "Todavía no hay grupos convocados.",
+        "convokedNone": "Todavía no hay secciones convocadas.",
         "submit": "Crear ensayo",
         "save": "Guardar cambios",
         "creating": "Creando ensayo…",
         "cancel": "Cancelar",
         "attendanceTitle": "Este ensayo ya tiene asistencia registrada",
-        "attendanceBody": "Cambiar los grupos conserva las marcas de quien sigue convocado y descarta las de quien sale.",
+        "attendanceBody": "Cambiar las secciones conserva las marcas de quien sigue convocado y descarta las de quien sale.",
         "errors": {
           "missingTitle": "Escribe un título.",
           "missingDate": "Indica la fecha del ensayo.",
@@ -545,7 +545,7 @@
           "invalidDuration": "Indica una duración mayor que cero.",
           "invalidDurationFormat": "Escribe la duración como hh:mm.",
           "missingVenue": "Elige una ubicación del catálogo.",
-          "missingGroups": "Elige al menos un grupo."
+          "missingGroups": "Elige al menos una sección."
         },
         "state": {
           "title": "Estado del ensayo",
@@ -563,7 +563,7 @@
         "action": "Eliminar el ensayo",
         "title": "¿Eliminar el ensayo?",
         "warning": "Esta acción no se puede deshacer.",
-        "body": "Se borran el ensayo y su asistencia registrada. Las personas, los grupos y las ubicaciones quedan intactos.",
+        "body": "Se borran el ensayo y su asistencia registrada. Las personas, las secciones y las ubicaciones quedan intactas.",
         "facts_one": "{{convoked}} · {{count}} marca guardada",
         "facts_other": "{{convoked}} · {{count}} marcas guardadas",
         "confirm": "Sí, eliminar el ensayo",
@@ -575,8 +575,8 @@
         "searchPlaceholder": "Buscar por nombre o teléfono…",
         "invited": "Convocadas",
         "available": "Se pueden sumar",
-        "groups_one": "{{count}} grupo",
-        "groups_other": "{{count}} grupos",
+        "groups_one": "{{count}} sección",
+        "groups_other": "{{count}} secciones",
         "shown": "Se muestran {{shown}} de {{total}} · el resto sigue en la lista.",
         "free": "hoy libre",
         "addLabel": "Añadir a {{name}}",
@@ -610,19 +610,19 @@
         "pendingTag": "Te toca",
         "notInvitedTag": "Sin convocar",
         "notInvited": "No estás en la convocatoria",
-        "notInvitedNote": "El líder de tu grupo todavía no te ha incluido en este ensayo. Si crees que te toca, pídeselo."
+        "notInvitedNote": "El líder de tu sección todavía no te ha incluido en este ensayo. Si crees que te toca, pídeselo."
       },
       "empty": {
         "monthTitle": "No hay ensayos en {{month}}",
-        "monthBody": "Programa el primero y la agenda del mes se llena sola. Se puede convocar por grupo y ajustar después.",
+        "monthBody": "Programa el primero y la agenda del mes se llena sola. Se puede convocar por sección y ajustar después.",
         "monthAction": "Programar un ensayo",
         "dayTitle": "El {{date}} no tiene ensayos",
         "dayBody": "Elige otro día del calendario o programa uno para esta fecha.",
         "dayAction": "Programar para el {{date}}",
         "peopleTitle": "Nadie está convocado todavía",
-        "peopleBody": "Los grupos de este ensayo están vacíos. Añade personas a mano o revisa los grupos en Ajustes.",
+        "peopleBody": "Las secciones de este ensayo están vacías. Añade personas a mano o revisa las secciones en Ajustes.",
         "peopleAction": "Añadir personas",
-        "peopleGroups": "Ver grupos",
+        "peopleGroups": "Ver secciones",
         "readOnlyTitle": "Solo el líder marca la asistencia",
         "readOnlyBody": "Puedes ver la hoja, pero no cambiarla. Tu propia respuesta sí la puedes dar.",
         "readOnlyTag": "Solo lectura"
@@ -645,7 +645,7 @@
         "attendanceChanged": "Alguien registró la asistencia mientras mirabas. La planilla se ha actualizado: revisa las marcas y vuelve a guardar."
       },
       "warnings": {
-        "convocationReduced": "Al guardar, la convocatoria pasa a ser exactamente la unión de los grupos elegidos: se caen {{removed}} personas, siguen {{retained}} y entran {{invited}}."
+        "convocationReduced": "Al guardar, la convocatoria pasa a ser exactamente la unión de las secciones elegidas: se caen {{removed}} personas, siguen {{retained}} y entran {{invited}}."
       }
     }
   }

@@ -73,7 +73,7 @@ const DONE = entry({
 /** Running right now, and the caller only ever answered. */
 const LIVE = entry({
   id: 71,
-  title: "Ensayo general de comparsa",
+  title: "Ensayo general de la banda",
   time: "19:30",
   state: "IN_PROGRESS",
   face: "live",

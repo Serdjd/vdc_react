@@ -31,7 +31,7 @@ vi.mock("./rehearsal-action", () => ({
 /** The catalog the form offers: two live venues, one deactivated, three groups. */
 const OPTIONS: RehearsalFormOptions = {
   venues: [
-    { id: 3, label: "Nave de la comparsa" },
+    { id: 3, label: "Local de ensayo" },
     { id: 9, label: "Local de ensayo" },
     { id: 12, label: "Antiguo almacén", inactive: true },
   ],
