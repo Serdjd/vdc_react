@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   type KeyboardEvent,
@@ -268,6 +269,13 @@ export default function Registry({
     <main className="bg-canvas flex min-h-svh flex-col">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-xl items-center gap-2 px-4 py-3">
+          <Image
+            src="/logo-banda.jpg"
+            alt=""
+            width={447}
+            height={447}
+            className="size-7 rounded-full bg-surface object-contain ring-1 ring-border"
+          />
           <p className="text-ink text-xs font-semibold uppercase tracking-[0.14em]">
             {t("dashboard.register.title")}
           </p>

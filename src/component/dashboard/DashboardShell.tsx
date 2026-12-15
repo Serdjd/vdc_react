@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useT } from "@/lib/i18n/useT";
 import Logout from "./Logout";
 import Sidebar, { SectionPills } from "./Sidebar";
@@ -27,9 +28,18 @@ export default function DashboardShell({
       <div className="min-w-0">
         <header className="sticky top-0 z-20 border-b border-border bg-surface text-ink">
           <div className="flex h-16 items-center gap-3 px-4 md:px-8">
-            <p className="text-sm font-semibold tracking-tight text-ink md:hidden">
-              {t("dashboard.nav.brand")}
-            </p>
+            <div className="flex items-center gap-2 md:hidden">
+              <Image
+                src="/logo-banda.jpg"
+                alt=""
+                width={447}
+                height={447}
+                className="size-7 rounded-full bg-surface object-contain ring-1 ring-border"
+              />
+              <p className="text-sm font-semibold tracking-tight text-ink">
+                {t("dashboard.nav.brand")}
+              </p>
+            </div>
 
             <div className="ml-auto flex items-center gap-4">
               {userName && (

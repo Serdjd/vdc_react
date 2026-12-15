@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Login from "@/component/login/Login";
@@ -22,6 +23,14 @@ export default function LoginPage() {
     <main className="bg-canvas flex min-h-svh items-center justify-center px-4 py-8">
       <Card className="flex w-full max-w-md flex-col gap-5 p-5 sm:p-7">
         <div className="flex flex-col gap-1.5">
+          <Image
+            src="/logo-banda.jpg"
+            alt=""
+            width={447}
+            height={447}
+            priority
+            className="size-14 rounded-full bg-surface object-contain ring-1 ring-border"
+          />
           <p className="text-ink-2 text-xs font-semibold uppercase tracking-[0.14em]">
             {t("dashboard.login.brandLine")}
           </p>

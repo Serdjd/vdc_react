@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/useT";
@@ -110,9 +111,18 @@ export default function Sidebar() {
   return (
     <aside className="hidden border-r border-border bg-surface md:block">
       <div className="sticky top-0 flex h-screen flex-col overflow-y-auto px-3.5 py-5">
-        <p className="px-1.5 text-sm font-semibold tracking-tight text-ink">
-          {t("dashboard.nav.brand")}
-        </p>
+        <div className="flex items-center gap-2 px-1.5">
+          <Image
+            src="/logo-banda.jpg"
+            alt=""
+            width={447}
+            height={447}
+            className="size-7 rounded-full bg-surface object-contain ring-1 ring-border"
+          />
+          <p className="text-sm font-semibold tracking-tight text-ink">
+            {t("dashboard.nav.brand")}
+          </p>
+        </div>
 
         <nav aria-label={t("dashboard.nav.label")} className="mt-5 flex-1">
           <ul className="flex flex-col gap-0.5">
