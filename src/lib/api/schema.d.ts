@@ -1129,6 +1129,9 @@ export interface components {
         InvitationResponse: {
             /** Format: uuid */
             token: string;
+            inviteeMail: string;
+            /** Format: int64 */
+            groupId: number;
             createdBy: string;
             /**
              * Format: date-time

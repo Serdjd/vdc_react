@@ -1,7 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
+import type { InviteActionState } from "./invite-action";
 import Members from "./Members";
 import type { MemberFormOptions, MemberRow } from "./view";
 
@@ -12,6 +13,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("./member-action", () => ({
   memberAction: vi.fn(async () => ({ status: "idle" })),
 }));
+
+const inviteAction = vi.hoisted(() =>
+  vi.fn(async (): Promise<InviteActionState> => ({ status: "idle" })),
+);
+
+vi.mock("./invite-action", () => ({ inviteAction }));
 
 const ROWS: MemberRow[] = [
   {
@@ -177,5 +184,252 @@ describe("Members create panel", () => {
     expect(
       panel.querySelector<HTMLInputElement>('input[name="fullName"]')?.value,
     ).toBe("");
+  });
+});
+
+/** The invite panel, found through the button that opens it. */
+async function openInvitePanel(): Promise<HTMLElement> {
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", {
+      name: i18n.t("dashboard.forms.invite.button"),
+    }),
+  );
+
+  const heading = screen
+    .getAllByRole("heading", { level: 2 })
+    .find(
+      (node) => node.textContent === i18n.t("dashboard.forms.invite.title"),
+    );
+  if (!heading) throw new Error("the invite panel is not on the page");
+
+  const panel = heading.closest("section");
+  if (!panel) throw new Error("the invite panel has no box");
+
+  return panel as HTMLElement;
+}
+
+/** Fills the invite form of the panel and submits it. */
+async function submitInvite(
+  panel: HTMLElement,
+  user: ReturnType<typeof userEvent.setup>,
+): Promise<void> {
+  await user.type(
+    within(panel).getByLabelText(i18n.t("dashboard.forms.invite.email")),
+    "nuevo@ejemplo.com",
+  );
+  await user.click(
+    within(panel).getByRole("combobox", {
+      name: i18n.t("dashboard.forms.member.group"),
+    }),
+  );
+  await user.click(await screen.findByRole("option", { name: "Maderas" }));
+  await user.click(
+    within(panel).getByRole("button", {
+      name: i18n.t("dashboard.forms.invite.submit"),
+    }),
+  );
+}
+
+/** A promise the test settles by hand, to hold a Server Action in flight. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+
+  return { promise, resolve };
+}
+
+describe("Members invite panel", () => {
+  it("hides the invite button for an account that cannot invite", () => {
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+
+    expect(
+      screen.queryByRole("button", {
+        name: i18n.t("dashboard.forms.invite.button"),
+      }),
+    ).toBeNull();
+  });
+
+  it("shows the registration link of the invitation that was created", async () => {
+    const user = userEvent.setup();
+    const token = "3f6c2b1a-9d4e-4c7a-9f10-1c2d3e4f5a6b";
+    inviteAction.mockResolvedValue({
+      status: "success",
+      inviteeMail: "nuevo@ejemplo.com",
+      token,
+    });
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    const panel = await openInvitePanel();
+    await submitInvite(panel, user);
+
+    const link = await within(panel).findByRole("link", {
+      name: `/es/registry?token=${token}`,
+    });
+    expect(link).toHaveAttribute("href", `/es/registry?token=${token}`);
+  });
+
+  it("shows a fresh form again after closing and reopening a successful invite", async () => {
+    const user = userEvent.setup();
+    inviteAction.mockResolvedValue({
+      status: "success",
+      inviteeMail: "nuevo@ejemplo.com",
+      token: "tok-1",
+    });
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    const panel = await openInvitePanel();
+    await submitInvite(panel, user);
+    await within(panel).findByRole("link", {
+      name: "/es/registry?token=tok-1",
+    });
+
+    // Close the panel with the button that opened it and open it again.
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.forms.invite.button"),
+      }),
+    );
+    const reopened = await openInvitePanel();
+
+    expect(
+      within(reopened).getByLabelText(i18n.t("dashboard.forms.invite.email")),
+    ).toBeInTheDocument();
+    expect(within(reopened).queryByRole("link")).toBeNull();
+  });
+
+  it("shows the offline hint under the error so the admin can resend the same email and section", async () => {
+    const user = userEvent.setup();
+    inviteAction.mockResolvedValue({ status: "error", code: "offline" });
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    const panel = await openInvitePanel();
+    await submitInvite(panel, user);
+
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      i18n.t("dashboard.forms.errors.offline"),
+    );
+    expect(
+      within(panel).getByText(i18n.t("dashboard.forms.invite.offlineHint")),
+    ).toBeInTheDocument();
+  });
+
+  it("closes the create panel when the invite panel opens", async () => {
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    await openCreatePanel();
+
+    await openInvitePanel();
+
+    expect(
+      screen.queryByRole("heading", {
+        level: 2,
+        name: i18n.t("dashboard.forms.member.newTitle"),
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: i18n.t("dashboard.forms.invite.title"),
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("closes the create panel with Escape and returns focus to its button", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    await openCreatePanel();
+
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.queryByRole("heading", {
+        level: 2,
+        name: i18n.t("dashboard.forms.member.newTitle"),
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.forms.member.new"),
+      }),
+    ).toHaveFocus();
+  });
+
+  it("closes the invite panel with Escape and returns focus to its button", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    await openInvitePanel();
+
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.queryByRole("heading", {
+        level: 2,
+        name: i18n.t("dashboard.forms.invite.title"),
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.forms.invite.button"),
+      }),
+    ).toHaveFocus();
+  });
+
+  it("keeps the invite panel open when Escape arrives while the invitation is in flight", async () => {
+    const user = userEvent.setup();
+    const pending = deferred<InviteActionState>();
+    inviteAction.mockReturnValue(pending.promise);
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    const panel = await openInvitePanel();
+    await submitInvite(panel, user);
+
+    await within(panel).findByRole("button", {
+      name: i18n.t("dashboard.forms.working"),
+    });
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: i18n.t("dashboard.forms.invite.title"),
+      }),
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      pending.resolve({
+        status: "success",
+        inviteeMail: "nuevo@ejemplo.com",
+        token: "tok-3",
+      });
+    });
+    expect(
+      await within(panel).findByRole("link", {
+        name: "/es/registry?token=tok-3",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("returns to a fresh form with the invite-another button after a success", async () => {
+    const user = userEvent.setup();
+    inviteAction.mockResolvedValue({
+      status: "success",
+      inviteeMail: "nuevo@ejemplo.com",
+      token: "tok-2",
+    });
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    const panel = await openInvitePanel();
+    await submitInvite(panel, user);
+    await within(panel).findByRole("link", {
+      name: "/es/registry?token=tok-2",
+    });
+
+    await user.click(
+      within(panel).getByRole("button", {
+        name: i18n.t("dashboard.forms.invite.again"),
+      }),
+    );
+
+    expect(
+      within(panel).getByLabelText(i18n.t("dashboard.forms.invite.email")),
+    ).toBeInTheDocument();
+    expect(within(panel).queryByRole("link")).toBeNull();
   });
 });

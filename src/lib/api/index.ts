@@ -6,8 +6,10 @@
  */
 
 export {
+  type ApiBytesAnswer,
   type ApiRequestOptions,
   apiRequest,
+  apiRequestBytes,
   type HttpMethod,
   type SessionOptions,
 } from "./client";
@@ -58,6 +60,11 @@ export {
   returnItem,
   updateItem,
 } from "./endpoints/items";
+export {
+  membersApi,
+  ownProfile,
+  setOwnPrimaryInstrument,
+} from "./endpoints/members";
 export {
   createPerson,
   people,

@@ -381,6 +381,50 @@ export interface ConvocationRecount {
   invited: number;
 }
 
+/** One instrument the signed-in member plays, as the profile page paints it. */
+export interface ProfileInstrumentView {
+  id: number;
+  name: string;
+  primary: boolean;
+}
+
+/**
+ * One year of rehearsal attendance, carrying only the figures the profile paints: how many
+ * rehearsals convoked the member and how many they attended.
+ */
+export interface ProfileAttendanceView {
+  year: number;
+  convoked: number;
+  attended: number;
+}
+
+/** What the profile page paints of the signed-in member: who they are, their instruments and attendance. */
+export interface ProfileView {
+  id: number;
+  fullName: string;
+  /** Path the backend stores for the member photo, or `null` when there is none. */
+  photoPath: string | null;
+  section: string;
+  /** The instruments the member plays, with the primary one flagged. */
+  instruments: ProfileInstrumentView[];
+  /** One entry per year, with only the figures the profile paints. */
+  attendance: ProfileAttendanceView[];
+}
+
+/**
+ * The initials the avatar paints, taken from the first two words of the name.
+ *
+ * «Sergio Doblado Muñoz» answers «SD» (name and first surname, the way the band names its members);
+ * a single word answers its first letter, and a name without words answers nothing, so the avatar
+ * shows the empty circle rather than an arbitrary glyph.
+ */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.slice(0, 2).map((word) => word[0] ?? "");
+
+  return letters.join("").toUpperCase();
+}
+
 /** Formats an ISO timestamp for the current language, or returns it untouched when unreadable. */
 export function formatDate(value: string, lng: string): string {
   const parsed = new Date(value);

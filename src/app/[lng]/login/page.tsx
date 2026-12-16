@@ -44,7 +44,7 @@ export default function LoginPage() {
 
         <div className="border-t border-border pt-4">
           <Link
-            href={`/${lng}/register`}
+            href={`/${lng}/registry`}
             className="text-green text-sm font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
           >
             {t("dashboard.login.createAccount")}

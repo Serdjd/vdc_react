@@ -1,46 +1,34 @@
-import Registry, {
-  type InstrumentTypeOption,
-} from "@/component/login/Registry";
-import { apiRequest, type CatalogEntryResponse } from "@/lib/api";
-import { RENDER_SAFE } from "@/lib/dashboard/reads";
+import { redirect } from "next/navigation";
+import { defaultLanguage, type Language, languages } from "@/lib/i18n/locales";
 
-export const dynamic = "force-dynamic";
-
-export default async function RegisterPage({
+/**
+ * The signup route used to live at `/[lng]/register`; the invitation emails the backend sends link
+ * `/[lng]/registry?token=`, so the real screen moved there and this path only forwards the token.
+ */
+export default async function LegacyRegisterPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ lng: string }>;
+  searchParams: Promise<{ token?: string | string[] }>;
 }) {
-  const { lng } = await params;
+  const [{ lng }, query] = await Promise.all([params, searchParams]);
+  const rawToken = query.token;
+  const token = Array.isArray(rawToken) ? rawToken[0] : rawToken;
+  const locale = supportedLanguage(lng);
 
-  return <Registry lng={lng} instrumentTypes={await instrumentTypeOptions()} />;
+  redirect(
+    `/${locale}/registry${token ? `?token=${encodeURIComponent(token)}` : ""}`,
+  );
 }
 
 /**
- * The instruments the signup offers as a real multiple choice (S5).
- *
- * The signup runs before there is a session — the proxy lets `/register` through for a visitor
- * without one — so the read goes without the access token: the authenticated catalog reader would
- * answer `401` for every visitor of this page. `GET /played-instrument-types` carries no security
- * requirement in the spec, and a backend that still refuses it leaves the list empty: the step says
- * so and the account is still created, because `playedInstrumentTypeIds` is optional for
- * `registrySubmit`.
+ * The route segment is user-controlled: a crafted value (encoded separators, backslashes, `..`)
+ * would make the redirect protocol-relative or external. Only a supported locale is ever
+ * interpolated; anything else falls back to the default one.
  */
-async function instrumentTypeOptions(): Promise<InstrumentTypeOption[]> {
-  try {
-    const entries = await apiRequest<CatalogEntryResponse[]>(
-      "/played-instrument-types",
-      { ...RENDER_SAFE, authenticated: false },
-    );
-
-    return entries
-      .filter((entry) => entry.active)
-      .map((entry) => ({ id: entry.id, label: entry.name }));
-  } catch (error) {
-    console.error(
-      "[register] could not read the played instrument types",
-      error,
-    );
-    return [];
-  }
+function supportedLanguage(requested: string): Language {
+  return (
+    languages.find((language) => language === requested) ?? defaultLanguage
+  );
 }

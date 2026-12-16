@@ -8,18 +8,25 @@ import { languages } from "@/lib/i18n/locales";
  * The session lives in an httpOnly cookie, so the middleware can only check that it exists: an
  * expired session is detected by the API client, which clears it on the first rejected refresh.
  *
- * `/login` and `/register` are the only public routes: they are the two halves of the auth screens,
- * so a visitor without a session reaches them and a session-holder is sent away from them.
+ * `/login` and `/registry` are the only public routes: they are the two halves of the auth screens,
+ * so a visitor without a session reaches them and a session-holder is sent away from them. The
+ * legacy `/register` only redirects to `/registry` and stays public for the same reason.
  */
 
 const LOGIN_SECTION = "login";
-const REGISTER_SECTION = "register";
+const REGISTRY_SECTION = "registry";
+/** `/registry` signs up; `/register` is the old path and only forwards the invitation token. */
+const LEGACY_REGISTER_SECTION = "register";
 const DASHBOARD_SECTION = "dashboard";
 /** `/home` was the dashboard before it moved, so it keeps the same protection and then redirects. */
 const LEGACY_DASHBOARD_SECTION = "home";
 
 /** The screens a visitor without a session is allowed to see. */
-const AUTH_SECTIONS = [LOGIN_SECTION, REGISTER_SECTION];
+const AUTH_SECTIONS = [
+  LOGIN_SECTION,
+  REGISTRY_SECTION,
+  LEGACY_REGISTER_SECTION,
+];
 
 export function proxy(request: NextRequest) {
   const [locale, section] = request.nextUrl.pathname.split("/").filter(Boolean);

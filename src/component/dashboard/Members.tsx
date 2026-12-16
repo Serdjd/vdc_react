@@ -16,13 +16,20 @@ import {
 import TagEditor from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
+import { type InviteActionState, inviteAction } from "./invite-action";
 import { type MemberActionState, memberAction } from "./member-action";
-import type { MemberFormOptions, MemberRow } from "./view";
+import type { MemberFormOptions, MemberRow, Option } from "./view";
 
 const ALL = "all";
 
+/** Which panel of the page is open: at most one of the two at a time. */
+type OpenPanel = "none" | "create" | "invite";
+
 /** State of the page before the form was submitted. */
 const INITIAL_STATE: MemberActionState = { status: "idle" };
+
+/** State of the invite form before it was submitted. */
+const INVITE_INITIAL_STATE: InviteActionState = { status: "idle" };
 
 /** The header cell shared by every column of the desktop table. */
 const TH =
@@ -66,13 +73,179 @@ function Chevron() {
   );
 }
 
+/** The form of the invite panel: it shows the issued link or a fresh invite form. */
+function InviteForm({
+  lng,
+  groups,
+  onInviteAnother,
+  onPendingChange,
+}: {
+  lng: string;
+  groups: Option[];
+  onInviteAnother: () => void;
+  /** Tells the panel whether the invitation is in flight, so Escape cannot close it mid-action. */
+  onPendingChange: (pending: boolean) => void;
+}) {
+  const { t } = useT("app");
+  const emailId = useId();
+  const groupId = useId();
+  const [state, formAction, isPending] = useActionState(
+    inviteAction,
+    INVITE_INITIAL_STATE,
+  );
+
+  useEffect(() => {
+    onPendingChange(isPending);
+  }, [isPending, onPendingChange]);
+
+  useEffect(() => {
+    return () => onPendingChange(false);
+  }, [onPendingChange]);
+
+  return (
+    <>
+      <ErrorBanner
+        message={
+          state.status === "error"
+            ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+            : null
+        }
+        detail={state.detail}
+      />
+
+      {/* The backend re-issues the same pending invitation for the same email and section, so a
+          lost answer is recoverable by sending it again instead of losing the link. */}
+      {state.status === "error" && state.code === "offline" && (
+        <p className="text-ink-2 text-sm">
+          {t("dashboard.forms.invite.offlineHint")}
+        </p>
+      )}
+
+      {state.status === "success" && state.token ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-ink text-sm">
+            {t("dashboard.forms.invite.sent", {
+              email: state.inviteeMail ?? "",
+            })}
+          </p>
+          <p className="text-ink-2 text-sm">
+            {t("dashboard.forms.invite.linkHint")}
+          </p>
+          <a
+            href={`/${lng}/registry?token=${state.token}`}
+            className="text-green w-fit break-all text-sm underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+          >
+            {`/${lng}/registry?token=${state.token}`}
+          </a>
+          <div>
+            <Button
+              type="button"
+              onClick={onInviteAnother}
+              className="w-full sm:w-auto"
+            >
+              {t("dashboard.forms.invite.again")}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <form action={formAction} className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id={emailId} label={t("dashboard.forms.invite.email")}>
+              <TextInput
+                id={emailId}
+                name="email"
+                type="email"
+                required
+                maxLength={254}
+                placeholder={t("dashboard.forms.invite.emailPlaceholder")}
+              />
+            </Field>
+
+            <Field id={groupId} label={t("dashboard.forms.member.group")}>
+              <CustomSelect
+                id={groupId}
+                name="groupId"
+                label={t("dashboard.forms.member.group")}
+                placeholder={t("dashboard.forms.member.groupPlaceholder")}
+                noOptionsLabel={t("dashboard.forms.member.noGroups")}
+                required
+                requiredMessage={t("dashboard.forms.member.groupPlaceholder")}
+                defaultValue=""
+                disabled={groups.length === 0}
+                options={groups.map((option) => ({
+                  value: String(option.id),
+                  label: option.label,
+                }))}
+              />
+            </Field>
+          </div>
+
+          <div>
+            <SubmitButton
+              label={t("dashboard.forms.invite.submit")}
+              pendingLabel={t("dashboard.forms.working")}
+            />
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
+
+/**
+ * The invite panel of the Members page.
+ *
+ * It is mounted only while the panel is open, so closing it discards the action state of the last
+ * invitation; `InviteForm` is keyed by an attempt counter so inviting another person also starts
+ * from a fresh form instead of the previous link.
+ */
+function InvitePanel({
+  id,
+  lng,
+  groups,
+  onPendingChange,
+}: {
+  id: string;
+  lng: string;
+  groups: Option[];
+  onPendingChange: (pending: boolean) => void;
+}) {
+  const { t } = useT("app");
+  const titleId = useId();
+  const [attempt, setAttempt] = useState(0);
+
+  return (
+    <Card
+      as="section"
+      id={id}
+      aria-labelledby={titleId}
+      className="flex flex-col gap-4 p-4 sm:p-5"
+    >
+      <h2 id={titleId} className="text-ink text-base font-medium">
+        {t("dashboard.forms.invite.title")}
+      </h2>
+
+      <InviteForm
+        key={attempt}
+        lng={lng}
+        groups={groups}
+        onInviteAnother={() => setAttempt((count) => count + 1)}
+        onPendingChange={onPendingChange}
+      />
+    </Card>
+  );
+}
+
 /** Members list: search, group filter and what each member holds today. */
 export default function Members({
   rows,
   options,
+  canInvite = false,
 }: {
   rows: MemberRow[] | null;
   options: MemberFormOptions;
+  /** Only ADMIN and GROUP_LEADER may invite: the backend refuses anyone else with a 403. */
+  canInvite?: boolean;
 }) {
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
@@ -83,29 +256,40 @@ export default function Members({
   const nameId = useId();
   const groupId = useId();
   const phoneId = useId();
+  const invitePanelId = useId();
   const newButtonRef = useRef<HTMLButtonElement>(null);
+  const inviteButtonRef = useRef<HTMLButtonElement>(null);
 
   const [group, setGroup] = useState(ALL);
   const [search, setSearch] = useState("");
   const [state, formAction] = useActionState(memberAction, INITIAL_STATE);
-  const [creating, setCreating] = useState(false);
+  // One exclusive panel at a time, with one Escape listener: opening either closes the other and a
+  // single keydown closes the open panel, handing focus back to the button that opened it.
+  const [openPanel, setOpenPanel] = useState<OpenPanel>("none");
+  const [invitePending, setInvitePending] = useState(false);
 
   useEffect(() => {
-    if (!creating) return;
+    if (openPanel === "none") return;
 
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
+      // An invitation already in flight keeps its panel: closing it would throw away the link the
+      // backend issued for an accepted invitation.
+      if (openPanel === "invite" && invitePending) return;
 
-      setCreating(false);
-      newButtonRef.current?.focus();
+      setOpenPanel("none");
+
+      if (openPanel === "invite") inviteButtonRef.current?.focus();
+      else newButtonRef.current?.focus();
     }
 
     document.addEventListener("keydown", closeOnEscape);
 
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [creating]);
+  }, [openPanel, invitePending]);
 
   const available = rows ?? [];
+  const activeGroups = options.groups.filter((option) => !option.inactive);
   const groupOptions = [
     { value: ALL, label: t("dashboard.membersPage.filters.allGroups") },
     ...distinct(available.map((row) => row.group)).map((value) => ({
@@ -139,20 +323,51 @@ export default function Members({
             {t("dashboard.membersPage.subtitle")}
           </p>
         </div>
-        {/* The primary action sits under the title below sm, where the thumb reaches it. */}
-        <Button
-          ref={newButtonRef}
-          type="button"
-          aria-expanded={creating}
-          aria-controls={panelId}
-          onClick={() => setCreating((open) => !open)}
-          className="w-full sm:w-auto"
-        >
-          {t("dashboard.forms.member.new")}
-        </Button>
+        {/* The actions sit under the title below sm, where the thumb reaches them. */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {canInvite && (
+            <Button
+              ref={inviteButtonRef}
+              type="button"
+              aria-expanded={openPanel === "invite"}
+              aria-controls={invitePanelId}
+              onClick={() =>
+                setOpenPanel((current) =>
+                  current === "invite" ? "none" : "invite",
+                )
+              }
+              className="w-full sm:w-auto"
+            >
+              {t("dashboard.forms.invite.button")}
+            </Button>
+          )}
+          <Button
+            ref={newButtonRef}
+            type="button"
+            aria-expanded={openPanel === "create"}
+            aria-controls={panelId}
+            onClick={() =>
+              setOpenPanel((current) =>
+                current === "create" ? "none" : "create",
+              )
+            }
+            className="w-full sm:w-auto"
+          >
+            {t("dashboard.forms.member.new")}
+          </Button>
+        </div>
       </div>
 
-      {creating && (
+      {canInvite && openPanel === "invite" && (
+        <InvitePanel
+          id={invitePanelId}
+          lng={lng}
+          groups={activeGroups}
+          onPendingChange={setInvitePending}
+        />
+      )}
+
+      {openPanel === "create" && (
         <Card
           as="section"
           id={panelId}

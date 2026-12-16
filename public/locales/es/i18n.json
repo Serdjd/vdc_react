@@ -68,6 +68,10 @@
       "members": "Miembros",
       "settings": "Ajustes"
     },
+    "account": {
+      "menuLabel": "Menú de la cuenta",
+      "profile": "Perfil"
+    },
     "login": {
       "brandLine": "Banda de Música Virgen del Castillo · Lebrija",
       "title": "Tu inventario, en orden.",
@@ -214,6 +218,23 @@
       "heldCount_other": "{{count}} artículos",
       "noHeld": "Este miembro no tiene artículos asignados."
     },
+    "profile": {
+      "unavailable": "No pudimos cargar tu perfil ahora. Puede que tu cuenta todavía no tenga ficha de miembro.",
+      "primaryInstrument": "Instrumento principal",
+      "editInstrument": "Editar instrumento principal",
+      "noPrimaryInstrument": "Sin instrumento principal",
+      "noPlayedInstruments": "Todavía no hay instrumentos que toques. Pídele a la junta directiva que los añada.",
+      "instrumentLabel": "Instrumento principal",
+      "instrumentPlaceholder": "Elige un instrumento",
+      "instrumentRequired": "Elige un instrumento.",
+      "instrumentSave": "Guardar instrumento",
+      "statsTitle": "Mis Estadísticas",
+      "rehearsals": "Ensayos",
+      "attendancePercentage": "{{value}} %",
+      "attendanceLabel": "Asistencia a los ensayos",
+      "rehearsalCount": "{{attended}} / {{convoked}}",
+      "noAttendance": "Todavía no hay datos de asistencia a los ensayos."
+    },
     "forms": {
       "working": "Guardando…",
       "errors": {
@@ -229,7 +250,11 @@
         "forbidden": "Tu cuenta no tiene permiso para este cambio.",
         "invalid": "Faltan datos o alguno no es válido.",
         "notFound": "Ese registro ya no existe.",
-        "attendanceChanged": "Alguien registró la asistencia mientras mirabas. La planilla se ha actualizado: revisa las marcas y vuelve a guardar."
+        "attendanceChanged": "Alguien registró la asistencia mientras mirabas. La planilla se ha actualizado: revisa las marcas y vuelve a guardar.",
+        "missingEmail": "Escribe un correo electrónico.",
+        "invalidEmail": "Escribe un correo electrónico válido.",
+        "missingInstrument": "Elige un instrumento de los que tocas.",
+        "notOwnInstrument": "Solo puedes elegir un instrumento que toques."
       },
       "item": {
         "new": "Nuevo artículo",
@@ -301,7 +326,19 @@
       "addTag": "Añadir una etiqueta",
       "removeTagLabel": "Quitar «{{name}}»",
       "tagsCatalogEmpty": "No hay etiquetas en el catálogo.",
-      "addPlayed": "Añadir un instrumento"
+      "addPlayed": "Añadir un instrumento",
+      "invite": {
+        "button": "Invitar",
+        "title": "Invitar a un músico",
+        "email": "Correo electrónico",
+        "emailPlaceholder": "nombre@ejemplo.com",
+        "submit": "Enviar invitación",
+        "again": "Invitar a otra persona",
+        "sent": "Invitación creada para {{email}}",
+        "linkLabel": "Enlace de registro",
+        "linkHint": "Si el correo no llega, comparte este enlace con la persona invitada.",
+        "offlineHint": "Si la invitación ya se creó, vuelve a enviar el mismo correo y sección: recibirás el mismo enlace."
+      }
     },
     "settings": {
       "title": "Ajustes",
