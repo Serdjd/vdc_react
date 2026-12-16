@@ -26,7 +26,9 @@ S4. La página de Miembros tiene un botón «Invitar» junto a «Nuevo miembro»
     la invitación, el panel muestra su enlace de registro `/[lng]/register?token=<token>`.
     Decisión del owner: «En Miembros».
 
-S5. La página de registro lee `?token=` y prerrellena el código de invitación del formulario.
+S5. La página pública de registro vive en `/[lng]/registry` (la misma ruta que enlaza el correo
+    del backend, `/es/registry?token=`), lee `?token=` y prerrellena el código de invitación del
+    formulario. `/[lng]/register` queda como redirección a `/[lng]/registry` conservando el token.
 
 S6. El instrumento principal del miembro se edita desde el perfil con
     `PUT /members/me/primary-instrument`, eligiendo sólo entre los instrumentos que el miembro toca.
@@ -37,8 +39,9 @@ S7. El comportamiento existente del shell, Miembros y Registro no cambia fuera d
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S4, S5 | inline | |
+| T1 | S4, S5 | inline | 16301f7 |
 | T2 | S1, S2, S3, S6 | inline | |
+| T3 | S5 (ruta `/registry`) | inline | |
 
 ## Log
 
@@ -51,3 +54,7 @@ L3 (user, decisiones): botón «Invitar» → «En Miembros»; estadísticas →
 L4 (evidence, 2026-12-16): la base de datos de producción (contenedor `banda-db` dentro de `pct 101` en 192.168.0.250, vía `root@192.168.0.250` → `pct exec 101 -- docker exec banda-db psql -U banda -d banda`) tenía sólo el usuario 3 (`sergiodobladomunoz@gmail.com`, ADMIN, `person_id` NULL) y todos los catálogos, personas, ítems e invitaciones vacíos. Se creó con una transacción: `played_instrument_type` «Clarinete», `group` «Maderas», `person` 1 («Sergio Doblado Muñoz», teléfono 661112818, sección Maderas, instrumento principal Clarinete), `person_played_instrument_type` (1, Clarinete) y `user.person_id = 1` para el usuario 3. Verificado con un SELECT: usuario 3 → persona 1 → Maderas → Clarinete. No se pudo asignar clarinete físico: el inventario está vacío (0 ítems).
 
 L5 (evidence, 2026-12-16): la API desplegada (`http://192.168.0.253:8080/v3/api-docs`) documenta `InvitationResponse {token, inviteeMail, groupId, createdBy, createdAt, expiresAt}` y `POST /invite` responde 201; el esquema vendoreado local de `InvitationResponse` no tiene `inviteeMail`/`groupId`. El correo de invitación del backend enlaza `${SPRING_APP_WEB_BASE}/es/registry?token=` (application.yml), ruta que en la web desplegada da 404 porque la ruta real es `/[lng]/register`; `/es/register` responde 200. El backend guarda el token y responde 201 aunque el correo falle (se envía en segundo plano).
+
+L6 (evidence, 2026-12-16): T1 entregado en el commit `16301f7` (587 líneas autoradas, por encima del corte orientativo de ~400: el corte de la rebanada queda registrado aquí y el troceado de entrega se decide al publicar). Verificación: `biome check` limpio, `tsc --noEmit` limpio, 20 archivos / 189 tests en verde. El esquema vendoreado se actualizó con `inviteeMail` y `groupId` en `InvitationResponse` para alinearlo con la API desplegada, y `pnpm api:types` regeneró `schema.d.ts`.
+
+L7 (user, verbatim): «o también puedes dejar tu ruta igual q la del back». Decisión: la ruta pública del registro pasa a `/[lng]/registry` para coincidir con el enlace del correo del backend (`application.yml`: `web.registry: "/es/registry?token="`), y `/[lng]/register` redirige a `/[lng]/registry` conservando el `?token=`. S5 queda reescrita para reflejarlo; el formulario de invitar y el enlace del login apuntan ya a `/[lng]/registry`.

@@ -86,7 +86,7 @@ const CHIP_CLASS = [
 ].join(" ");
 
 /**
- * The 3-step signup of `/[lng]/register` (S5).
+ * The 3-step signup of `/[lng]/registry` (S5).
  *
  * The seven fields the backend requires are the seven `FormData` names `registrySubmit` reads, so
  * the wizard invents no field and no endpoint: it accumulates a draft and submits it once, on the

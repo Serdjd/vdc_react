@@ -248,8 +248,8 @@ describe("Members invite panel", () => {
     );
 
     const link = await within(panel).findByRole("link", {
-      name: `/es/register?token=${token}`,
+      name: `/es/registry?token=${token}`,
     });
-    expect(link).toHaveAttribute("href", `/es/register?token=${token}`);
+    expect(link).toHaveAttribute("href", `/es/registry?token=${token}`);
   });
 });

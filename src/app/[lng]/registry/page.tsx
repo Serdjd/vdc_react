@@ -31,7 +31,7 @@ export default async function RegisterPage({
 /**
  * The instruments the signup offers as a real multiple choice (S5).
  *
- * The signup runs before there is a session — the proxy lets `/register` through for a visitor
+ * The signup runs before there is a session — the proxy lets `/registry` (and the legacy `/register` redirect) through for a visitor
  * without one — so the read goes without the access token: the authenticated catalog reader would
  * answer `401` for every visitor of this page. `GET /played-instrument-types` carries no security
  * requirement in the spec, and a backend that still refuses it leaves the list empty: the step says

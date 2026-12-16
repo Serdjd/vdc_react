@@ -230,10 +230,10 @@ export default function Members({
                 {t("dashboard.forms.invite.linkHint")}
               </p>
               <a
-                href={`/${lng}/register?token=${inviteState.token}`}
+                href={`/${lng}/registry?token=${inviteState.token}`}
                 className="text-green w-fit break-all text-sm underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
               >
-                {`/${lng}/register?token=${inviteState.token}`}
+                {`/${lng}/registry?token=${inviteState.token}`}
               </a>
             </div>
           ) : (
