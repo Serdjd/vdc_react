@@ -1,0 +1,50 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { apiRequestBytes } from "@/lib/api/client";
+import { isApiError } from "@/lib/api/errors";
+
+/**
+ * `GET /api/members/[id]/photo` — proxies the photo of a member from the authenticated backend.
+ *
+ * The backend answers the image bytes to an authenticated call, and a plain `<img>` cannot carry the
+ * httpOnly session cookies, so this route hands the browser the same bytes with the content type
+ * the backend declared. Nothing is cached: the photo is private to the session.
+ */
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+): Promise<NextResponse> {
+  const { id } = await params;
+  const memberId = Number(id);
+
+  if (!Number.isInteger(memberId) || memberId <= 0) {
+    return new NextResponse(null, {
+      status: 400,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  try {
+    const photo = await apiRequestBytes(`/members/${memberId}/photo`);
+
+    return new NextResponse(photo.bytes, {
+      status: photo.status,
+      headers: {
+        "Content-Type": photo.contentType ?? "application/octet-stream",
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (error) {
+    if (!isApiError(error)) {
+      console.error("[dashboard] could not proxy a member photo", error);
+    }
+
+    const status = isApiError(error) ? error.status : 502;
+
+    return new NextResponse(null, {
+      status: status >= 400 && status < 600 ? status : 502,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+}

@@ -68,6 +68,10 @@
       "members": "Members",
       "settings": "Settings"
     },
+    "account": {
+      "menuLabel": "Account menu",
+      "profile": "Profile"
+    },
     "login": {
       "brandLine": "Banda de Música Virgen del Castillo · Lebrija",
       "title": "Your inventory, in order.",
@@ -214,6 +218,23 @@
       "heldCount_other": "{{count}} items",
       "noHeld": "This member holds no items."
     },
+    "profile": {
+      "unavailable": "We could not load your profile right now. Your account may not have a member record yet.",
+      "primaryInstrument": "Primary instrument",
+      "editInstrument": "Edit primary instrument",
+      "noPrimaryInstrument": "No primary instrument",
+      "noPlayedInstruments": "There are no instruments you play yet. Ask the band's board to add them.",
+      "instrumentLabel": "Primary instrument",
+      "instrumentPlaceholder": "Pick an instrument",
+      "instrumentRequired": "Pick an instrument.",
+      "instrumentSave": "Save instrument",
+      "statsTitle": "My Statistics",
+      "rehearsals": "Rehearsals",
+      "attendancePercentage": "{{value}}%",
+      "attendanceLabel": "Rehearsal attendance",
+      "rehearsalCount": "{{attended}} / {{convoked}}",
+      "noAttendance": "There is no rehearsal attendance data yet."
+    },
     "forms": {
       "working": "Saving…",
       "errors": {
@@ -231,7 +252,9 @@
         "notFound": "That record no longer exists.",
         "attendanceChanged": "Somebody recorded the attendance while you were looking. The sheet has been refreshed: check the marks and save again.",
         "missingEmail": "Write an email address.",
-        "invalidEmail": "Write a valid email address."
+        "invalidEmail": "Write a valid email address.",
+        "missingInstrument": "Pick one of the instruments you play.",
+        "notOwnInstrument": "You can only pick an instrument you play."
       },
       "item": {
         "new": "New item",

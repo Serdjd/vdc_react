@@ -55,6 +55,15 @@ export type RehearsalLocationResponse = Schemas["RehearsalLocationResponse"];
 
 export type PersonUpsertRequest = Schemas["PersonUpsertRequest"];
 export type PersonResponseDto = Schemas["PersonResponseDto"];
+/** One instrument the signed-in member plays, with the primary flag the profile paints. */
+export type MemberProfileInstrument =
+  Schemas["MemberProfileInstrumentResponse"];
+/** One year of the signed-in member's rehearsal attendance. */
+export type MemberAttendanceYear = Schemas["MemberAttendanceYearResponse"];
+/** The signed-in member's own band profile (`GET /members/me/profile`). */
+export type MemberProfileResponse = Schemas["MemberProfileResponse"];
+/** The body of `PUT /members/me/primary-instrument`. */
+export type PrimaryInstrumentRequest = Schemas["PrimaryInstrumentRequest"];
 export type PersonItemAssignmentRequest =
   Schemas["PersonItemAssignmentRequest"];
 export type AssignmentResponse = Schemas["AssignmentResponse"];
