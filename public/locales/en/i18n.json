@@ -336,7 +336,8 @@
         "again": "Invite another person",
         "sent": "Invitation created for {{email}}",
         "linkLabel": "Registration link",
-        "linkHint": "If the email does not arrive, share this link with the invited person."
+        "linkHint": "If the email does not arrive, share this link with the invited person.",
+        "offlineHint": "If the invitation was already created, send the same email and section again: you will receive the same link."
       }
     },
     "settings": {

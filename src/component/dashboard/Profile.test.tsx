@@ -223,4 +223,47 @@ describe("Profile primary instrument editing", () => {
     ).toBeNull();
     expect(profileAction).not.toHaveBeenCalled();
   });
+
+  it("does not paint the error of a failed save again after cancelling and reopening", async () => {
+    const user = userEvent.setup();
+    profileAction.mockClear();
+    profileAction.mockResolvedValueOnce({
+      status: "error",
+      code: "forbidden",
+      detail: "Access Denied",
+    });
+    renderWithI18n(<Profile profile={PROFILE} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstrument"),
+      }),
+    );
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.profile.instrumentLabel"),
+      }),
+    );
+    await user.click(screen.getByRole("option", { name: "Saxofón" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.instrumentSave"),
+      }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      i18n.t("dashboard.forms.errors.forbidden"),
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: i18n.t("dashboard.forms.cancel") }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstrument"),
+      }),
+    );
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

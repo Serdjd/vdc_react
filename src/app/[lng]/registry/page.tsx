@@ -6,7 +6,7 @@ import { RENDER_SAFE } from "@/lib/dashboard/reads";
 
 export const dynamic = "force-dynamic";
 
-export default async function RegisterPage({
+export default async function RegistryPage({
   params,
   searchParams,
 }: {
@@ -50,7 +50,7 @@ async function instrumentTypeOptions(): Promise<InstrumentTypeOption[]> {
       .map((entry) => ({ id: entry.id, label: entry.name }));
   } catch (error) {
     console.error(
-      "[register] could not read the played instrument types",
+      "[registry] could not read the played instrument types",
       error,
     );
     return [];

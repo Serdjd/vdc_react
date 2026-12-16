@@ -64,6 +64,41 @@ describe("GET /api/members/[id]/photo", () => {
     },
   );
 
+  it.each([400, 401, 403, 404])(
+    "keeps the log quiet when the upstream answers %i",
+    async (status) => {
+      const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+      apiRequestBytesMock.mockRejectedValue(
+        new ApiError("Nope", status, { detail: "nope" }),
+      );
+
+      const response = await call("1");
+
+      expect(response.status).toBe(status);
+      expect(errorLog).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([500, 502, 503])(
+    "logs an upstream %i failure with the member and status but without its body",
+    async (status) => {
+      const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+      const secret = "upstream-body-secret";
+      apiRequestBytesMock.mockRejectedValue(
+        new ApiError("Upstream failed", status, { detail: secret }),
+      );
+
+      const response = await call("7");
+
+      expect(response.status).toBe(status);
+      expect(errorLog).toHaveBeenCalledTimes(1);
+      const logged = JSON.stringify(errorLog.mock.calls[0]);
+      expect(logged).toContain("7");
+      expect(logged).toContain(String(status));
+      expect(logged).not.toContain(secret);
+    },
+  );
+
   it("answers 502 when the proxy itself fails unexpectedly", async () => {
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
     apiRequestBytesMock.mockRejectedValue(new Error("boom"));

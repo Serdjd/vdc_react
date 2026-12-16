@@ -53,14 +53,21 @@ export async function GET(
       },
     });
   } catch (error) {
-    if (!isApiError(error)) {
-      console.error("[dashboard] could not proxy a member photo", error);
+    const status = isApiError(error) ? error.status : 502;
+    const answer = status >= 400 && status < 600 ? status : 502;
+
+    // A 4xx is the caller's own condition and stays quiet; an upstream server failure, or a failure
+    // that never reached the backend, is logged so it can be diagnosed. The log carries only the
+    // member id, the status and the error message: the upstream body may hold session details.
+    if (!isApiError(error) || error.status >= 500) {
+      console.error(
+        `[dashboard] could not proxy the photo of member ${memberId} (status ${answer})`,
+        error instanceof Error ? error.message : "unknown error",
+      );
     }
 
-    const status = isApiError(error) ? error.status : 502;
-
     return new NextResponse(null, {
-      status: status >= 400 && status < 600 ? status : 502,
+      status: answer,
       headers: { "Cache-Control": "no-store" },
     });
   }

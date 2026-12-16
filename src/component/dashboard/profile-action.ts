@@ -5,8 +5,9 @@ import {
   ownProfile,
   setOwnPrimaryInstrument,
 } from "@/lib/api/endpoints/members";
-import { type FailureCode, failureCodeFor, isApiError } from "@/lib/api/errors";
+import type { FailureCode } from "@/lib/api/errors";
 import { languages } from "@/lib/i18n/setting";
+import { failure, failureFromError, readField } from "./form-action";
 
 /**
  * The Server Action behind the primary-instrument editor of the profile page.
@@ -42,29 +43,15 @@ export async function profileAction(
 
     await setOwnPrimaryInstrument({ playedInstrumentTypeId: instrumentId });
   } catch (error) {
-    if (isApiError(error)) return failure(failureCodeFor(error), error.message);
-
-    console.error(
-      "[dashboard] the backend did not answer the primary instrument change",
+    return failureFromError(
       error,
+      "[dashboard] the backend did not answer the primary instrument change",
     );
-    return failure("offline");
   }
 
   revalidatePath(`/${localeFrom(formData)}/dashboard/profile`);
 
   return { status: "idle" };
-}
-
-function failure(
-  code: NonNullable<ProfileActionState["code"]>,
-  detail?: string,
-): ProfileActionState {
-  return { status: "error", code, detail };
-}
-
-function readField(formData: FormData, name: string): string {
-  return formData.get(name)?.toString().trim() ?? "";
 }
 
 /** Locale segment of the route the form was rendered on. */

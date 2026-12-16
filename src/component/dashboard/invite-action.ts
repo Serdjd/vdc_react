@@ -1,7 +1,8 @@
 "use server";
 
 import { invite } from "@/lib/api/endpoints/auth";
-import { type FailureCode, failureCodeFor, isApiError } from "@/lib/api/errors";
+import type { FailureCode } from "@/lib/api/errors";
+import { failure, failureFromError, readField } from "./form-action";
 
 /**
  * The Server Action behind the invite form of the Members page.
@@ -51,23 +52,9 @@ export async function inviteAction(
       token: created.token,
     };
   } catch (error) {
-    if (isApiError(error)) return failure(failureCodeFor(error), error.message);
-
-    console.error(
-      "[dashboard] the backend did not answer the invitation",
+    return failureFromError(
       error,
+      "[dashboard] the backend did not answer the invitation",
     );
-    return failure("offline");
   }
-}
-
-function failure(
-  code: NonNullable<InviteActionState["code"]>,
-  detail?: string,
-): InviteActionState {
-  return { status: "error", code, detail };
-}
-
-function readField(formData: FormData, name: string): string {
-  return formData.get(name)?.toString().trim() ?? "";
 }

@@ -32,4 +32,38 @@ describe("legacy register redirect", () => {
 
     expect(redirect).toHaveBeenCalledWith("/en/registry");
   });
+
+  it.each(["es", "en"])(
+    "forwards the token of a supported locale %s",
+    async (lng) => {
+      await LegacyRegisterPage({
+        params: Promise.resolve({ lng }),
+        searchParams: Promise.resolve({ token: "tok-1" }),
+      });
+
+      expect(redirect).toHaveBeenCalledWith(`/${lng}/registry?token=tok-1`);
+    },
+  );
+
+  it.each([
+    "//evil.example",
+    "/\\evil.example",
+    "..",
+    "%2F%2Fevil.example",
+    "fr",
+  ])(
+    "never builds an external or protocol-relative target from the locale %j",
+    async (lng) => {
+      await LegacyRegisterPage({
+        params: Promise.resolve({ lng }),
+        searchParams: Promise.resolve({ token: "tok-1" }),
+      });
+
+      const target = String(redirect.mock.calls[0]?.[0]);
+      expect(target).toBe("/es/registry?token=tok-1");
+      expect(target.startsWith("/es/")).toBe(true);
+      expect(target.startsWith("//")).toBe(false);
+      expect(target).not.toContain("evil.example");
+    },
+  );
 });

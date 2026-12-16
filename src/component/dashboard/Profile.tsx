@@ -102,17 +102,83 @@ function Avatar({ profile }: { profile: ProfileView }) {
   );
 }
 
+/**
+ * The inline editor of the primary instrument.
+ *
+ * It owns its `useActionState` and the card mounts it only while the pencil button is pressed, so a
+ * failed save closes without leaving its error banner behind for the next time the editor opens.
+ */
+function PrimaryInstrumentEditor({
+  formId,
+  lng,
+  primary,
+  instruments,
+  onCancel,
+}: {
+  formId: string;
+  lng: string;
+  primary: ProfileView["instruments"][number] | null;
+  instruments: ProfileView["instruments"];
+  onCancel: () => void;
+}) {
+  const { t } = useT("app");
+  const instrumentId = useId();
+  const [state, formAction] = useActionState(profileAction, INITIAL_STATE);
+
+  return (
+    <>
+      <ErrorBanner
+        message={
+          state.status === "error"
+            ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+            : null
+        }
+        detail={state.detail}
+      />
+
+      <form id={formId} action={formAction} className="flex flex-col gap-3">
+        <input type="hidden" name="lng" value={lng} />
+
+        <Field id={instrumentId} label={t("dashboard.profile.instrumentLabel")}>
+          <CustomSelect
+            id={instrumentId}
+            name="playedInstrumentTypeId"
+            label={t("dashboard.profile.instrumentLabel")}
+            placeholder={t("dashboard.profile.instrumentPlaceholder")}
+            noOptionsLabel={t("dashboard.profile.noPlayedInstruments")}
+            required
+            requiredMessage={t("dashboard.profile.instrumentRequired")}
+            defaultValue={primary ? String(primary.id) : ""}
+            options={instruments.map((instrument) => ({
+              value: String(instrument.id),
+              label: instrument.name,
+            }))}
+          />
+        </Field>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <SubmitButton
+            label={t("dashboard.profile.instrumentSave")}
+            pendingLabel={t("dashboard.forms.working")}
+          />
+          <Button type="button" onClick={onCancel}>
+            {t("dashboard.forms.cancel")}
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}
+
 /** The signed-in member's own profile: who they are, their instrument and their attendance. */
 export default function Profile({ profile }: { profile: ProfileView | null }) {
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
-  const [state, formAction] = useActionState(profileAction, INITIAL_STATE);
   // The card opens read-only: the editor is mounted only while its pencil button is pressed.
   const [editing, setEditing] = useState(false);
 
   const formId = useId();
-  const instrumentId = useId();
   const statsId = useId();
 
   if (profile === null) {
@@ -176,54 +242,13 @@ export default function Profile({ profile }: { profile: ProfileView | null }) {
         </div>
 
         {editing && hasInstruments && (
-          <>
-            <ErrorBanner
-              message={
-                state.status === "error"
-                  ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
-                  : null
-              }
-              detail={state.detail}
-            />
-
-            <form
-              id={formId}
-              action={formAction}
-              className="flex flex-col gap-3"
-            >
-              <input type="hidden" name="lng" value={lng} />
-
-              <Field
-                id={instrumentId}
-                label={t("dashboard.profile.instrumentLabel")}
-              >
-                <CustomSelect
-                  id={instrumentId}
-                  name="playedInstrumentTypeId"
-                  label={t("dashboard.profile.instrumentLabel")}
-                  placeholder={t("dashboard.profile.instrumentPlaceholder")}
-                  noOptionsLabel={t("dashboard.profile.noPlayedInstruments")}
-                  required
-                  requiredMessage={t("dashboard.profile.instrumentRequired")}
-                  defaultValue={primary ? String(primary.id) : ""}
-                  options={profile.instruments.map((instrument) => ({
-                    value: String(instrument.id),
-                    label: instrument.name,
-                  }))}
-                />
-              </Field>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <SubmitButton
-                  label={t("dashboard.profile.instrumentSave")}
-                  pendingLabel={t("dashboard.forms.working")}
-                />
-                <Button type="button" onClick={() => setEditing(false)}>
-                  {t("dashboard.forms.cancel")}
-                </Button>
-              </div>
-            </form>
-          </>
+          <PrimaryInstrumentEditor
+            formId={formId}
+            lng={lng}
+            primary={primary}
+            instruments={profile.instruments}
+            onCancel={() => setEditing(false)}
+          />
         )}
       </Card>
 

@@ -336,7 +336,8 @@
         "again": "Invitar a otra persona",
         "sent": "Invitación creada para {{email}}",
         "linkLabel": "Enlace de registro",
-        "linkHint": "Si el correo no llega, comparte este enlace con la persona invitada."
+        "linkHint": "Si el correo no llega, comparte este enlace con la persona invitada.",
+        "offlineHint": "Si la invitación ya se creó, vuelve a enviar el mismo correo y sección: recibirás el mismo enlace."
       }
     },
     "settings": {
