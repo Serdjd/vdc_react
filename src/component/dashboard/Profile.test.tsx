@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
@@ -31,28 +31,8 @@ const PROFILE: ProfileView = {
     { id: 8, name: "Saxofón", primary: false },
   ],
   attendance: [
-    {
-      year: 2025,
-      convoked: 10,
-      confirmed: 8,
-      denied: 1,
-      attended: 7,
-      missed: 2,
-      noAnswer: 1,
-      unmarked: 0,
-      confirmedButMissed: 1,
-    },
-    {
-      year: 2026,
-      convoked: 2,
-      confirmed: 2,
-      denied: 0,
-      attended: 1,
-      missed: 1,
-      noAnswer: 0,
-      unmarked: 0,
-      confirmedButMissed: 0,
-    },
+    { year: 2025, convoked: 10, attended: 7 },
+    { year: 2026, convoked: 2, attended: 1 },
   ],
 };
 
@@ -83,6 +63,17 @@ describe("Profile read mode", () => {
 
     const photo = screen.getByRole("img", { name: "Sergio Doblado Muñoz" });
     expect(photo).toHaveAttribute("src", "/api/members/1/photo");
+  });
+
+  it("falls back to the initials when the photo fails to load", () => {
+    renderWithI18n(
+      <Profile profile={{ ...PROFILE, photoPath: "/photos/1.jpg" }} />,
+    );
+
+    fireEvent.error(screen.getByRole("img", { name: "Sergio Doblado Muñoz" }));
+
+    expect(screen.getByText("SD")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("renders the unavailable message when there is no profile", () => {
@@ -142,19 +133,7 @@ describe("Profile rehearsals statistics", () => {
       <Profile
         profile={{
           ...PROFILE,
-          attendance: [
-            {
-              year: 2026,
-              convoked: 0,
-              confirmed: 0,
-              denied: 0,
-              attended: 0,
-              missed: 0,
-              noAnswer: 0,
-              unmarked: 0,
-              confirmedButMissed: 0,
-            },
-          ],
+          attendance: [{ year: 2026, convoked: 0, attended: 0 }],
         }}
       />,
     );

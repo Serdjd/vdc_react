@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useParams } from "next/navigation";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
@@ -54,12 +54,38 @@ function PencilIcon() {
 
 /** The large circular avatar: the photo of the proxy when there is one, the initials otherwise. */
 function Avatar({ profile }: { profile: ProfileView }) {
+  // A photo the proxy could not deliver (a 401/404/502, or an image that fails to decode) falls
+  // back to the initials instead of leaving a broken image where the member should be.
+  const [failed, setFailed] = useState(false);
+  const photoRef = useRef<HTMLImageElement>(null);
+  const showingPhoto = profile.photoPath !== null && !failed;
+
+  useEffect(() => {
+    const photo = photoRef.current;
+    if (!photo || !showingPhoto) return;
+
+    // The fallback listens to the image element directly: `next/image` re-assigns `img.src` from its
+    // own resolved URL when it is given an `onError`, which would rewrite the proxy path.
+    // An image that already failed before hydration is complete with no intrinsic width, and its
+    // error event is gone, so it is checked once on mount.
+    if (photo.complete && photo.naturalWidth === 0) setFailed(true);
+
+    function markFailed() {
+      setFailed(true);
+    }
+
+    photo.addEventListener("error", markFailed);
+
+    return () => photo.removeEventListener("error", markFailed);
+  }, [showingPhoto]);
+
   return (
     <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-green-soft text-green ring-1 ring-border">
-      {profile.photoPath ? (
+      {showingPhoto ? (
         // The photo is private to the session, so it travels through our own proxy route; the
         // optimizer would fetch the URL server-side without the httpOnly cookies, hence `unoptimized`.
         <Image
+          ref={photoRef}
           src={`/api/members/${profile.id}/photo`}
           alt={profile.fullName}
           width={80}

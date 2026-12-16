@@ -18,7 +18,7 @@ import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type InviteActionState, inviteAction } from "./invite-action";
 import { type MemberActionState, memberAction } from "./member-action";
-import type { MemberFormOptions, MemberRow } from "./view";
+import type { MemberFormOptions, MemberRow, Option } from "./view";
 
 const ALL = "all";
 
@@ -70,6 +70,147 @@ function Chevron() {
   );
 }
 
+/** The form of the invite panel: it shows the issued link or a fresh invite form. */
+function InviteForm({
+  lng,
+  groups,
+  onInviteAnother,
+}: {
+  lng: string;
+  groups: Option[];
+  onInviteAnother: () => void;
+}) {
+  const { t } = useT("app");
+  const emailId = useId();
+  const groupId = useId();
+  const [state, formAction] = useActionState(
+    inviteAction,
+    INVITE_INITIAL_STATE,
+  );
+
+  return (
+    <>
+      <ErrorBanner
+        message={
+          state.status === "error"
+            ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+            : null
+        }
+        detail={state.detail}
+      />
+
+      {state.status === "success" && state.token ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-ink text-sm">
+            {t("dashboard.forms.invite.sent", {
+              email: state.inviteeMail ?? "",
+            })}
+          </p>
+          <p className="text-ink-2 text-sm">
+            {t("dashboard.forms.invite.linkHint")}
+          </p>
+          <a
+            href={`/${lng}/registry?token=${state.token}`}
+            className="text-green w-fit break-all text-sm underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+          >
+            {`/${lng}/registry?token=${state.token}`}
+          </a>
+          <div>
+            <Button
+              type="button"
+              onClick={onInviteAnother}
+              className="w-full sm:w-auto"
+            >
+              {t("dashboard.forms.invite.again")}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <form action={formAction} className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id={emailId} label={t("dashboard.forms.invite.email")}>
+              <TextInput
+                id={emailId}
+                name="email"
+                type="email"
+                required
+                maxLength={254}
+                placeholder={t("dashboard.forms.invite.emailPlaceholder")}
+              />
+            </Field>
+
+            <Field id={groupId} label={t("dashboard.forms.member.group")}>
+              <CustomSelect
+                id={groupId}
+                name="groupId"
+                label={t("dashboard.forms.member.group")}
+                placeholder={t("dashboard.forms.member.groupPlaceholder")}
+                noOptionsLabel={t("dashboard.forms.member.noGroups")}
+                required
+                requiredMessage={t("dashboard.forms.member.groupPlaceholder")}
+                defaultValue=""
+                disabled={groups.length === 0}
+                options={groups.map((option) => ({
+                  value: String(option.id),
+                  label: option.label,
+                }))}
+              />
+            </Field>
+          </div>
+
+          <div>
+            <SubmitButton
+              label={t("dashboard.forms.invite.submit")}
+              pendingLabel={t("dashboard.forms.working")}
+            />
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
+
+/**
+ * The invite panel of the Members page.
+ *
+ * It is mounted only while the panel is open, so closing it discards the action state of the last
+ * invitation; `InviteForm` is keyed by an attempt counter so inviting another person also starts
+ * from a fresh form instead of the previous link.
+ */
+function InvitePanel({
+  id,
+  lng,
+  groups,
+}: {
+  id: string;
+  lng: string;
+  groups: Option[];
+}) {
+  const { t } = useT("app");
+  const titleId = useId();
+  const [attempt, setAttempt] = useState(0);
+
+  return (
+    <Card
+      as="section"
+      id={id}
+      aria-labelledby={titleId}
+      className="flex flex-col gap-4 p-4 sm:p-5"
+    >
+      <h2 id={titleId} className="text-ink text-base font-medium">
+        {t("dashboard.forms.invite.title")}
+      </h2>
+
+      <InviteForm
+        key={attempt}
+        lng={lng}
+        groups={groups}
+        onInviteAnother={() => setAttempt((count) => count + 1)}
+      />
+    </Card>
+  );
+}
+
 /** Members list: search, group filter and what each member holds today. */
 export default function Members({
   rows,
@@ -91,9 +232,6 @@ export default function Members({
   const groupId = useId();
   const phoneId = useId();
   const invitePanelId = useId();
-  const inviteTitleId = useId();
-  const inviteEmailId = useId();
-  const inviteGroupId = useId();
   const newButtonRef = useRef<HTMLButtonElement>(null);
   const inviteButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -101,10 +239,6 @@ export default function Members({
   const [search, setSearch] = useState("");
   const [state, formAction] = useActionState(memberAction, INITIAL_STATE);
   const [creating, setCreating] = useState(false);
-  const [inviteState, inviteFormAction] = useActionState(
-    inviteAction,
-    INVITE_INITIAL_STATE,
-  );
   const [inviting, setInviting] = useState(false);
 
   useEffect(() => {
@@ -200,92 +334,7 @@ export default function Members({
       </div>
 
       {canInvite && inviting && (
-        <Card
-          as="section"
-          id={invitePanelId}
-          aria-labelledby={inviteTitleId}
-          className="flex flex-col gap-4 p-4 sm:p-5"
-        >
-          <h2 id={inviteTitleId} className="text-ink text-base font-medium">
-            {t("dashboard.forms.invite.title")}
-          </h2>
-
-          <ErrorBanner
-            message={
-              inviteState.status === "error"
-                ? t(`dashboard.forms.errors.${inviteState.code ?? "unknown"}`)
-                : null
-            }
-            detail={inviteState.detail}
-          />
-
-          {inviteState.status === "success" && inviteState.token ? (
-            <div className="flex flex-col gap-2">
-              <p className="text-ink text-sm">
-                {t("dashboard.forms.invite.sent", {
-                  email: inviteState.inviteeMail ?? "",
-                })}
-              </p>
-              <p className="text-ink-2 text-sm">
-                {t("dashboard.forms.invite.linkHint")}
-              </p>
-              <a
-                href={`/${lng}/registry?token=${inviteState.token}`}
-                className="text-green w-fit break-all text-sm underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
-              >
-                {`/${lng}/registry?token=${inviteState.token}`}
-              </a>
-            </div>
-          ) : (
-            <form action={inviteFormAction} className="flex flex-col gap-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  id={inviteEmailId}
-                  label={t("dashboard.forms.invite.email")}
-                >
-                  <TextInput
-                    id={inviteEmailId}
-                    name="email"
-                    type="email"
-                    required
-                    maxLength={254}
-                    placeholder={t("dashboard.forms.invite.emailPlaceholder")}
-                  />
-                </Field>
-
-                <Field
-                  id={inviteGroupId}
-                  label={t("dashboard.forms.member.group")}
-                >
-                  <CustomSelect
-                    id={inviteGroupId}
-                    name="groupId"
-                    label={t("dashboard.forms.member.group")}
-                    placeholder={t("dashboard.forms.member.groupPlaceholder")}
-                    noOptionsLabel={t("dashboard.forms.member.noGroups")}
-                    required
-                    requiredMessage={t(
-                      "dashboard.forms.member.groupPlaceholder",
-                    )}
-                    defaultValue=""
-                    disabled={activeGroups.length === 0}
-                    options={activeGroups.map((option) => ({
-                      value: String(option.id),
-                      label: option.label,
-                    }))}
-                  />
-                </Field>
-              </div>
-
-              <div>
-                <SubmitButton
-                  label={t("dashboard.forms.invite.submit")}
-                  pendingLabel={t("dashboard.forms.working")}
-                />
-              </div>
-            </form>
-          )}
-        </Card>
+        <InvitePanel id={invitePanelId} lng={lng} groups={activeGroups} />
       )}
 
       {creating && (

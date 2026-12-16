@@ -333,6 +333,7 @@
         "email": "Correo electrónico",
         "emailPlaceholder": "nombre@ejemplo.com",
         "submit": "Enviar invitación",
+        "again": "Invitar a otra persona",
         "sent": "Invitación creada para {{email}}",
         "linkLabel": "Enlace de registro",
         "linkHint": "Si el correo no llega, comparte este enlace con la persona invitada."

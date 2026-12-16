@@ -7,9 +7,24 @@ import { isApiError } from "@/lib/api/errors";
  *
  * The backend answers the image bytes to an authenticated call, and a plain `<img>` cannot carry the
  * httpOnly session cookies, so this route hands the browser the same bytes with the content type
- * the backend declared. Nothing is cached: the photo is private to the session.
+ * the backend declared, but only when that type is an image: any other upstream type (an HTML
+ * error page, say) is answered as `application/octet-stream` instead of being forwarded. The call
+ * carries a bounded timeout, so a stalled backend cannot hold the proxy request open. Nothing is
+ * cached: the photo is private to the session.
  */
 export const dynamic = "force-dynamic";
+
+/** How long the proxy waits on the backend before it gives up. */
+const UPSTREAM_TIMEOUT_MS = 5000;
+
+/** The type the browser is told to expect: the upstream image type, or opaque bytes otherwise. */
+function contentTypeFor(contentType: string | null): string {
+  const mediaType = (contentType ?? "").split(";")[0]?.trim().toLowerCase();
+
+  return mediaType?.startsWith("image/")
+    ? mediaType
+    : "application/octet-stream";
+}
 
 export async function GET(
   _request: NextRequest,
@@ -26,12 +41,14 @@ export async function GET(
   }
 
   try {
-    const photo = await apiRequestBytes(`/members/${memberId}/photo`);
+    const photo = await apiRequestBytes(`/members/${memberId}/photo`, {
+      timeoutMs: UPSTREAM_TIMEOUT_MS,
+    });
 
     return new NextResponse(photo.bytes, {
       status: photo.status,
       headers: {
-        "Content-Type": photo.contentType ?? "application/octet-stream",
+        "Content-Type": contentTypeFor(photo.contentType),
         "Cache-Control": "no-store",
       },
     });

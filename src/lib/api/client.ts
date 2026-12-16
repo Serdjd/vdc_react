@@ -75,40 +75,11 @@ export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const authenticated = options.authenticated ?? true;
-  const mayRotate = options.mayRotateSession !== false;
-  const session = authenticated ? await getSession() : null;
-
-  if (authenticated && !session) {
-    throw new ApiError("No active session.", 401, null);
-  }
-
-  const usableSession = await usableSessionFor(session, options, mayRotate);
-
-  if (authenticated && !usableSession) {
-    throw new ApiError("The session could not be refreshed.", 401, null);
-  }
-
-  const answer = await receive(await send(path, options, usableSession));
-
-  if (
-    authenticated &&
-    usableSession &&
-    options.allowRefresh !== false &&
-    isAuthenticationFailure(answer.status, answer.payload)
-  ) {
-    // A render cannot persist a rotated session, so it surfaces the backend answer as it came
-    // instead of invalidating the refresh token the browser still holds.
-    if (!mayRotate) return unwrap<T>(answer);
-
-    const refreshed = await refreshSession(usableSession);
-
-    if (refreshed) {
-      return unwrap<T>(await receive(await send(path, options, refreshed)));
-    }
-  }
-
-  return unwrap<T>(answer);
+  return perform<T, Answer>(path, options, {
+    accept: "application/json",
+    read: receive,
+    unwrap: (answer) => unwrap<T>(answer),
+  });
 }
 
 /** A binary answer of the backend: the bytes as read plus the type the backend declared. */
@@ -131,6 +102,35 @@ export async function apiRequestBytes(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<ApiBytesAnswer> {
+  return perform<ApiBytesAnswer, BytesAnswer>(path, options, {
+    accept: "*/*",
+    read: receiveBytes,
+    unwrap: bytesOf,
+  });
+}
+
+/** How one request kind declares the body it accepts, reads it and turns the answer into a value. */
+interface RequestKind<T, A extends Answer> {
+  /** `Accept` header the request declares. */
+  accept: string;
+  /** Reads the body of the response once. */
+  read: (response: Response) => Promise<A>;
+  /** Turns the read answer into the caller's value, throwing when it is not ok. */
+  unwrap: (answer: A) => T;
+}
+
+/**
+ * Runs one call through the shared authenticated pipeline.
+ *
+ * Acquires the session, rotates it when it is missing or about to expire, sends the request, reads
+ * the answer, and on an unauthenticated answer rotates the session once and replays. The request
+ * kind decides the `Accept` header, how the body is read and how the answer is unwrapped.
+ */
+async function perform<T, A extends Answer>(
+  path: string,
+  options: ApiRequestOptions,
+  kind: RequestKind<T, A>,
+): Promise<T> {
   const authenticated = options.authenticated ?? true;
   const mayRotate = options.mayRotateSession !== false;
   const session = authenticated ? await getSession() : null;
@@ -145,7 +145,9 @@ export async function apiRequestBytes(
     throw new ApiError("The session could not be refreshed.", 401, null);
   }
 
-  const answer = await receiveBytes(await send(path, options, usableSession));
+  const answer = await kind.read(
+    await send(path, options, usableSession, kind.accept),
+  );
 
   if (
     authenticated &&
@@ -155,16 +157,18 @@ export async function apiRequestBytes(
   ) {
     // A render cannot persist a rotated session, so it surfaces the backend answer as it came
     // instead of invalidating the refresh token the browser still holds.
-    if (!mayRotate) return bytesOf(answer);
+    if (!mayRotate) return kind.unwrap(answer);
 
     const refreshed = await refreshSession(usableSession);
 
     if (refreshed) {
-      return bytesOf(await receiveBytes(await send(path, options, refreshed)));
+      return kind.unwrap(
+        await kind.read(await send(path, options, refreshed, kind.accept)),
+      );
     }
   }
 
-  return bytesOf(answer);
+  return kind.unwrap(answer);
 }
 
 /**
@@ -204,8 +208,9 @@ async function send(
   path: string,
   options: ApiRequestOptions,
   session: Session | null,
+  accept: string,
 ): Promise<Response> {
-  const requestHeaders = new Headers({ Accept: "application/json" });
+  const requestHeaders = new Headers({ Accept: accept });
 
   if (options.body !== undefined) {
     requestHeaders.set("Content-Type", "application/json");

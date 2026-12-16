@@ -209,6 +209,28 @@ async function openInvitePanel(): Promise<HTMLElement> {
   return panel as HTMLElement;
 }
 
+/** Fills the invite form of the panel and submits it. */
+async function submitInvite(
+  panel: HTMLElement,
+  user: ReturnType<typeof userEvent.setup>,
+): Promise<void> {
+  await user.type(
+    within(panel).getByLabelText(i18n.t("dashboard.forms.invite.email")),
+    "nuevo@ejemplo.com",
+  );
+  await user.click(
+    within(panel).getByRole("combobox", {
+      name: i18n.t("dashboard.forms.member.group"),
+    }),
+  );
+  await user.click(await screen.findByRole("option", { name: "Maderas" }));
+  await user.click(
+    within(panel).getByRole("button", {
+      name: i18n.t("dashboard.forms.invite.submit"),
+    }),
+  );
+}
+
 describe("Members invite panel", () => {
   it("hides the invite button for an account that cannot invite", () => {
     renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
@@ -230,26 +252,65 @@ describe("Members invite panel", () => {
     });
     renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
     const panel = await openInvitePanel();
-
-    await user.type(
-      within(panel).getByLabelText(i18n.t("dashboard.forms.invite.email")),
-      "nuevo@ejemplo.com",
-    );
-    await user.click(
-      within(panel).getByRole("combobox", {
-        name: i18n.t("dashboard.forms.member.group"),
-      }),
-    );
-    await user.click(await screen.findByRole("option", { name: "Maderas" }));
-    await user.click(
-      within(panel).getByRole("button", {
-        name: i18n.t("dashboard.forms.invite.submit"),
-      }),
-    );
+    await submitInvite(panel, user);
 
     const link = await within(panel).findByRole("link", {
       name: `/es/registry?token=${token}`,
     });
     expect(link).toHaveAttribute("href", `/es/registry?token=${token}`);
+  });
+
+  it("shows a fresh form again after closing and reopening a successful invite", async () => {
+    const user = userEvent.setup();
+    inviteAction.mockResolvedValue({
+      status: "success",
+      inviteeMail: "nuevo@ejemplo.com",
+      token: "tok-1",
+    });
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    const panel = await openInvitePanel();
+    await submitInvite(panel, user);
+    await within(panel).findByRole("link", {
+      name: "/es/registry?token=tok-1",
+    });
+
+    // Close the panel with the button that opened it and open it again.
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.forms.invite.button"),
+      }),
+    );
+    const reopened = await openInvitePanel();
+
+    expect(
+      within(reopened).getByLabelText(i18n.t("dashboard.forms.invite.email")),
+    ).toBeInTheDocument();
+    expect(within(reopened).queryByRole("link")).toBeNull();
+  });
+
+  it("returns to a fresh form with the invite-another button after a success", async () => {
+    const user = userEvent.setup();
+    inviteAction.mockResolvedValue({
+      status: "success",
+      inviteeMail: "nuevo@ejemplo.com",
+      token: "tok-2",
+    });
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    const panel = await openInvitePanel();
+    await submitInvite(panel, user);
+    await within(panel).findByRole("link", {
+      name: "/es/registry?token=tok-2",
+    });
+
+    await user.click(
+      within(panel).getByRole("button", {
+        name: i18n.t("dashboard.forms.invite.again"),
+      }),
+    );
+
+    expect(
+      within(panel).getByLabelText(i18n.t("dashboard.forms.invite.email")),
+    ).toBeInTheDocument();
+    expect(within(panel).queryByRole("link")).toBeNull();
   });
 });

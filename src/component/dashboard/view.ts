@@ -388,20 +388,17 @@ export interface ProfileInstrumentView {
   primary: boolean;
 }
 
-/** One year of rehearsal attendance of the signed-in member, as the backend aggregates it. */
+/**
+ * One year of rehearsal attendance, carrying only the figures the profile paints: how many
+ * rehearsals convoked the member and how many they attended.
+ */
 export interface ProfileAttendanceView {
   year: number;
   convoked: number;
-  confirmed: number;
-  denied: number;
   attended: number;
-  missed: number;
-  noAnswer: number;
-  unmarked: number;
-  confirmedButMissed: number;
 }
 
-/** Everything the profile page paints, already reduced to the shapes it shows. */
+/** What the profile page paints of the signed-in member: who they are, their instruments and attendance. */
 export interface ProfileView {
   id: number;
   fullName: string;
@@ -410,7 +407,7 @@ export interface ProfileView {
   section: string;
   /** The instruments the member plays, with the primary one flagged. */
   instruments: ProfileInstrumentView[];
-  /** One entry per year, as the backend aggregates them. */
+  /** One entry per year, with only the figures the profile paints. */
   attendance: ProfileAttendanceView[];
 }
 

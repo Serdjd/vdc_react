@@ -333,6 +333,7 @@
         "email": "Email address",
         "emailPlaceholder": "name@example.com",
         "submit": "Send invitation",
+        "again": "Invite another person",
         "sent": "Invitation created for {{email}}",
         "linkLabel": "Registration link",
         "linkHint": "If the email does not arrive, share this link with the invited person."

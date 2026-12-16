@@ -30,13 +30,7 @@ function toProfileView(profile: MemberProfileResponse): ProfileView {
     attendance: (profile.attendance ?? []).map((year) => ({
       year: year.year,
       convoked: year.convoked,
-      confirmed: year.confirmed,
-      denied: year.denied,
       attended: year.attended,
-      missed: year.missed,
-      noAnswer: year.noAnswer,
-      unmarked: year.unmarked,
-      confirmedButMissed: year.confirmedButMissed,
     })),
   };
 }
