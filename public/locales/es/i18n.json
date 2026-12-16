@@ -229,7 +229,9 @@
         "forbidden": "Tu cuenta no tiene permiso para este cambio.",
         "invalid": "Faltan datos o alguno no es válido.",
         "notFound": "Ese registro ya no existe.",
-        "attendanceChanged": "Alguien registró la asistencia mientras mirabas. La planilla se ha actualizado: revisa las marcas y vuelve a guardar."
+        "attendanceChanged": "Alguien registró la asistencia mientras mirabas. La planilla se ha actualizado: revisa las marcas y vuelve a guardar.",
+        "missingEmail": "Escribe un correo electrónico.",
+        "invalidEmail": "Escribe un correo electrónico válido."
       },
       "item": {
         "new": "Nuevo artículo",
@@ -301,7 +303,17 @@
       "addTag": "Añadir una etiqueta",
       "removeTagLabel": "Quitar «{{name}}»",
       "tagsCatalogEmpty": "No hay etiquetas en el catálogo.",
-      "addPlayed": "Añadir un instrumento"
+      "addPlayed": "Añadir un instrumento",
+      "invite": {
+        "button": "Invitar",
+        "title": "Invitar a un músico",
+        "email": "Correo electrónico",
+        "emailPlaceholder": "nombre@ejemplo.com",
+        "submit": "Enviar invitación",
+        "sent": "Invitación creada para {{email}}",
+        "linkLabel": "Enlace de registro",
+        "linkHint": "Si el correo no llega, comparte este enlace con la persona invitada."
+      }
     },
     "settings": {
       "title": "Ajustes",

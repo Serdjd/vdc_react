@@ -8,12 +8,24 @@ export const dynamic = "force-dynamic";
 
 export default async function RegisterPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ lng: string }>;
+  searchParams: Promise<{ token?: string | string[] }>;
 }) {
-  const { lng } = await params;
+  const [{ lng }, query] = await Promise.all([params, searchParams]);
+  // The invitation link carries its token in `?token=`, so the code is already filled in when the
+  // invited person lands on step 1 instead of typing a UUID by hand.
+  const rawToken = query.token;
+  const initialToken = Array.isArray(rawToken) ? rawToken[0] : rawToken;
 
-  return <Registry lng={lng} instrumentTypes={await instrumentTypeOptions()} />;
+  return (
+    <Registry
+      lng={lng}
+      instrumentTypes={await instrumentTypeOptions()}
+      initialToken={initialToken}
+    />
+  );
 }
 
 /**

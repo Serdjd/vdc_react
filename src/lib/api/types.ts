@@ -4,6 +4,7 @@ type Schemas = components["schemas"];
 
 export type AuthResponse = Schemas["AuthResponse"];
 export type InvitationRequest = Schemas["InvitationRequest"];
+export type InvitationResponse = Schemas["InvitationResponse"];
 export type LoginUserRequest = Schemas["LoginUserRequest"];
 export type RegisterUserRequest = Schemas["RegisterUserRequest"];
 export type RefreshTokenRequest = Schemas["RefreshTokenRequest"];

@@ -16,6 +16,7 @@ import {
 import TagEditor from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
+import { type InviteActionState, inviteAction } from "./invite-action";
 import { type MemberActionState, memberAction } from "./member-action";
 import type { MemberFormOptions, MemberRow } from "./view";
 
@@ -23,6 +24,9 @@ const ALL = "all";
 
 /** State of the page before the form was submitted. */
 const INITIAL_STATE: MemberActionState = { status: "idle" };
+
+/** State of the invite form before it was submitted. */
+const INVITE_INITIAL_STATE: InviteActionState = { status: "idle" };
 
 /** The header cell shared by every column of the desktop table. */
 const TH =
@@ -70,9 +74,12 @@ function Chevron() {
 export default function Members({
   rows,
   options,
+  canInvite = false,
 }: {
   rows: MemberRow[] | null;
   options: MemberFormOptions;
+  /** Only ADMIN and GROUP_LEADER may invite: the backend refuses anyone else with a 403. */
+  canInvite?: boolean;
 }) {
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
@@ -83,12 +90,22 @@ export default function Members({
   const nameId = useId();
   const groupId = useId();
   const phoneId = useId();
+  const invitePanelId = useId();
+  const inviteTitleId = useId();
+  const inviteEmailId = useId();
+  const inviteGroupId = useId();
   const newButtonRef = useRef<HTMLButtonElement>(null);
+  const inviteButtonRef = useRef<HTMLButtonElement>(null);
 
   const [group, setGroup] = useState(ALL);
   const [search, setSearch] = useState("");
   const [state, formAction] = useActionState(memberAction, INITIAL_STATE);
   const [creating, setCreating] = useState(false);
+  const [inviteState, inviteFormAction] = useActionState(
+    inviteAction,
+    INVITE_INITIAL_STATE,
+  );
+  const [inviting, setInviting] = useState(false);
 
   useEffect(() => {
     if (!creating) return;
@@ -105,7 +122,23 @@ export default function Members({
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [creating]);
 
+  useEffect(() => {
+    if (!inviting) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+
+      setInviting(false);
+      inviteButtonRef.current?.focus();
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [inviting]);
+
   const available = rows ?? [];
+  const activeGroups = options.groups.filter((option) => !option.inactive);
   const groupOptions = [
     { value: ALL, label: t("dashboard.membersPage.filters.allGroups") },
     ...distinct(available.map((row) => row.group)).map((value) => ({
@@ -139,18 +172,121 @@ export default function Members({
             {t("dashboard.membersPage.subtitle")}
           </p>
         </div>
-        {/* The primary action sits under the title below sm, where the thumb reaches it. */}
-        <Button
-          ref={newButtonRef}
-          type="button"
-          aria-expanded={creating}
-          aria-controls={panelId}
-          onClick={() => setCreating((open) => !open)}
-          className="w-full sm:w-auto"
-        >
-          {t("dashboard.forms.member.new")}
-        </Button>
+        {/* The actions sit under the title below sm, where the thumb reaches them. */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {canInvite && (
+            <Button
+              ref={inviteButtonRef}
+              type="button"
+              aria-expanded={inviting}
+              aria-controls={invitePanelId}
+              onClick={() => setInviting((open) => !open)}
+              className="w-full sm:w-auto"
+            >
+              {t("dashboard.forms.invite.button")}
+            </Button>
+          )}
+          <Button
+            ref={newButtonRef}
+            type="button"
+            aria-expanded={creating}
+            aria-controls={panelId}
+            onClick={() => setCreating((open) => !open)}
+            className="w-full sm:w-auto"
+          >
+            {t("dashboard.forms.member.new")}
+          </Button>
+        </div>
       </div>
+
+      {canInvite && inviting && (
+        <Card
+          as="section"
+          id={invitePanelId}
+          aria-labelledby={inviteTitleId}
+          className="flex flex-col gap-4 p-4 sm:p-5"
+        >
+          <h2 id={inviteTitleId} className="text-ink text-base font-medium">
+            {t("dashboard.forms.invite.title")}
+          </h2>
+
+          <ErrorBanner
+            message={
+              inviteState.status === "error"
+                ? t(`dashboard.forms.errors.${inviteState.code ?? "unknown"}`)
+                : null
+            }
+            detail={inviteState.detail}
+          />
+
+          {inviteState.status === "success" && inviteState.token ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-ink text-sm">
+                {t("dashboard.forms.invite.sent", {
+                  email: inviteState.inviteeMail ?? "",
+                })}
+              </p>
+              <p className="text-ink-2 text-sm">
+                {t("dashboard.forms.invite.linkHint")}
+              </p>
+              <a
+                href={`/${lng}/register?token=${inviteState.token}`}
+                className="text-green w-fit break-all text-sm underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+              >
+                {`/${lng}/register?token=${inviteState.token}`}
+              </a>
+            </div>
+          ) : (
+            <form action={inviteFormAction} className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  id={inviteEmailId}
+                  label={t("dashboard.forms.invite.email")}
+                >
+                  <TextInput
+                    id={inviteEmailId}
+                    name="email"
+                    type="email"
+                    required
+                    maxLength={254}
+                    placeholder={t("dashboard.forms.invite.emailPlaceholder")}
+                  />
+                </Field>
+
+                <Field
+                  id={inviteGroupId}
+                  label={t("dashboard.forms.member.group")}
+                >
+                  <CustomSelect
+                    id={inviteGroupId}
+                    name="groupId"
+                    label={t("dashboard.forms.member.group")}
+                    placeholder={t("dashboard.forms.member.groupPlaceholder")}
+                    noOptionsLabel={t("dashboard.forms.member.noGroups")}
+                    required
+                    requiredMessage={t(
+                      "dashboard.forms.member.groupPlaceholder",
+                    )}
+                    defaultValue=""
+                    disabled={activeGroups.length === 0}
+                    options={activeGroups.map((option) => ({
+                      value: String(option.id),
+                      label: option.label,
+                    }))}
+                  />
+                </Field>
+              </div>
+
+              <div>
+                <SubmitButton
+                  label={t("dashboard.forms.invite.submit")}
+                  pendingLabel={t("dashboard.forms.working")}
+                />
+              </div>
+            </form>
+          )}
+        </Card>
+      )}
 
       {creating && (
         <Card

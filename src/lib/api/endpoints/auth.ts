@@ -2,6 +2,7 @@ import { apiRequest, type SessionOptions } from "../client";
 import type {
   AuthResponse,
   InvitationRequest,
+  InvitationResponse,
   LoginUserRequest,
   RegisterUserRequest,
   UserProfileResponse,
@@ -13,11 +14,14 @@ import type {
  * The exported names are the `operationId` values of `auth-openapi.yaml`.
  */
 
-/** `POST /invite` (`invite`) — sends an invitation to the mail of a future member. */
-export function invite(
-  body: InvitationRequest,
-): Promise<Record<string, never>> {
-  return apiRequest("/invite", { method: "POST", body, authenticated: false });
+/**
+ * `POST /invite` (`invite`) — issues an invitation for a section and returns its token.
+ *
+ * It needs the session: the backend allows only ADMIN and GROUP_LEADER, so the request travels
+ * with the access token like every other authenticated write.
+ */
+export function invite(body: InvitationRequest): Promise<InvitationResponse> {
+  return apiRequest("/invite", { method: "POST", body });
 }
 
 /** `POST /auth/signup` (`register`) — creates the invited account and returns its session. */

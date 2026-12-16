@@ -1,0 +1,53 @@
+# Feature: header avatar menu, profile page and member invitations
+
+Complete the signed-in user's band profile in the production database and add the two missing
+dashboard surfaces: the header avatar menu with a profile page (adapted from the owner's capture
+to the current shell) and the invitation flow on the Members page.
+
+## Specs
+
+S1. La cabecera muestra un botón circular de avatar que abre un menú con «Perfil» y «Cerrar
+    sesión», en lugar del texto del usuario y el enlace «Cerrar sesión». Palabras del owner:
+    «no veo un botón arriba a la izquierda que debería de ser el clásico circulito que le das y te
+    salgan las opciones de cerrar sesión o acceder a tu perfil. En lugar de poner tu correo y el
+    perfil de cerrar sesión».
+
+S2. Página `/[lng]/dashboard/profile` adaptada a la captura del owner (avatar circular grande con
+    la foto del miembro o sus iniciales, nombre completo, chip del instrumento principal con botón
+    de editar y sección «Mis Estadísticas»). No se copia la barra inferior de la captura: se
+    mantiene el shell actual (rail de escritorio y pills en el móvil).
+
+S3. «Mis Estadísticas» muestra sólo ensayos con datos reales de `GET /members/me/profile`
+    (`attendance`): una tarjeta con el porcentaje de asistencia, los ensayos asistidos sobre los
+    convocados y la barra de progreso. Decisión del owner: «Solo ensayos».
+
+S4. La página de Miembros tiene un botón «Invitar» junto a «Nuevo miembro», visible sólo para
+    ADMIN y GROUP_LEADER, que abre un panel con email y sección y envía `POST /invite`. Al crearse
+    la invitación, el panel muestra su enlace de registro `/[lng]/register?token=<token>`.
+    Decisión del owner: «En Miembros».
+
+S5. La página de registro lee `?token=` y prerrellena el código de invitación del formulario.
+
+S6. El instrumento principal del miembro se edita desde el perfil con
+    `PUT /members/me/primary-instrument`, eligiendo sólo entre los instrumentos que el miembro toca.
+
+S7. El comportamiento existente del shell, Miembros y Registro no cambia fuera de lo pedido aquí.
+
+## Tasks
+
+| ID | Specs | Route | Commit |
+| --- | --- | --- | --- |
+| T1 | S4, S5 | inline | |
+| T2 | S1, S2, S3, S6 | inline | |
+
+## Log
+
+L1 (user, verbatim): “veo que faltan varias cosas, no veo por ningún sitio donde está el botón para invitar a gente. Luego para acceder a tu perfil tampoco veo un botón arriba a la izquierda que debería de ser el clásico circulito que le das y te salgan las opciones de cerrar sesión o acceder a tu perfil. En lugar de poner tu correo y el perfil de cerrar sesión. Quiero que lo compruebes, pero primero, termina de crear mi perfil en la base de datos. Toco el clarinete y no tengo nada asignado. Mi teléfono, es 661112818.”
+
+L2 (user, verificación y acceso): «implementa ambos, para el perfil, te paso un diseño que tendrás que adaptar al diseño actual» junto a la captura `Captura de pantalla 2026-12-16 a las 11.52.36.png` (avatar circular con foto sobre fondo papel, nombre «Sergio Doblado Muñoz», chip «Clarinet» con botón de editar, «Mis Estadísticas» con tarjetas Performances y Rehearsal con barra de progreso, barra inferior con calendario, nota y avatar activo). Acceso a datos elegido: «SSH al servidor (psql)». Después: «ahora mismo, puedes entrar por ssh al 250 y para entrar al 253 es con pct container 101».
+
+L3 (user, decisiones): botón «Invitar» → «En Miembros»; estadísticas → «Solo ensayos».
+
+L4 (evidence, 2026-12-16): la base de datos de producción (contenedor `banda-db` dentro de `pct 101` en 192.168.0.250, vía `root@192.168.0.250` → `pct exec 101 -- docker exec banda-db psql -U banda -d banda`) tenía sólo el usuario 3 (`sergiodobladomunoz@gmail.com`, ADMIN, `person_id` NULL) y todos los catálogos, personas, ítems e invitaciones vacíos. Se creó con una transacción: `played_instrument_type` «Clarinete», `group` «Maderas», `person` 1 («Sergio Doblado Muñoz», teléfono 661112818, sección Maderas, instrumento principal Clarinete), `person_played_instrument_type` (1, Clarinete) y `user.person_id = 1` para el usuario 3. Verificado con un SELECT: usuario 3 → persona 1 → Maderas → Clarinete. No se pudo asignar clarinete físico: el inventario está vacío (0 ítems).
+
+L5 (evidence, 2026-12-16): la API desplegada (`http://192.168.0.253:8080/v3/api-docs`) documenta `InvitationResponse {token, inviteeMail, groupId, createdBy, createdAt, expiresAt}` y `POST /invite` responde 201; el esquema vendoreado local de `InvitationResponse` no tiene `inviteeMail`/`groupId`. El correo de invitación del backend enlaza `${SPRING_APP_WEB_BASE}/es/registry?token=` (application.yml), ruta que en la web desplegada da 404 porque la ruta real es `/[lng]/register`; `/es/register` responde 200. El backend guarda el token y responde 201 aunque el correo falle (se envía en segundo plano).

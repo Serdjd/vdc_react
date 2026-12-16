@@ -97,9 +97,12 @@ const CHIP_CLASS = [
 export default function Registry({
   lng,
   instrumentTypes,
+  initialToken,
 }: {
   lng: string;
   instrumentTypes: InstrumentTypeOption[];
+  /** Invitation token carried by the link that opened the page, if any. */
+  initialToken?: string;
 }) {
   const { t } = useT("app");
   const invitationId = useId();
@@ -110,7 +113,10 @@ export default function Registry({
   const passwordId = useId();
 
   const [step, setStep] = useState(INVITATION_STEP);
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<Draft>(() => ({
+    ...EMPTY_DRAFT,
+    invitationToken: initialToken ?? "",
+  }));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [state, formAction] = useActionState(

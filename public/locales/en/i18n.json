@@ -229,7 +229,9 @@
         "forbidden": "Your account is not allowed to make this change.",
         "invalid": "Some data is missing or invalid.",
         "notFound": "That record no longer exists.",
-        "attendanceChanged": "Somebody recorded the attendance while you were looking. The sheet has been refreshed: check the marks and save again."
+        "attendanceChanged": "Somebody recorded the attendance while you were looking. The sheet has been refreshed: check the marks and save again.",
+        "missingEmail": "Write an email address.",
+        "invalidEmail": "Write a valid email address."
       },
       "item": {
         "new": "New item",
@@ -301,7 +303,17 @@
       "addTag": "Add a tag",
       "removeTagLabel": "Remove «{{name}}»",
       "tagsCatalogEmpty": "The tag catalog is empty.",
-      "addPlayed": "Add an instrument"
+      "addPlayed": "Add an instrument",
+      "invite": {
+        "button": "Invite",
+        "title": "Invite a musician",
+        "email": "Email address",
+        "emailPlaceholder": "name@example.com",
+        "submit": "Send invitation",
+        "sent": "Invitation created for {{email}}",
+        "linkLabel": "Registration link",
+        "linkHint": "If the email does not arrive, share this link with the invited person."
+      }
     },
     "settings": {
       "title": "Settings",
