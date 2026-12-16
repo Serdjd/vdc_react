@@ -40,8 +40,8 @@ S7. El comportamiento existente del shell, Miembros y Registro no cambia fuera d
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
 | T1 | S4, S5 | inline | 16301f7 |
-| T2 | S1, S2, S3, S6 | inline | |
-| T3 | S5 (ruta `/registry`) | inline | |
+| T2 | S1, S2, S3, S6 | inline | c4cea19 |
+| T3 | S5 (ruta `/registry`) | inline | 76c3126 |
 
 ## Log
 
@@ -58,3 +58,5 @@ L5 (evidence, 2026-12-16): la API desplegada (`http://192.168.0.253:8080/v3/api-
 L6 (evidence, 2026-12-16): T1 entregado en el commit `16301f7` (587 líneas autoradas, por encima del corte orientativo de ~400: el corte de la rebanada queda registrado aquí y el troceado de entrega se decide al publicar). Verificación: `biome check` limpio, `tsc --noEmit` limpio, 20 archivos / 189 tests en verde. El esquema vendoreado se actualizó con `inviteeMail` y `groupId` en `InvitationResponse` para alinearlo con la API desplegada, y `pnpm api:types` regeneró `schema.d.ts`.
 
 L7 (user, verbatim): «o también puedes dejar tu ruta igual q la del back». Decisión: la ruta pública del registro pasa a `/[lng]/registry` para coincidir con el enlace del correo del backend (`application.yml`: `web.registry: "/es/registry?token="`), y `/[lng]/register` redirige a `/[lng]/registry` conservando el `?token=`. S5 queda reescrita para reflejarlo; el formulario de invitar y el enlace del login apuntan ya a `/[lng]/registry`.
+
+L8 (evidence, 2026-12-16): T2 entregado en `c4cea19` (1.381 líneas añadidas en un solo commit: el worker delegado implementó S1, S2, S3 y S6 con tests en rojo observados antes de implementar; el corte de la rebanada supera el orientativo de ~400 y queda registrado aquí, el troceado de entrega se decide al publicar). T3 entregado en `76c3126` (ruta `/registry`, `/register` redirige, `proxy.ts` con `registry` como sección pública). Verificación final: `biome check` limpio (138 archivos), `tsc --noEmit` limpio, `vitest` 25 archivos / 215 tests en verde. Risk: item 2 (nueva ruta pública `/api/members/[id]/photo` que reenvía bytes autenticados del backend) y item 3 (se toca el helper compartido `src/lib/api/client.ts` con una función nueva, sin cambiar el comportamiento de `apiRequest`, con tests que lo fijan). No se pudo probar contra el backend real con sesión: no tenemos credenciales de la cuenta.
