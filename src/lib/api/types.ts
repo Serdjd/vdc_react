@@ -64,6 +64,8 @@ export type MemberAttendanceYear = Schemas["MemberAttendanceYearResponse"];
 export type MemberProfileResponse = Schemas["MemberProfileResponse"];
 /** The body of `PUT /members/me/primary-instrument`. */
 export type PrimaryInstrumentRequest = Schemas["PrimaryInstrumentRequest"];
+/** The body of `PUT /members/me/played-instruments`. */
+export type PlayedInstrumentsRequest = Schemas["PlayedInstrumentsRequest"];
 export type PersonItemAssignmentRequest =
   Schemas["PersonItemAssignmentRequest"];
 export type AssignmentResponse = Schemas["AssignmentResponse"];

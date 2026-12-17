@@ -1,25 +1,28 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import {
-  ownProfile,
-  setOwnPrimaryInstrument,
-} from "@/lib/api/endpoints/members";
+import { setOwnPlayedInstruments } from "@/lib/api/endpoints/members";
 import type { FailureCode } from "@/lib/api/errors";
 import { languages } from "@/lib/i18n/setting";
 import { failure, failureFromError, readField } from "./form-action";
 
 /**
- * The Server Action behind the primary-instrument editor of the profile page.
+ * The Server Action behind the played-instruments editor of the profile page.
  *
  * It never throws for a rejected write: the form state carries a stable code the client translates
- * and the backend message as extra detail. The picked instrument is checked against the ones the
- * member plays before writing, because only their own instruments may become the primary one.
+ * and the backend message as extra detail. The posted ids are validated before the write, because
+ * the backend rejects an empty set or an id it cannot read.
  */
 
 export interface ProfileActionState {
   status: "idle" | "error";
-  code?: "missingInstrument" | "notOwnInstrument" | FailureCode | "offline";
+  code?:
+    | "missingInstruments"
+    | "invalidInstrument"
+    | "missingPrimary"
+    | "invalidPrimary"
+    | FailureCode
+    | "offline";
   detail?: string;
 }
 
@@ -27,25 +30,52 @@ export async function profileAction(
   _previousState: ProfileActionState,
   formData: FormData,
 ): Promise<ProfileActionState> {
-  const instrumentId = Number(readField(formData, "playedInstrumentTypeId"));
+  const rawIds = formData
+    .getAll("playedInstrumentTypeIds")
+    .map((value) => value.toString().trim())
+    .filter((value) => value !== "");
 
-  if (!Number.isInteger(instrumentId) || instrumentId <= 0) {
-    return failure("missingInstrument");
+  if (rawIds.length === 0) return failure("missingInstruments");
+
+  const playedInstrumentTypeIds: number[] = [];
+
+  for (const raw of rawIds) {
+    const id = Number(raw);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return failure("invalidInstrument");
+    }
+    if (!playedInstrumentTypeIds.includes(id)) {
+      playedInstrumentTypeIds.push(id);
+    }
+  }
+
+  let primaryPlayedInstrumentTypeId: number | null = null;
+  const primaryField = formData.get("primaryPlayedInstrumentTypeId");
+
+  if (primaryField !== null) {
+    const rawPrimary = primaryField.toString().trim();
+    const primary = Number(rawPrimary);
+
+    if (rawPrimary === "" || !Number.isInteger(primary) || primary <= 0) {
+      return failure("missingPrimary");
+    }
+    if (!playedInstrumentTypeIds.includes(primary)) {
+      return failure("invalidPrimary");
+    }
+
+    primaryPlayedInstrumentTypeId = primary;
   }
 
   try {
-    const profile = await ownProfile();
-    const playsIt = (profile.playedInstruments ?? []).some(
-      (instrument) => instrument.id === instrumentId,
-    );
-
-    if (!playsIt) return failure("notOwnInstrument");
-
-    await setOwnPrimaryInstrument({ playedInstrumentTypeId: instrumentId });
+    await setOwnPlayedInstruments({
+      playedInstrumentTypeIds,
+      primaryPlayedInstrumentTypeId,
+    });
   } catch (error) {
     return failureFromError(
       error,
-      "[dashboard] the backend did not answer the primary instrument change",
+      "[dashboard] the backend did not answer the played instruments change",
     );
   }
 

@@ -216,6 +216,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/members/me/played-instruments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setOwnPlayedInstruments"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/members/me/photo": {
         parameters: {
             query?: never;
@@ -953,6 +969,11 @@ export interface components {
         PrimaryInstrumentRequest: {
             /** Format: int64 */
             playedInstrumentTypeId?: number | null;
+        };
+        PlayedInstrumentsRequest: {
+            playedInstrumentTypeIds: number[];
+            /** Format: int64 */
+            primaryPlayedInstrumentTypeId?: number | null;
         };
         MemberAttendanceYearResponse: {
             /** Format: int32 */
@@ -2345,6 +2366,66 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PrimaryInstrumentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberProfileResponse"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    setOwnPlayedInstruments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayedInstrumentsRequest"];
             };
         };
         responses: {
