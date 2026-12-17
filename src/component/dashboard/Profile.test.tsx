@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
 import Profile from "./Profile";
 import type { ProfileActionState } from "./profile-action";
@@ -30,6 +30,12 @@ const PROFILE: ProfileView = {
     { id: 5, name: "Clarinete", primary: true },
     { id: 8, name: "Saxofón", primary: false },
   ],
+  instrumentOptions: [
+    { id: 5, label: "Clarinete" },
+    { id: 8, label: "Saxofón" },
+    { id: 9, label: "Flauta" },
+    { id: 10, label: "Trompeta" },
+  ],
   attendance: [
     { year: 2025, convoked: 10, attended: 7 },
     { year: 2026, convoked: 2, attended: 1 },
@@ -40,8 +46,13 @@ beforeAll(async () => {
   await i18nReady;
 });
 
+beforeEach(() => {
+  profileAction.mockClear();
+  profileAction.mockImplementation(async () => ({ status: "idle" }));
+});
+
 describe("Profile read mode", () => {
-  it("paints the name, the section, the instrument chip and the initials avatar", () => {
+  it("paints the name, the section, the instrument chips and the initials avatar", () => {
     renderWithI18n(<Profile profile={PROFILE} />);
 
     expect(
@@ -52,8 +63,17 @@ describe("Profile read mode", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Maderas")).toBeInTheDocument();
     expect(screen.getByText("Clarinete")).toBeInTheDocument();
+    expect(screen.getByText("Saxofón")).toBeInTheDocument();
     expect(screen.getByText("SD")).toBeInTheDocument();
     expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("paints one chip per played instrument with the primary visibly marked", () => {
+    renderWithI18n(<Profile profile={PROFILE} />);
+
+    const marker = screen.getByText(i18n.t("dashboard.profile.primaryMarker"));
+    expect(marker.parentElement).toHaveTextContent("Clarinete");
+    expect(marker.parentElement).not.toHaveTextContent("Saxofón");
   });
 
   it("reads the photo from the member photo proxy when the member has one", () => {
@@ -147,69 +167,224 @@ describe("Profile rehearsals statistics", () => {
   });
 });
 
-describe("Profile primary instrument editing", () => {
-  it("hides the editor and notes it when the member plays no instruments", () => {
+describe("Profile played instruments editing", () => {
+  it("notes it and lets the member add the first instrument when they play none", async () => {
+    const user = userEvent.setup();
     renderWithI18n(<Profile profile={{ ...PROFILE, instruments: [] }} />);
 
     expect(
-      screen.queryByRole("button", {
-        name: i18n.t("dashboard.profile.editInstrument"),
-      }),
-    ).toBeNull();
-    expect(
-      screen.getByText(i18n.t("dashboard.profile.noPlayedInstruments")),
+      screen.getByText(i18n.t("dashboard.profile.noInstrumentsNote")),
     ).toBeInTheDocument();
-  });
 
-  it("offers only the instruments of the member and submits the picked one", async () => {
-    const user = userEvent.setup();
-    profileAction.mockClear();
-    renderWithI18n(<Profile profile={PROFILE} />);
-    const edit = screen.getByRole("button", {
-      name: i18n.t("dashboard.profile.editInstrument"),
-    });
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstruments"),
+      }),
+    );
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.profile.addInstrument"),
+      }),
+    );
 
     expect(
-      screen.queryByRole("combobox", {
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["Clarinete", "Saxofón", "Flauta", "Trompeta"]);
+
+    await user.click(screen.getByRole("option", { name: "Clarinete" }));
+
+    expect(
+      screen.getByRole("combobox", {
         name: i18n.t("dashboard.profile.instrumentLabel"),
       }),
-    ).toBeNull();
+    ).toHaveTextContent("Clarinete");
 
-    await user.click(edit);
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.saveInstruments"),
+      }),
+    );
+
+    await waitFor(() => expect(profileAction).toHaveBeenCalled());
+    const [, formData] = profileAction.mock.calls[0];
+    expect(formData.getAll("playedInstrumentTypeIds")).toEqual(["5"]);
+    expect(formData.get("primaryPlayedInstrumentTypeId")).toBe("5");
+  });
+
+  it("offers only the unselected catalog instruments to add", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Profile profile={PROFILE} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstruments"),
+      }),
+    );
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.profile.addInstrument"),
+      }),
+    );
+
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["Flauta", "Trompeta"]);
+  });
+
+  it("keeps an added instrument selected and ready to remove", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Profile profile={PROFILE} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstruments"),
+      }),
+    );
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.profile.addInstrument"),
+      }),
+    );
+    await user.click(screen.getByRole("option", { name: "Flauta" }));
+
+    expect(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.removeInstrumentLabel", {
+          name: "Flauta",
+        }),
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.profile.addInstrument"),
+      }),
+    );
+
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["Trompeta"]);
+  });
+
+  it("reassigns the primary to the first remaining instrument when it is removed", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Profile profile={PROFILE} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstruments"),
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.removeInstrumentLabel", {
+          name: "Clarinete",
+        }),
+      }),
+    );
+
+    expect(
+      screen.queryByRole("button", {
+        name: i18n.t("dashboard.profile.removeInstrumentLabel", {
+          name: "Clarinete",
+        }),
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.profile.instrumentLabel"),
+      }),
+    ).toHaveTextContent("Saxofón");
+  });
+
+  it("does not let the member remove the last instrument", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(
+      <Profile
+        profile={{
+          ...PROFILE,
+          instruments: [{ id: 5, name: "Clarinete", primary: true }],
+        }}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstruments"),
+      }),
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.removeInstrumentLabel", {
+          name: "Clarinete",
+        }),
+      }),
+    ).toBeDisabled();
+  });
+
+  it("offers only the selected instruments as primary", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Profile profile={PROFILE} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstruments"),
+      }),
+    );
     await user.click(
       screen.getByRole("combobox", {
         name: i18n.t("dashboard.profile.instrumentLabel"),
       }),
     );
 
-    const options = screen.getAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual([
-      "Clarinete",
-      "Saxofón",
-    ]);
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["Clarinete", "Saxofón"]);
+  });
 
+  it("posts the selected instruments and the chosen primary", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Profile profile={PROFILE} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstruments"),
+      }),
+    );
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.profile.addInstrument"),
+      }),
+    );
+    await user.click(screen.getByRole("option", { name: "Flauta" }));
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.profile.instrumentLabel"),
+      }),
+    );
     await user.click(screen.getByRole("option", { name: "Saxofón" }));
     await user.click(
       screen.getByRole("button", {
-        name: i18n.t("dashboard.profile.instrumentSave"),
+        name: i18n.t("dashboard.profile.saveInstruments"),
       }),
     );
 
     await waitFor(() => expect(profileAction).toHaveBeenCalled());
     const [state, formData] = profileAction.mock.calls[0];
     expect(state).toEqual({ status: "idle" });
-    expect(formData.get("playedInstrumentTypeId")).toBe("8");
+    expect(formData.getAll("playedInstrumentTypeIds")).toEqual(["5", "8", "9"]);
+    expect(formData.get("primaryPlayedInstrumentTypeId")).toBe("8");
     expect(formData.get("lng")).toBe("es");
   });
 
   it("closes the inline editor with cancel without submitting", async () => {
     const user = userEvent.setup();
-    profileAction.mockClear();
     renderWithI18n(<Profile profile={PROFILE} />);
 
     await user.click(
       screen.getByRole("button", {
-        name: i18n.t("dashboard.profile.editInstrument"),
+        name: i18n.t("dashboard.profile.editInstruments"),
       }),
     );
     await user.click(
@@ -218,15 +393,19 @@ describe("Profile primary instrument editing", () => {
 
     expect(
       screen.queryByRole("combobox", {
+        name: i18n.t("dashboard.profile.addInstrument"),
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("combobox", {
         name: i18n.t("dashboard.profile.instrumentLabel"),
       }),
     ).toBeNull();
     expect(profileAction).not.toHaveBeenCalled();
   });
 
-  it("does not paint the error of a failed save again after cancelling and reopening", async () => {
+  it("resets the editor and a failed save's error after cancelling and reopening", async () => {
     const user = userEvent.setup();
-    profileAction.mockClear();
     profileAction.mockResolvedValueOnce({
       status: "error",
       code: "forbidden",
@@ -236,18 +415,18 @@ describe("Profile primary instrument editing", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: i18n.t("dashboard.profile.editInstrument"),
+        name: i18n.t("dashboard.profile.editInstruments"),
       }),
     );
     await user.click(
       screen.getByRole("combobox", {
-        name: i18n.t("dashboard.profile.instrumentLabel"),
+        name: i18n.t("dashboard.profile.addInstrument"),
       }),
     );
-    await user.click(screen.getByRole("option", { name: "Saxofón" }));
+    await user.click(screen.getByRole("option", { name: "Flauta" }));
     await user.click(
       screen.getByRole("button", {
-        name: i18n.t("dashboard.profile.instrumentSave"),
+        name: i18n.t("dashboard.profile.saveInstruments"),
       }),
     );
 
@@ -260,10 +439,17 @@ describe("Profile primary instrument editing", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: i18n.t("dashboard.profile.editInstrument"),
+        name: i18n.t("dashboard.profile.editInstruments"),
       }),
     );
 
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: i18n.t("dashboard.profile.removeInstrumentLabel", {
+          name: "Flauta",
+        }),
+      }),
+    ).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { apiRequest, type SessionOptions } from "../client";
-import type { MemberProfileResponse, PrimaryInstrumentRequest } from "../types";
+import type { MemberProfileResponse, PlayedInstrumentsRequest } from "../types";
 
 /**
  * Profile operations of the signed-in member.
@@ -15,17 +15,17 @@ export function ownProfile(
 }
 
 /**
- * `PUT /members/me/primary-instrument` (`setOwnPrimaryInstrument`) — picks the instrument the member
- * leads with, among the ones they play.
+ * `PUT /members/me/played-instruments` (`setOwnPlayedInstruments`) — replaces the instruments the
+ * member plays and picks which of them is the primary one.
  */
-export function setOwnPrimaryInstrument(
-  body: PrimaryInstrumentRequest,
+export function setOwnPlayedInstruments(
+  body: PlayedInstrumentsRequest,
 ): Promise<MemberProfileResponse> {
-  return apiRequest("/members/me/primary-instrument", { method: "PUT", body });
+  return apiRequest("/members/me/played-instruments", { method: "PUT", body });
 }
 
 /** Every member profile operation keyed by its `operationId`. */
 export const membersApi = {
   ownProfile,
-  setOwnPrimaryInstrument,
+  setOwnPlayedInstruments,
 };
