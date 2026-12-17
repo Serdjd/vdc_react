@@ -407,6 +407,11 @@ export interface ProfileView {
   section: string;
   /** The instruments the member plays, with the primary one flagged. */
   instruments: ProfileInstrumentView[];
+  /**
+   * What the instrument editor can offer: the active played-instrument catalog plus any
+   * instrument the member still plays that the catalog no longer lists (marked inactive).
+   */
+  instrumentOptions: Option[];
   /** One entry per year, with only the figures the profile paints. */
   attendance: ProfileAttendanceView[];
 }

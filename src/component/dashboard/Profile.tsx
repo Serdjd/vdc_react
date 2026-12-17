@@ -11,7 +11,13 @@ import { Field, LABEL_TEXT } from "@/component/ui/field";
 import { Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type ProfileActionState, profileAction } from "./profile-action";
-import { initials, type ProfileAttendanceView, type ProfileView } from "./view";
+import {
+  initials,
+  type Option,
+  optionLabel,
+  type ProfileAttendanceView,
+  type ProfileView,
+} from "./view";
 
 /** State of the page before the form was submitted. */
 const INITIAL_STATE: ProfileActionState = { status: "idle" };
@@ -48,6 +54,24 @@ function PencilIcon() {
       className="shrink-0"
     >
       <path d="M4 20h4l10-10-4-4L4 16v4zM14 6l4 4" />
+    </svg>
+  );
+}
+
+function CrossIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M6 6l12 12M18 6L6 18" />
     </svg>
   );
 }
@@ -102,28 +126,84 @@ function Avatar({ profile }: { profile: ProfileView }) {
   );
 }
 
+interface SelectedInstrument {
+  id: number;
+  name: string;
+}
+
 /**
- * The inline editor of the primary instrument.
+ * The inline editor of the instruments the member plays and which one is the primary.
  *
  * It owns its `useActionState` and the card mounts it only while the pencil button is pressed, so a
  * failed save closes without leaving its error banner behind for the next time the editor opens.
  */
-function PrimaryInstrumentEditor({
+function PlayedInstrumentsEditor({
   formId,
   lng,
-  primary,
   instruments,
+  options,
   onCancel,
 }: {
   formId: string;
   lng: string;
-  primary: ProfileView["instruments"][number] | null;
   instruments: ProfileView["instruments"];
+  options: Option[];
   onCancel: () => void;
 }) {
   const { t } = useT("app");
-  const instrumentId = useId();
+  const addFieldId = useId();
+  const primaryFieldId = useId();
   const [state, formAction] = useActionState(profileAction, INITIAL_STATE);
+  const inactiveSuffix = t("dashboard.forms.inactive");
+
+  const [selected, setSelected] = useState<SelectedInstrument[]>(() =>
+    instruments.map((instrument) => ({
+      id: instrument.id,
+      name: instrument.name,
+    })),
+  );
+  const [primary, setPrimary] = useState<number | null>(() => {
+    const current = instruments.find((instrument) => instrument.primary);
+    return current?.id ?? instruments[0]?.id ?? null;
+  });
+
+  function labelFor(id: number, fallback: string): string {
+    const option = options.find((entry) => entry.id === id);
+    return option ? optionLabel(option, inactiveSuffix) : fallback;
+  }
+
+  function add(value: string) {
+    const id = Number(value);
+    const option = options.find((entry) => entry.id === id);
+    if (!option) return;
+
+    setSelected((current) =>
+      current.some((instrument) => instrument.id === id)
+        ? current
+        : [...current, { id, name: option.label }],
+    );
+    setPrimary((current) => current ?? id);
+  }
+
+  function remove(id: number) {
+    if (selected.length <= 1) return;
+
+    const next = selected.filter((instrument) => instrument.id !== id);
+    setSelected(next);
+    if (primary === id) setPrimary(next[0]?.id ?? null);
+  }
+
+  const selectedIds = new Set(selected.map((instrument) => instrument.id));
+  const addable = options
+    .filter((option) => !option.inactive && !selectedIds.has(option.id))
+    .map((option) => ({
+      value: String(option.id),
+      label: optionLabel(option, inactiveSuffix),
+    }));
+  const primaryOptions = selected.map((instrument) => ({
+    value: String(instrument.id),
+    label: labelFor(instrument.id, instrument.name),
+  }));
 
   return (
     <>
@@ -138,28 +218,85 @@ function PrimaryInstrumentEditor({
 
       <form id={formId} action={formAction} className="flex flex-col gap-3">
         <input type="hidden" name="lng" value={lng} />
+        {selected.map((instrument) => (
+          <input
+            key={instrument.id}
+            type="hidden"
+            name="playedInstrumentTypeIds"
+            value={instrument.id}
+          />
+        ))}
 
-        <Field id={instrumentId} label={t("dashboard.profile.instrumentLabel")}>
+        <div className="flex flex-col gap-2">
+          <span className={LABEL_TEXT}>
+            {t("dashboard.profile.instrumentsTitle")}
+          </span>
+          {selected.length === 0 ? (
+            <p className="text-ink-2 text-sm">
+              {t("dashboard.profile.noInstrumentsNote")}
+            </p>
+          ) : (
+            <ul className="flex flex-wrap items-center gap-2">
+              {selected.map((instrument) => (
+                <li key={instrument.id} className="flex">
+                  <Tag
+                    tone={instrument.id === primary ? "ok" : "neutral"}
+                    className="min-h-6 gap-1 pr-0.5"
+                  >
+                    {labelFor(instrument.id, instrument.name)}
+                    <button
+                      type="button"
+                      disabled={selected.length <= 1}
+                      onClick={() => remove(instrument.id)}
+                      aria-label={t("dashboard.profile.removeInstrumentLabel", {
+                        name: instrument.name,
+                      })}
+                      className="-my-1 ml-0.5 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <CrossIcon />
+                    </button>
+                  </Tag>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Field id={addFieldId} label={t("dashboard.profile.addInstrument")}>
+            <CustomSelect
+              id={addFieldId}
+              label={t("dashboard.profile.addInstrument")}
+              value=""
+              options={addable}
+              onChange={add}
+              placeholder={t("dashboard.profile.addInstrumentPlaceholder")}
+              noOptionsLabel={t("dashboard.profile.noAddableInstruments")}
+            />
+          </Field>
+        </div>
+
+        <Field
+          id={primaryFieldId}
+          label={t("dashboard.profile.instrumentLabel")}
+        >
           <CustomSelect
-            id={instrumentId}
-            name="playedInstrumentTypeId"
+            id={primaryFieldId}
+            name="primaryPlayedInstrumentTypeId"
             label={t("dashboard.profile.instrumentLabel")}
+            value={primary !== null ? String(primary) : ""}
+            options={primaryOptions}
+            onChange={(value) =>
+              setPrimary(value === "" ? null : Number(value))
+            }
             placeholder={t("dashboard.profile.instrumentPlaceholder")}
-            noOptionsLabel={t("dashboard.profile.noPlayedInstruments")}
-            required
-            requiredMessage={t("dashboard.profile.instrumentRequired")}
-            defaultValue={primary ? String(primary.id) : ""}
-            options={instruments.map((instrument) => ({
-              value: String(instrument.id),
-              label: instrument.name,
-            }))}
+            noOptionsLabel={t("dashboard.profile.noInstrumentsNote")}
           />
         </Field>
 
         <div className="flex flex-wrap items-center gap-2">
           <SubmitButton
-            label={t("dashboard.profile.instrumentSave")}
+            label={t("dashboard.profile.saveInstruments")}
             pendingLabel={t("dashboard.forms.working")}
+            disabled={selected.length === 0}
           />
           <Button type="button" onClick={onCancel}>
             {t("dashboard.forms.cancel")}
@@ -170,7 +307,7 @@ function PrimaryInstrumentEditor({
   );
 }
 
-/** The signed-in member's own profile: who they are, their instrument and their attendance. */
+/** The signed-in member's own profile: who they are, their instruments and their attendance. */
 export default function Profile({ profile }: { profile: ProfileView | null }) {
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
@@ -189,8 +326,6 @@ export default function Profile({ profile }: { profile: ProfileView | null }) {
     );
   }
 
-  const primary =
-    profile.instruments.find((instrument) => instrument.primary) ?? null;
   const hasInstruments = profile.instruments.length > 0;
   const latest = latestAttendance(profile.attendance);
   const convoked = latest?.convoked ?? 0;
@@ -212,41 +347,48 @@ export default function Profile({ profile }: { profile: ProfileView | null }) {
       <Card className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
           <span className={LABEL_TEXT}>
-            {t("dashboard.profile.primaryInstrument")}
+            {t("dashboard.profile.instrumentsTitle")}
           </span>
           {hasInstruments ? (
-            <>
-              <Tag tone="ok">
-                {primary
-                  ? primary.name
-                  : t("dashboard.profile.noPrimaryInstrument")}
-              </Tag>
-              {!editing && (
-                <Button
-                  type="button"
-                  aria-label={t("dashboard.profile.editInstrument")}
-                  aria-expanded={false}
-                  aria-controls={formId}
-                  onClick={() => setEditing(true)}
-                  className="px-2.5"
-                >
-                  <PencilIcon />
-                </Button>
-              )}
-            </>
+            <ul className="flex flex-wrap items-center gap-2">
+              {profile.instruments.map((instrument) => (
+                <li key={instrument.id} className="flex">
+                  <Tag tone={instrument.primary ? "ok" : "neutral"}>
+                    {instrument.name}
+                    {instrument.primary && (
+                      <span className="ml-1.5 font-normal">
+                        {t("dashboard.profile.primaryMarker")}
+                      </span>
+                    )}
+                  </Tag>
+                </li>
+              ))}
+            </ul>
           ) : (
             <p className="text-ink-2 text-sm">
-              {t("dashboard.profile.noPlayedInstruments")}
+              {t("dashboard.profile.noInstrumentsNote")}
             </p>
+          )}
+          {!editing && (
+            <Button
+              type="button"
+              aria-label={t("dashboard.profile.editInstruments")}
+              aria-expanded={false}
+              aria-controls={formId}
+              onClick={() => setEditing(true)}
+              className="px-2.5"
+            >
+              <PencilIcon />
+            </Button>
           )}
         </div>
 
-        {editing && hasInstruments && (
-          <PrimaryInstrumentEditor
+        {editing && (
+          <PlayedInstrumentsEditor
             formId={formId}
             lng={lng}
-            primary={primary}
             instruments={profile.instruments}
+            options={profile.instrumentOptions}
             onCancel={() => setEditing(false)}
           />
         )}

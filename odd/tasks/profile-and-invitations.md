@@ -30,8 +30,11 @@ S5. La página pública de registro vive en `/[lng]/registry` (la misma ruta que
     del backend, `/es/registry?token=`), lee `?token=` y prerrellena el código de invitación del
     formulario. `/[lng]/register` queda como redirección a `/[lng]/registry` conservando el token.
 
-S6. El instrumento principal del miembro se edita desde el perfil con
-    `PUT /members/me/primary-instrument`, eligiendo sólo entre los instrumentos que el miembro toca.
+S6. El perfil muestra un chip por cada instrumento que toca el miembro, con el principal
+    claramente marcado, y permite editar el conjunto completo (añadir y quitar instrumentos) y
+    elegir el principal entre los seleccionados con `PUT /members/me/played-instruments`. Una
+    persona que toca al menos un instrumento siempre tiene uno principal; el backend recibe el
+    conjunto y aplica la regla del principal si no se nombra.
 
 S7. El comportamiento existente del shell, Miembros y Registro no cambia fuera de lo pedido aquí.
 
@@ -44,6 +47,8 @@ S7. El comportamiento existente del shell, Miembros y Registro no cambia fuera d
 | T3 | S5 (ruta `/registry`) | inline | 76c3126 |
 | T4 | R1-001, R2-001..R2-003, R3-001..R3-003, R4-001, R4-002, avisos del verificador | worker | 57c1809 |
 | T5 | avisos de la 2ª revisión (R1-001, R2-001..R2-004, R3-001, R4-001..R4-003) + lint en clon limpio | worker | c0c286e |
+| T6 | S6 (backend) | worker | 119feda (repo Banda, PR #34) |
+| T7 | S6 (perfil) | worker | |
 
 ## Log
 
@@ -70,3 +75,5 @@ L10 (evidence, 2026-12-16): resolución de los hallazgos informativos de la revi
 L11 (evidence, 2026-12-16): correcciones de la revisión en `57c1809`: avatar con fallback a iniciales (`Profile.tsx`), panel de invitar extraído con reset por desmontaje y botón «Invitar a otra persona» (`Members.tsx`, clave `dashboard.forms.invite.again` en es/en), pipeline único `perform` en `client.ts` con `Accept` por tipo de petición (`application/json` / `*/*`), ruta de foto con `timeoutMs: 5000` y allowlist `image/*`, modelo `ProfileAttendanceView` reducido a `year/convoked/attended`, y tests nuevos `route.test.ts`, `client.bytes.test.ts` y `proxy.test.ts`. Checks: lint 141 archivos, tsc sin errores, 28 archivos / 266 tests.
 
 L12 (evidence, 2026-12-16): T5 entregado en `c0c286e`: valida el locale del redirect legado `/register` contra `languages` (R1-001), extrae `PrimaryInstrumentEditor` con su propio `useActionState` para que el error no sobreviva al cerrar (R2-001/R3-001), estado exclusivo `OpenPanel` con un único efecto de Escape que no cierra el panel de invitar mientras la acción está pendiente y aviso de recuperación `dashboard.forms.invite.offlineHint` (R2-002/R4-001/R4-002), helpers compartidos en `form-action.ts` (R2-003), `RegistryPage` y prefijo `[registry]` (R2-004), log de 5xx en la ruta de foto (R4-003) y exclusión `!.atl` en `biome.json` para que biome pase en clones limpios. Verificación: `biome check` limpio (142 archivos), `tsc --noEmit` limpio, `vitest` 28 archivos / 286 tests; paridad de claves i18n 531/531. Commit de 406 líneas añadidas / 123 borradas más el módulo nuevo `form-action.ts`: corte registrado.
+
+L13 (user, verbatim): «se te ha olvidado en el perfil que una persona, tiene que tener un instrumento principal, pero puede tocar más de un instrumento.» Decisión del owner: añadir endpoint al backend (Banda) para que el propio músico edite su conjunto (en vez de solo ADMIN/GROUP_LEADER vía `PUT /people/{id}`). Se añadió `PUT /members/me/played-instruments` en Banda (`119feda`, PR #34: 7 tests nuevos, suite completa 439 en verde) y el perfil pasa a pintar todos los instrumentos con el principal marcado y un editor de conjunto (chips quitables, selector de añadir del catálogo activo, selector de principal solo entre los seleccionados, no se puede quitar el último, estado vacío para añadir el primero). T7 en vdc_react: `biome check` 142 archivos, `tsc --noEmit` limpio, `vitest` 28 archivos / 294 tests, claves i18n 544/544.

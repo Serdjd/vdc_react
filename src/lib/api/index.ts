@@ -63,7 +63,7 @@ export {
 export {
   membersApi,
   ownProfile,
-  setOwnPrimaryInstrument,
+  setOwnPlayedInstruments,
 } from "./endpoints/members";
 export {
   createPerson,

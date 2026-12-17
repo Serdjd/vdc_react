@@ -233,7 +233,16 @@
       "attendancePercentage": "{{value}}%",
       "attendanceLabel": "Rehearsal attendance",
       "rehearsalCount": "{{attended}} / {{convoked}}",
-      "noAttendance": "There is no rehearsal attendance data yet."
+      "noAttendance": "There is no rehearsal attendance data yet.",
+      "instrumentsTitle": "Instruments",
+      "primaryMarker": "Primary",
+      "editInstruments": "Edit instruments",
+      "noInstrumentsNote": "You have not added any instruments yet. Tap the pencil to add the first one.",
+      "addInstrument": "Add instrument",
+      "addInstrumentPlaceholder": "Pick an instrument",
+      "noAddableInstruments": "There are no instruments left to add.",
+      "removeInstrumentLabel": "Remove “{{name}}”",
+      "saveInstruments": "Save instruments"
     },
     "forms": {
       "working": "Saving…",
@@ -254,7 +263,11 @@
         "missingEmail": "Write an email address.",
         "invalidEmail": "Write a valid email address.",
         "missingInstrument": "Pick one of the instruments you play.",
-        "notOwnInstrument": "You can only pick an instrument you play."
+        "notOwnInstrument": "You can only pick an instrument you play.",
+        "missingInstruments": "Pick at least one of the instruments you play.",
+        "invalidInstrument": "One of the picked instruments is not valid.",
+        "missingPrimary": "Pick which of your instruments is the primary one.",
+        "invalidPrimary": "The primary instrument must be one of the picked ones."
       },
       "item": {
         "new": "New item",

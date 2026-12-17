@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 
 const endpoints = vi.hoisted(() => ({
-  ownProfile: vi.fn(),
-  setOwnPrimaryInstrument: vi.fn(),
+  setOwnPlayedInstruments: vi.fn(),
 }));
 
 vi.mock("@/lib/api/endpoints/members", () => endpoints);
@@ -28,10 +27,17 @@ const PROFILE = {
   attendance: [],
 };
 
-function instrumentForm(value?: string, lng = "es"): FormData {
+function instrumentsForm(
+  ids: string[],
+  primary?: string,
+  lng = "es",
+): FormData {
   const form = new FormData();
 
-  if (value !== undefined) form.set("playedInstrumentTypeId", value);
+  for (const id of ids) form.append("playedInstrumentTypeIds", id);
+  if (primary !== undefined) {
+    form.set("primaryPlayedInstrumentTypeId", primary);
+  }
   if (lng) form.set("lng", lng);
 
   return form;
@@ -39,73 +45,105 @@ function instrumentForm(value?: string, lng = "es"): FormData {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  endpoints.ownProfile.mockResolvedValue(PROFILE);
-  endpoints.setOwnPrimaryInstrument.mockResolvedValue({
-    ...PROFILE,
-    playedInstruments: [
-      { id: 5, name: "Clarinete", primary: false },
-      { id: 8, name: "Saxofón", primary: true },
-    ],
-  });
+  endpoints.setOwnPlayedInstruments.mockResolvedValue(PROFILE);
 });
 
 describe("profileAction", () => {
-  it("refuses a missing instrument id without reading or writing", async () => {
-    const state = await profileAction(INITIAL, instrumentForm());
+  it("refuses an empty instrument set without calling the backend", async () => {
+    const state = await profileAction(INITIAL, instrumentsForm([]));
 
-    expect(state).toEqual({ status: "error", code: "missingInstrument" });
-    expect(endpoints.ownProfile).not.toHaveBeenCalled();
-    expect(endpoints.setOwnPrimaryInstrument).not.toHaveBeenCalled();
-  });
-
-  it("refuses an instrument id that is not a positive integer", async () => {
-    const state = await profileAction(INITIAL, instrumentForm("abc"));
-
-    expect(state.code).toBe("missingInstrument");
-    expect(endpoints.ownProfile).not.toHaveBeenCalled();
-    expect(endpoints.setOwnPrimaryInstrument).not.toHaveBeenCalled();
-  });
-
-  it("refuses an instrument the member does not play", async () => {
-    const state = await profileAction(INITIAL, instrumentForm("9"));
-
-    expect(state).toEqual({ status: "error", code: "notOwnInstrument" });
-    expect(endpoints.ownProfile).toHaveBeenCalledTimes(1);
-    expect(endpoints.setOwnPrimaryInstrument).not.toHaveBeenCalled();
+    expect(state).toEqual({ status: "error", code: "missingInstruments" });
+    expect(endpoints.setOwnPlayedInstruments).not.toHaveBeenCalled();
     expect(cache.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("writes the picked instrument and revalidates the profile page", async () => {
-    const state = await profileAction(INITIAL, instrumentForm("8", "es"));
+  it("refuses an id that is not a positive integer", async () => {
+    for (const invalid of ["abc", "0", "-1"]) {
+      const state = await profileAction(INITIAL, instrumentsForm([invalid]));
 
-    expect(endpoints.setOwnPrimaryInstrument).toHaveBeenCalledWith({
-      playedInstrumentTypeId: 8,
+      expect(state).toEqual({ status: "error", code: "invalidInstrument" });
+    }
+
+    expect(endpoints.setOwnPlayedInstruments).not.toHaveBeenCalled();
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("refuses a primary instrument that is not among the posted instruments", async () => {
+    const state = await profileAction(
+      INITIAL,
+      instrumentsForm(["5", "8"], "9"),
+    );
+
+    expect(state).toEqual({ status: "error", code: "invalidPrimary" });
+    expect(endpoints.setOwnPlayedInstruments).not.toHaveBeenCalled();
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("refuses a posted primary field that carries no valid id", async () => {
+    for (const invalid of ["", "abc", "0"]) {
+      const state = await profileAction(
+        INITIAL,
+        instrumentsForm(["5", "8"], invalid),
+      );
+
+      expect(state).toEqual({ status: "error", code: "missingPrimary" });
+    }
+
+    expect(endpoints.setOwnPlayedInstruments).not.toHaveBeenCalled();
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("writes the deduped instruments and primary and revalidates the profile page", async () => {
+    const state = await profileAction(
+      INITIAL,
+      instrumentsForm(["5", "8", "5"], "8", "es"),
+    );
+
+    expect(endpoints.setOwnPlayedInstruments).toHaveBeenCalledWith({
+      playedInstrumentTypeIds: [5, 8],
+      primaryPlayedInstrumentTypeId: 8,
     });
     expect(cache.revalidatePath).toHaveBeenCalledWith("/es/dashboard/profile");
     expect(state).toEqual({ status: "idle" });
   });
 
+  it("sends a null primary when the form omits the optional primary field", async () => {
+    const state = await profileAction(
+      INITIAL,
+      instrumentsForm(["5"], undefined, "en"),
+    );
+
+    expect(endpoints.setOwnPlayedInstruments).toHaveBeenCalledWith({
+      playedInstrumentTypeIds: [5],
+      primaryPlayedInstrumentTypeId: null,
+    });
+    expect(cache.revalidatePath).toHaveBeenCalledWith("/en/dashboard/profile");
+    expect(state).toEqual({ status: "idle" });
+  });
+
   it("maps a refused permission to the translated forbidden code with its detail", async () => {
-    endpoints.setOwnPrimaryInstrument.mockRejectedValue(
+    endpoints.setOwnPlayedInstruments.mockRejectedValue(
       new ApiError("Access Denied", 403, { detail: "Access Denied" }),
     );
 
-    const state = await profileAction(INITIAL, instrumentForm("8"));
+    const state = await profileAction(INITIAL, instrumentsForm(["5"], "5"));
 
     expect(state).toEqual({
       status: "error",
       code: "forbidden",
       detail: "Access Denied",
     });
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("reports an unreachable backend as offline", async () => {
-    endpoints.setOwnPrimaryInstrument.mockRejectedValue(
+    endpoints.setOwnPlayedInstruments.mockRejectedValue(
       new Error("connection refused"),
     );
 
-    const state = await profileAction(INITIAL, instrumentForm("8"));
+    const state = await profileAction(INITIAL, instrumentsForm(["5"], "5"));
 
     expect(state).toEqual({ status: "error", code: "offline" });
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
   });
 });

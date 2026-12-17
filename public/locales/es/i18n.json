@@ -233,7 +233,16 @@
       "attendancePercentage": "{{value}} %",
       "attendanceLabel": "Asistencia a los ensayos",
       "rehearsalCount": "{{attended}} / {{convoked}}",
-      "noAttendance": "Todavía no hay datos de asistencia a los ensayos."
+      "noAttendance": "Todavía no hay datos de asistencia a los ensayos.",
+      "instrumentsTitle": "Instrumentos",
+      "primaryMarker": "Principal",
+      "editInstruments": "Editar instrumentos",
+      "noInstrumentsNote": "Todavía no has añadido ningún instrumento. Toca el lápiz para añadir el primero.",
+      "addInstrument": "Añadir instrumento",
+      "addInstrumentPlaceholder": "Elige un instrumento",
+      "noAddableInstruments": "No quedan instrumentos por añadir.",
+      "removeInstrumentLabel": "Quitar «{{name}}»",
+      "saveInstruments": "Guardar instrumentos"
     },
     "forms": {
       "working": "Guardando…",
@@ -254,7 +263,11 @@
         "missingEmail": "Escribe un correo electrónico.",
         "invalidEmail": "Escribe un correo electrónico válido.",
         "missingInstrument": "Elige un instrumento de los que tocas.",
-        "notOwnInstrument": "Solo puedes elegir un instrumento que toques."
+        "notOwnInstrument": "Solo puedes elegir un instrumento que toques.",
+        "missingInstruments": "Elige al menos un instrumento de los que tocas.",
+        "invalidInstrument": "Alguno de los instrumentos elegidos no es válido.",
+        "missingPrimary": "Elige cuál de tus instrumentos es el principal.",
+        "invalidPrimary": "El instrumento principal debe ser uno de los que has elegido."
       },
       "item": {
         "new": "Nuevo artículo",
