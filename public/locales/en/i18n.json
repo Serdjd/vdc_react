@@ -246,6 +246,7 @@
     },
     "forms": {
       "working": "Saving…",
+      "saved": "Saved.",
       "errors": {
         "missingName": "Write a name.",
         "missingCategory": "Pick the category of the item.",
@@ -301,6 +302,11 @@
         "assign": "Assign",
         "returnTitle": "Return to storage",
         "returnAction": "Return",
+        "returnConfirm": {
+          "title": "Return to storage?",
+          "body": "The item becomes free and available to assign to someone else.",
+          "confirm": "Yes, return it"
+        },
         "holderUnknown": "The item is held by {{name}}, who has no member record: we cannot return it from here.",
         "statusTitle": "Change status",
         "status": "Status",
@@ -373,6 +379,11 @@
       "typePlaceholder": "Pick a type",
       "renameLabel": "New name for {{name}}",
       "deactivate": "Deactivate",
+      "deactivateConfirm": {
+        "title": "Deactivate «{{name}}»?",
+        "body": "It stops showing up when creating or editing items and members. You can reactivate it whenever you want.",
+        "confirm": "Yes, deactivate"
+      },
       "reactivate": "Reactivate",
       "protected": "Protected",
       "protectedHint": "This entry is protected: the server refuses to deactivate it.",

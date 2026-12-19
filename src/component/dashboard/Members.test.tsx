@@ -1,18 +1,26 @@
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
 import type { InviteActionState } from "./invite-action";
 import Members from "./Members";
+import type { MemberActionState } from "./member-action";
 import type { MemberFormOptions, MemberRow } from "./view";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ lng: "es" }),
 }));
 
-vi.mock("./member-action", () => ({
-  memberAction: vi.fn(async () => ({ status: "idle" })),
-}));
+const memberAction = vi.hoisted(() =>
+  vi.fn(
+    async (
+      _state: MemberActionState,
+      _formData: FormData,
+    ): Promise<MemberActionState> => ({ status: "idle" }),
+  ),
+);
+
+vi.mock("./member-action", () => ({ memberAction }));
 
 const inviteAction = vi.hoisted(() =>
   vi.fn(async (): Promise<InviteActionState> => ({ status: "idle" })),
@@ -98,6 +106,11 @@ async function addChoice(
 
 beforeAll(async () => {
   await i18nReady;
+});
+
+beforeEach(() => {
+  memberAction.mockClear();
+  memberAction.mockImplementation(async () => ({ status: "idle" }));
 });
 
 describe("Members list", () => {
@@ -431,5 +444,60 @@ describe("Members invite panel", () => {
       within(panel).getByLabelText(i18n.t("dashboard.forms.invite.email")),
     ).toBeInTheDocument();
     expect(within(panel).queryByRole("link")).toBeNull();
+  });
+});
+
+describe("Members create feedback", () => {
+  /** Fills the required fields of the create form and submits it. */
+  async function submitCreate(
+    panel: HTMLElement,
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await user.type(
+      within(panel).getByLabelText(i18n.t("dashboard.forms.member.name")),
+      "Nuevo Miembro",
+    );
+    await user.click(
+      within(panel).getByRole("combobox", {
+        name: i18n.t("dashboard.forms.member.group"),
+      }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Maderas" }));
+    await user.click(
+      within(panel).getByRole("button", {
+        name: i18n.t("dashboard.forms.member.create"),
+      }),
+    );
+  }
+
+  it("confirms the create form that saved", async () => {
+    const user = userEvent.setup();
+    memberAction.mockResolvedValueOnce({ status: "success", scope: "create" });
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+    const panel = await openCreatePanel();
+    await submitCreate(panel, user);
+
+    expect(await within(panel).findByRole("status")).toHaveTextContent(
+      i18n.t("dashboard.forms.saved"),
+    );
+    expect(memberAction).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
+  it("shows a failed save's error inside the create panel", async () => {
+    const user = userEvent.setup();
+    memberAction.mockResolvedValueOnce({
+      status: "error",
+      code: "offline",
+      scope: "create",
+    });
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+    const panel = await openCreatePanel();
+    await submitCreate(panel, user);
+
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      i18n.t("dashboard.forms.errors.offline"),
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 });

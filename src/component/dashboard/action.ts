@@ -36,11 +36,14 @@ import { languages } from "@/lib/i18n/setting";
  * operation in two hidden fields and this action picks the endpoint. It never throws for a rejected
  * write: the form state carries a stable code the client translates, and the backend message is
  * only extra detail. `revalidatePath` runs outside the `try` so a redirected render cannot be
- * mistaken for an offline backend.
+ * mistaken for an offline backend. Every result echoes the scope of the form that submitted, so the
+ * page shows the confirmation or the error beside that form alone.
  */
 
 export interface CatalogActionState {
-  status: "idle" | "error";
+  status: "idle" | "error" | "success";
+  /** The form that submitted: `operation:catalog:id`, with `-` when the form carries no id. */
+  scope?: string;
   code?:
     | "missingName"
     | "missingCode"
@@ -120,66 +123,88 @@ export async function catalogAction(
 ): Promise<CatalogActionState> {
   const operation = readField(formData, "operation");
   const catalog = readField(formData, "catalog");
+  const scope = scopeOf(operation, catalog, formData);
+  const reject = (
+    code: NonNullable<CatalogActionState["code"]>,
+    detail?: string,
+  ): CatalogActionState => failure(code, detail, scope);
 
-  if (!isOperation(operation)) return failure("unknown");
-  if (!isCatalog(catalog)) return failure("unknown");
+  if (!isOperation(operation)) return reject("unknown");
+  if (!isCatalog(catalog)) return reject("unknown");
 
   if (operation === "deactivate") {
     const id = readId(formData);
 
-    if (id === null) return failure("unknown");
+    if (id === null) return reject("unknown");
     if (catalog === "categories")
-      return perform(() => deactivateCategory(id), formData);
+      return perform(() => deactivateCategory(id), formData, scope);
     if (catalog === "groups")
-      return perform(() => deactivateGroup(id), formData);
+      return perform(() => deactivateGroup(id), formData, scope);
 
-    return perform(() => ENTRY_CATALOGS[catalog].deactivate(id), formData);
+    return perform(
+      () => ENTRY_CATALOGS[catalog].deactivate(id),
+      formData,
+      scope,
+    );
   }
 
   const name = readField(formData, "name");
 
-  if (!name) return failure("missingName");
+  if (!name) return reject("missingName");
 
   const code = readField(formData, "code");
 
   if (operation === "create") {
     if (catalog === "categories") {
-      if (!code) return failure("missingCode");
+      if (!code) return reject("missingCode");
 
       const type = readField(formData, "type");
 
-      if (!isCategoryType(type)) return failure("missingType");
+      if (!isCategoryType(type)) return reject("missingType");
 
-      return perform(() => createCategory({ code, name, type }), formData);
+      return perform(
+        () => createCategory({ code, name, type }),
+        formData,
+        scope,
+      );
     }
 
     if (catalog === "groups")
-      return perform(() => createGroup({ name }), formData);
+      return perform(() => createGroup({ name }), formData, scope);
 
-    return perform(() => ENTRY_CATALOGS[catalog].create({ name }), formData);
+    return perform(
+      () => ENTRY_CATALOGS[catalog].create({ name }),
+      formData,
+      scope,
+    );
   }
 
   // `rename` and `reactivate` are the same update: the API has no reactivate operation, so a
   // reactivated entry is an update that carries its name (and its code, for a category) back.
   const id = readId(formData);
 
-  if (id === null) return failure("unknown");
+  if (id === null) return reject("unknown");
 
   const active = operation === "reactivate" ? true : undefined;
 
   if (catalog === "categories") {
-    if (!code) return failure("missingCode");
+    if (!code) return reject("missingCode");
 
-    return perform(() => updateCategory(id, { code, name, active }), formData);
+    return perform(
+      () => updateCategory(id, { code, name, active }),
+      formData,
+      scope,
+    );
   }
 
   if (catalog === "groups") {
-    return perform(() => updateGroup(id, { name, active }), formData);
+    return perform(() => updateGroup(id, { name, active }), formData, scope);
   }
 
   return perform(
     () => ENTRY_CATALOGS[catalog].update(id, { name, active }),
     formData,
+    scope,
   );
 }
 
@@ -187,26 +212,38 @@ export async function catalogAction(
 async function perform(
   write: () => Promise<unknown>,
   formData: FormData,
+  scope: string,
 ): Promise<CatalogActionState> {
   try {
     await write();
   } catch (error) {
-    if (isApiError(error)) return failure(failureCodeFor(error), error.message);
+    if (isApiError(error))
+      return failure(failureCodeFor(error), error.message, scope);
 
     console.error("[settings] the backend did not answer", error);
-    return failure("offline");
+    return failure("offline", undefined, scope);
   }
 
   revalidatePath(settingsPath(formData));
 
-  return { status: "idle" };
+  return { status: "success", scope };
 }
 
 function failure(
   code: NonNullable<CatalogActionState["code"]>,
-  detail?: string,
+  detail: string | undefined,
+  scope: string,
 ): CatalogActionState {
-  return { status: "error", code, detail };
+  return { status: "error", code, detail, scope };
+}
+
+/** Identifies the form that submitted, so only that form shows its feedback. */
+function scopeOf(
+  operation: string,
+  catalog: string,
+  formData: FormData,
+): string {
+  return `${operation}:${catalog}:${readField(formData, "id") || "-"}`;
 }
 
 function readField(formData: FormData, name: string): string {

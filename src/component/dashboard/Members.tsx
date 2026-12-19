@@ -13,6 +13,7 @@ import {
   SearchField,
   TextInput,
 } from "@/component/ui/field";
+import { StatusLine } from "@/component/ui/status-line";
 import TagEditor from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
@@ -262,7 +263,13 @@ export default function Members({
 
   const [group, setGroup] = useState(ALL);
   const [search, setSearch] = useState("");
-  const [state, formAction] = useActionState(memberAction, INITIAL_STATE);
+  const [state, formAction, pending] = useActionState(
+    memberAction,
+    INITIAL_STATE,
+  );
+  // A new submission clears whatever the previous one left behind, and only the create form
+  // (the one this page owns) reads its confirmation or its error.
+  const feedback = !pending && state.scope === "create" ? state : INITIAL_STATE;
   // One exclusive panel at a time, with one Escape listener: opening either closes the other and a
   // single keydown closes the open panel, handing focus back to the button that opened it.
   const [openPanel, setOpenPanel] = useState<OpenPanel>("none");
@@ -380,11 +387,16 @@ export default function Members({
 
           <ErrorBanner
             message={
-              state.status === "error"
-                ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+              feedback.status === "error"
+                ? t(`dashboard.forms.errors.${feedback.code ?? "unknown"}`)
                 : null
             }
-            detail={state.detail}
+            detail={feedback.detail}
+          />
+          <StatusLine
+            message={
+              feedback.status === "success" ? t("dashboard.forms.saved") : null
+            }
           />
 
           <form action={formAction} className="flex flex-col gap-4">

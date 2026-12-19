@@ -6,8 +6,10 @@ import { useActionState, useId, useState } from "react";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
+import ConfirmDialog from "@/component/ui/confirm-dialog";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import { Field, LABEL_TEXT, TextInput } from "@/component/ui/field";
+import { StatusLine } from "@/component/ui/status-line";
 import TagEditor, { type TagChoice } from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
@@ -45,6 +47,32 @@ const SUBMIT_CLASS = "w-full sm:w-auto sm:self-start";
 
 /** State of the page before any form was submitted. */
 const INITIAL_STATE: ItemActionState = { status: "idle" };
+
+/** The confirmation or the error of one form, shown only when that form is the one that saved. */
+function FormFeedback({
+  state,
+  scope,
+}: {
+  state: ItemActionState;
+  scope: string;
+}) {
+  const { t } = useT("app");
+
+  if (state.scope !== scope) return null;
+
+  if (state.status === "success") {
+    return <StatusLine message={t("dashboard.forms.saved")} />;
+  }
+
+  if (state.status !== "error") return null;
+
+  return (
+    <ErrorBanner
+      message={t(`dashboard.forms.errors.${state.code ?? "unknown"}`)}
+      detail={state.detail}
+    />
+  );
+}
 
 /** One read-only field of the detail description list. */
 function DetailField({
@@ -121,12 +149,18 @@ export default function ItemDetail({
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
-  const [state, formAction] = useActionState(itemAction, INITIAL_STATE);
+  const [state, formAction, pending] = useActionState(
+    itemAction,
+    INITIAL_STATE,
+  );
+  // A new submission clears whatever the previous one left behind, whichever form it came from.
+  const feedbackState = pending ? INITIAL_STATE : state;
   // Every card opens read-only: its fields are mounted only while its own Edit button is pressed.
   const [editingFields, setEditingFields] = useState(false);
   const [editingStatus, setEditingStatus] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
   const [editingHolder, setEditingHolder] = useState(false);
+  const [confirmingReturn, setConfirmingReturn] = useState(false);
   const holderFormId = useId();
 
   const editFormId = useId();
@@ -257,15 +291,6 @@ export default function ItemDetail({
         )}
       </Card>
 
-      <ErrorBanner
-        message={
-          state.status === "error"
-            ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
-            : null
-        }
-        detail={state.detail}
-      />
-
       <div className="grid gap-6 sm:grid-cols-2">
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -283,6 +308,8 @@ export default function ItemDetail({
               </Button>
             )}
           </div>
+
+          <FormFeedback state={feedbackState} scope="update" />
 
           {editingFields ? (
             <form
@@ -457,6 +484,8 @@ export default function ItemDetail({
               : t("dashboard.forms.item.assignTitle")}
           </h2>
 
+          <FormFeedback state={feedbackState} scope="assign" />
+
           {detail.holder === null ? (
             options.members.length === 0 ? (
               <p className="text-ink-2 text-sm">
@@ -517,22 +546,67 @@ export default function ItemDetail({
               </div>
             )
           ) : holderMember ? (
-            <form action={formAction} className="flex flex-col gap-4">
-              <input type="hidden" name="operation" value="return" />
-              <input type="hidden" name="lng" value={lng} />
-              <input type="hidden" name="id" value={detail.id} />
-              <input type="hidden" name="personId" value={holderMember.id} />
-
+            <div className="flex flex-col gap-4">
               <p className="text-ink-2 text-sm">
                 {t("dashboard.detail.heldBy", { name: detail.holder })}
               </p>
 
-              <SubmitButton
-                label={t("dashboard.forms.item.returnAction")}
-                pendingLabel={t("dashboard.forms.working")}
-                className={SUBMIT_CLASS}
-              />
-            </form>
+              <FormFeedback state={feedbackState} scope="return" />
+
+              <div>
+                <Button
+                  type="button"
+                  variant="danger"
+                  className={SUBMIT_CLASS}
+                  onClick={() => setConfirmingReturn(true)}
+                >
+                  {t("dashboard.forms.item.returnAction")}
+                </Button>
+              </div>
+
+              {confirmingReturn && (
+                <ConfirmDialog
+                  title={t("dashboard.forms.item.returnConfirm.title")}
+                  description={
+                    <p className="text-ink-2 text-sm">
+                      {t("dashboard.forms.item.returnConfirm.body")}
+                    </p>
+                  }
+                  onCancel={() => setConfirmingReturn(false)}
+                >
+                  <form
+                    action={(formData) => {
+                      setConfirmingReturn(false);
+                      formAction(formData);
+                    }}
+                    className="flex flex-col gap-3 px-4 py-4 sm:px-5"
+                  >
+                    <input type="hidden" name="operation" value="return" />
+                    <input type="hidden" name="lng" value={lng} />
+                    <input type="hidden" name="id" value={detail.id} />
+                    <input
+                      type="hidden"
+                      name="personId"
+                      value={holderMember.id}
+                    />
+
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        type="button"
+                        onClick={() => setConfirmingReturn(false)}
+                      >
+                        {t("dashboard.forms.cancel")}
+                      </Button>
+                      <SubmitButton
+                        label={t("dashboard.forms.item.returnConfirm.confirm")}
+                        pendingLabel={t("dashboard.forms.working")}
+                        variant="danger"
+                      />
+                    </div>
+                  </form>
+                </ConfirmDialog>
+              )}
+            </div>
           ) : (
             <p className="text-ink-2 text-sm">
               {t("dashboard.forms.item.holderUnknown", { name: detail.holder })}
@@ -556,6 +630,8 @@ export default function ItemDetail({
               </Button>
             )}
           </div>
+
+          <FormFeedback state={feedbackState} scope="status" />
 
           {options.statuses.length === 0 ? (
             <p className="text-ink-2 text-sm">
@@ -633,6 +709,8 @@ export default function ItemDetail({
               </Button>
             )}
           </div>
+
+          <FormFeedback state={feedbackState} scope="location" />
 
           {!locationEditable ? (
             <p className="text-ink-2 text-sm">

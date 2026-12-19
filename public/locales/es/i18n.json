@@ -246,6 +246,7 @@
     },
     "forms": {
       "working": "Guardando…",
+      "saved": "Guardado.",
       "errors": {
         "missingName": "Escribe un nombre.",
         "missingCategory": "Elige la categoría del artículo.",
@@ -301,6 +302,11 @@
         "assign": "Asignar",
         "returnTitle": "Devolver al depósito",
         "returnAction": "Devolver",
+        "returnConfirm": {
+          "title": "¿Devolver al depósito?",
+          "body": "El artículo queda libre y disponible para asignarlo a otra persona.",
+          "confirm": "Sí, devolver"
+        },
         "holderUnknown": "El artículo figura a nombre de {{name}}, que no tiene ficha de miembro: no podemos devolverlo desde aquí.",
         "statusTitle": "Cambiar estado",
         "status": "Estado",
@@ -373,6 +379,11 @@
       "typePlaceholder": "Elige un tipo",
       "renameLabel": "Nuevo nombre para {{name}}",
       "deactivate": "Desactivar",
+      "deactivateConfirm": {
+        "title": "¿Desactivar «{{name}}»?",
+        "body": "Deja de aparecer al crear o editar artículos y miembros. Puedes reactivarlo cuando quieras.",
+        "confirm": "Sí, desactivar"
+      },
       "reactivate": "Reactivar",
       "protected": "Protegido",
       "protectedHint": "Este elemento está protegido: el servidor no permite desactivarlo.",

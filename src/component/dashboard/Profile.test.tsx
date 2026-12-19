@@ -453,3 +453,27 @@ describe("Profile played instruments editing", () => {
     ).toBeNull();
   });
 });
+
+describe("Profile save feedback", () => {
+  it("confirms the instruments save with a status line", async () => {
+    const user = userEvent.setup();
+    profileAction.mockResolvedValueOnce({ status: "success" });
+    renderWithI18n(<Profile profile={PROFILE} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.editInstruments"),
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: i18n.t("dashboard.profile.saveInstruments"),
+      }),
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      i18n.t("dashboard.forms.saved"),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

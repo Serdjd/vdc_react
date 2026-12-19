@@ -104,7 +104,7 @@ describe("profileAction", () => {
       primaryPlayedInstrumentTypeId: 8,
     });
     expect(cache.revalidatePath).toHaveBeenCalledWith("/es/dashboard/profile");
-    expect(state).toEqual({ status: "idle" });
+    expect(state).toEqual({ status: "success" });
   });
 
   it("sends a null primary when the form omits the optional primary field", async () => {
@@ -118,7 +118,7 @@ describe("profileAction", () => {
       primaryPlayedInstrumentTypeId: null,
     });
     expect(cache.revalidatePath).toHaveBeenCalledWith("/en/dashboard/profile");
-    expect(state).toEqual({ status: "idle" });
+    expect(state).toEqual({ status: "success" });
   });
 
   it("maps a refused permission to the translated forbidden code with its detail", async () => {

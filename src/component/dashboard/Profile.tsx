@@ -8,6 +8,7 @@ import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import { Field, LABEL_TEXT } from "@/component/ui/field";
+import { StatusLine } from "@/component/ui/status-line";
 import { Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type ProfileActionState, profileAction } from "./profile-action";
@@ -153,7 +154,10 @@ function PlayedInstrumentsEditor({
   const { t } = useT("app");
   const addFieldId = useId();
   const primaryFieldId = useId();
-  const [state, formAction] = useActionState(profileAction, INITIAL_STATE);
+  const [state, formAction, pending] = useActionState(
+    profileAction,
+    INITIAL_STATE,
+  );
   const inactiveSuffix = t("dashboard.forms.inactive");
 
   const [selected, setSelected] = useState<SelectedInstrument[]>(() =>
@@ -209,11 +213,19 @@ function PlayedInstrumentsEditor({
     <>
       <ErrorBanner
         message={
-          state.status === "error"
+          !pending && state.status === "error"
             ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
             : null
         }
-        detail={state.detail}
+        detail={!pending ? state.detail : undefined}
+      />
+
+      <StatusLine
+        message={
+          !pending && state.status === "success"
+            ? t("dashboard.forms.saved")
+            : null
+        }
       />
 
       <form id={formId} action={formAction} className="flex flex-col gap-3">

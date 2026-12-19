@@ -13,6 +13,7 @@ import {
   SearchField,
   TextInput,
 } from "@/component/ui/field";
+import { StatusLine } from "@/component/ui/status-line";
 import { StatusTag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type ItemActionState, itemAction } from "./item-action";
@@ -105,9 +106,15 @@ export default function Inventory({
   const [family, setFamily] = useState<FamilyFilter>(ALL);
   const [status, setStatus] = useState(ALL);
   const [search, setSearch] = useState("");
-  const [state, formAction] = useActionState(itemAction, INITIAL_STATE);
+  const [state, formAction, pending] = useActionState(
+    itemAction,
+    INITIAL_STATE,
+  );
   const [creating, setCreating] = useState(false);
   const [kind, setKind] = useState<Kind>("instrument");
+  // A new submission clears whatever the previous one left behind, and only the create form
+  // (the one this page owns) reads its confirmation or its error.
+  const feedback = !pending && state.scope === "create" ? state : INITIAL_STATE;
 
   useEffect(() => {
     if (!creating) return;
@@ -188,11 +195,16 @@ export default function Inventory({
 
           <ErrorBanner
             message={
-              state.status === "error"
-                ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+              feedback.status === "error"
+                ? t(`dashboard.forms.errors.${feedback.code ?? "unknown"}`)
                 : null
             }
-            detail={state.detail}
+            detail={feedback.detail}
+          />
+          <StatusLine
+            message={
+              feedback.status === "success" ? t("dashboard.forms.saved") : null
+            }
           />
 
           <form action={formAction} className="flex flex-col gap-4">

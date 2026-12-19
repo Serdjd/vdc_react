@@ -1,17 +1,25 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
 import ItemDetail from "./ItemDetail";
+import type { ItemActionState } from "./item-action";
 import type { ItemDetailView, ItemFormOptions } from "./view";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ lng: "es" }),
 }));
 
-vi.mock("./item-action", () => ({
-  itemAction: vi.fn(async () => ({ status: "idle" })),
-}));
+const itemAction = vi.hoisted(() =>
+  vi.fn(
+    async (
+      _state: ItemActionState,
+      _formData: FormData,
+    ): Promise<ItemActionState> => ({ status: "idle" }),
+  ),
+);
+
+vi.mock("./item-action", () => ({ itemAction }));
 
 const DETAIL: ItemDetailView = {
   id: 16,
@@ -47,33 +55,35 @@ const OPTIONS: ItemFormOptions = {
 
 /** The card that carries the `update` form, found through its own heading. */
 function editCard(): HTMLElement {
-  const heading = screen
-    .getAllByRole("heading", { level: 2 })
-    .find(
-      (node) => node.textContent === i18n.t("dashboard.forms.item.editTitle"),
-    );
-  if (!heading) throw new Error("the item's edit card is not on the page");
-
-  const card = heading.closest("div.rounded-card");
-  if (!card) throw new Error("the edit card has no card box");
-
-  return card as HTMLElement;
+  return cardWithTitle(i18n.t("dashboard.forms.item.editTitle"));
 }
 
 /** The assignment card, found through its own heading. */
 function assignCard(): HTMLElement {
+  return cardWithTitle(i18n.t("dashboard.forms.item.assignTitle"));
+}
+
+/** Any detail card, found through the heading it paints. */
+function cardWithTitle(title: string): HTMLElement {
   const heading = screen
     .getAllByRole("heading", { level: 2 })
-    .find(
-      (node) => node.textContent === i18n.t("dashboard.forms.item.assignTitle"),
-    );
-  if (!heading)
-    throw new Error("the item's assignment card is not on the page");
+    .find((node) => node.textContent === title);
+  if (!heading) throw new Error(`the ${title} card is not on the page`);
 
   const card = heading.closest("div.rounded-card");
-  if (!card) throw new Error("the assignment card has no card box");
+  if (!card) throw new Error(`the ${title} card has no card box`);
 
   return card as HTMLElement;
+}
+
+/** A promise the test settles by hand, to hold a Server Action in flight. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+
+  return { promise, resolve };
 }
 
 function chipIds(scope: HTMLElement): number[] {
@@ -86,6 +96,11 @@ function chipIds(scope: HTMLElement): number[] {
 
 beforeAll(async () => {
   await i18nReady;
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  itemAction.mockImplementation(async () => ({ status: "idle" }));
 });
 
 describe("ItemDetail read mode", () => {
@@ -308,5 +323,238 @@ describe("ItemDetail history", () => {
     expect(
       within(historyCard()).getByText(i18n.t("dashboard.detail.noHistory")),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ItemDetail save feedback", () => {
+  it("confirms the edit card that saved and no sibling card", async () => {
+    const user = userEvent.setup();
+    itemAction.mockResolvedValueOnce({ status: "success", scope: "update" });
+    renderWithI18n(<ItemDetail detail={DETAIL} options={OPTIONS} />);
+    const card = editCard();
+
+    await user.click(
+      within(card).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(card).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.edit"),
+      }),
+    );
+
+    expect(await within(card).findByRole("status")).toHaveTextContent(
+      i18n.t("dashboard.forms.saved"),
+    );
+    expect(within(assignCard()).queryByRole("status")).toBeNull();
+    expect(
+      within(
+        cardWithTitle(i18n.t("dashboard.forms.item.statusTitle")),
+      ).queryByRole("status"),
+    ).toBeNull();
+    expect(
+      within(
+        cardWithTitle(i18n.t("dashboard.forms.item.locationTitle")),
+      ).queryByRole("status"),
+    ).toBeNull();
+  });
+
+  it("shows the error only in the card that failed", async () => {
+    const user = userEvent.setup();
+    itemAction.mockResolvedValueOnce({
+      status: "error",
+      code: "invalid",
+      detail: "no vale",
+      scope: "status",
+    });
+    renderWithI18n(<ItemDetail detail={DETAIL} options={OPTIONS} />);
+    const status = cardWithTitle(i18n.t("dashboard.forms.item.statusTitle"));
+
+    await user.click(
+      within(status).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(status).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.changeStatus"),
+      }),
+    );
+
+    const alert = await within(status).findByRole("alert");
+    expect(alert).toHaveTextContent(i18n.t("dashboard.forms.errors.invalid"));
+    expect(within(editCard()).queryByRole("alert")).toBeNull();
+    expect(within(assignCard()).queryByRole("alert")).toBeNull();
+    expect(
+      within(
+        cardWithTitle(i18n.t("dashboard.forms.item.locationTitle")),
+      ).queryByRole("alert"),
+    ).toBeNull();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("clears the previous line when another form is submitted", async () => {
+    const user = userEvent.setup();
+    itemAction.mockResolvedValueOnce({ status: "success", scope: "update" });
+    renderWithI18n(<ItemDetail detail={DETAIL} options={OPTIONS} />);
+    const edit = editCard();
+
+    await user.click(
+      within(edit).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(edit).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.edit"),
+      }),
+    );
+    await within(edit).findByRole("status");
+
+    const pending = deferred<ItemActionState>();
+    itemAction.mockReturnValueOnce(pending.promise);
+    const status = cardWithTitle(i18n.t("dashboard.forms.item.statusTitle"));
+    await user.click(
+      within(status).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(status).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.changeStatus"),
+      }),
+    );
+    await waitFor(() => expect(itemAction).toHaveBeenCalledTimes(2));
+
+    expect(screen.queryByRole("status")).toBeNull();
+
+    await act(async () => {
+      pending.resolve({ status: "error", code: "offline", scope: "status" });
+    });
+
+    expect(await within(status).findByRole("alert")).toHaveTextContent(
+      i18n.t("dashboard.forms.errors.offline"),
+    );
+  });
+});
+
+describe("ItemDetail return confirmation", () => {
+  const HELD: ItemDetailView = { ...DETAIL, holder: "Ada Lovelace" };
+
+  it("asks before returning the item and submits only on confirm", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<ItemDetail detail={HELD} options={OPTIONS} />);
+    const card = cardWithTitle(i18n.t("dashboard.forms.item.returnTitle"));
+
+    await user.click(
+      within(card).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.returnAction"),
+      }),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByRole("heading", {
+        name: i18n.t("dashboard.forms.item.returnConfirm.title"),
+      }),
+    ).toBeInTheDocument();
+    expect(itemAction).not.toHaveBeenCalled();
+
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: i18n.t("dashboard.forms.cancel"),
+      }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(itemAction).not.toHaveBeenCalled();
+
+    await user.click(
+      within(card).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.returnAction"),
+      }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.returnConfirm.confirm"),
+      }),
+    );
+
+    await waitFor(() => expect(itemAction).toHaveBeenCalledTimes(1));
+    const [, formData] = itemAction.mock.calls[0];
+    expect(formData.get("operation")).toBe("return");
+    expect(formData.get("id")).toBe("16");
+    expect(formData.get("personId")).toBe("7");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("submits edit, assign, status and location without a dialog", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<ItemDetail detail={DETAIL} options={OPTIONS} />);
+
+    const edit = editCard();
+    await user.click(
+      within(edit).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(edit).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.edit"),
+      }),
+    );
+    await waitFor(() => expect(itemAction).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    const assign = assignCard();
+    await user.click(
+      within(assign).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(assign).getByRole("combobox", {
+        name: i18n.t("dashboard.forms.item.member"),
+      }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Ada Lovelace" }),
+    );
+    await user.click(
+      within(assign).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.assign"),
+      }),
+    );
+    await waitFor(() => expect(itemAction).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    const status = cardWithTitle(i18n.t("dashboard.forms.item.statusTitle"));
+    await user.click(
+      within(status).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(status).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.changeStatus"),
+      }),
+    );
+    await waitFor(() => expect(itemAction).toHaveBeenCalledTimes(3));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    const location = cardWithTitle(
+      i18n.t("dashboard.forms.item.locationTitle"),
+    );
+    await user.click(
+      within(location).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(location).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.changeLocation"),
+      }),
+    );
+    await waitFor(() => expect(itemAction).toHaveBeenCalledTimes(4));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
