@@ -1045,6 +1045,8 @@ export interface components {
             size?: string | null;
             tags: components["schemas"]["CatalogReferenceResponse"][];
             assignedTo?: string | null;
+            /** Format: int64 */
+            assignedToId?: number | null;
             /**
              * Format: date-time
              * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.

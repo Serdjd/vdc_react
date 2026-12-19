@@ -135,6 +135,81 @@ describe("MemberDetail tags", () => {
   });
 });
 
+describe("MemberDetail edit catalog options", () => {
+  const INACTIVE_OPTIONS: MemberFormOptions = {
+    groups: [
+      { id: 1, label: "Metales", inactive: true },
+      { id: 5, label: "Cuerdas", inactive: true },
+      { id: 6, label: "Maderas" },
+    ],
+    tags: [
+      { id: 3, label: "Federado", inactive: true },
+      { id: 7, label: "Antiguo", inactive: true },
+      { id: 8, label: "Nuevo" },
+    ],
+    playedInstrumentTypes: [
+      { id: 4, label: "tuba", inactive: true },
+      { id: 9, label: "flauta", inactive: true },
+      { id: 10, label: "trombón" },
+    ],
+  };
+
+  const MEMBER_INACTIVE: MemberDetailView = {
+    ...MEMBER,
+    playedInstrumentTypes: ["tuba"],
+    playedRefs: [{ id: 4, label: "tuba" }],
+  };
+
+  it("offers only active entries plus the attached ones in the edit form", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(
+      <MemberDetail member={MEMBER_INACTIVE} options={INACTIVE_OPTIONS} />,
+    );
+    const card = editCard();
+
+    await user.click(
+      within(card).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+
+    await user.click(
+      within(card).getByRole("combobox", {
+        name: i18n.t("dashboard.forms.member.group"),
+      }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "Metales · Inactiva" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Cuerdas/ })).toBeNull();
+    expect(screen.getByRole("option", { name: "Maderas" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    expect(within(card).getByText("Federado · Inactiva")).toBeInTheDocument();
+    await user.click(
+      within(card).getByRole("combobox", {
+        name: i18n.t("dashboard.forms.tags"),
+      }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "Nuevo" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Antiguo/ })).toBeNull();
+    await user.keyboard("{Escape}");
+
+    expect(within(card).getByText("tuba · Inactiva")).toBeInTheDocument();
+    await user.click(
+      within(card).getByRole("combobox", {
+        name: i18n.t("dashboard.forms.member.played"),
+      }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "trombón" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /flauta/ })).toBeNull();
+  });
+});
+
 describe("MemberDetail edit feedback", () => {
   /** Opens the edit form and submits it unchanged. */
   async function submitEdit(

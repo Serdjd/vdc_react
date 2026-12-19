@@ -129,7 +129,7 @@
     "inventory": {
       "title": "Inventory",
       "subtitle": "Every instrument and uniform of the band, with who holds it.",
-      "search": "Search by name, code or member…",
+      "search": "Search by name, code, category, location or tag…",
       "searchLabel": "Search the inventory",
       "tabsLabel": "Filter by item type",
       "tabs": {
@@ -142,6 +142,14 @@
         "all": "All statuses",
         "status": "Filter by status"
       },
+      "sort": {
+        "label": "Sort by",
+        "nameAsc": "Name A–Z",
+        "nameDesc": "Name Z–A",
+        "categoryAsc": "Category A–Z",
+        "statusAsc": "Status A–Z"
+      },
+      "clearFilters": "Clear filters",
       "columns": {
         "code": "CODE",
         "name": "ITEM",
@@ -153,6 +161,7 @@
       "count_one": "{{count}} item",
       "count_other": "{{count}} items",
       "empty": "No item matches the filter.",
+      "emptyAll": "There are no items in the inventory yet.",
       "unavailable": "We could not load the inventory right now."
     },
     "detail": {
@@ -184,12 +193,13 @@
     "membersPage": {
       "title": "Members",
       "subtitle": "The members of the band and what they hold today.",
-      "search": "Search by name, tag or instrument…",
+      "search": "Search by name, tag, instrument, phone or section…",
       "searchLabel": "Search members",
       "filters": {
         "allGroups": "All sections",
         "group": "Filter by section"
       },
+      "clearFilters": "Clear filters",
       "columns": {
         "name": "MEMBER",
         "group": "SECTION",
@@ -202,6 +212,7 @@
       "count_one": "{{count}} member",
       "count_other": "{{count}} members",
       "empty": "No member matches the filter.",
+      "emptyAll": "There are no members yet.",
       "unavailable": "We could not load the members right now."
     },
     "member": {
@@ -295,7 +306,6 @@
         "noLocations": "The server returned no locations.",
         "editTitle": "Edit details",
         "edit": "Save changes",
-        "tagsReadOnly": "Tags are kept as they are: this form does not edit them.",
         "assignTitle": "Assign to a member",
         "member": "Member",
         "memberPlaceholder": "Pick a member",
@@ -307,7 +317,7 @@
           "body": "The item becomes free and available to assign to someone else.",
           "confirm": "Yes, return it"
         },
-        "holderUnknown": "The item is held by {{name}}, who has no member record: we cannot return it from here.",
+        "holderUnknown": "The item is held by {{name}}, but the server did not tell us which member holds it: we cannot return it from here.",
         "statusTitle": "Change status",
         "status": "Status",
         "statusPlaceholder": "Pick a status",

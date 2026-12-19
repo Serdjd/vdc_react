@@ -126,18 +126,29 @@ export default function MemberDetail({
   }
 
   const currentGroup = findOption(options.groups, member.group);
+  const selectedTagIds = member.tagRefs.map((ref) => ref.id);
+  const selectedPlayedIds = member.playedRefs.map((ref) => ref.id);
+  // An edit form offers the active entries plus the ones the member already points at: an
+  // unattached inactive entry has nothing to do with this member and stays out of the list.
+  const groupOptions = options.groups.filter(
+    (option) => !option.inactive || option.id === currentGroup?.id,
+  );
+  const attachedTags = new Set(selectedTagIds);
+  const attachedPlayed = new Set(selectedPlayedIds);
   const tagOptions = editorChoices(
-    options.tags,
+    options.tags.filter(
+      (option) => !option.inactive || attachedTags.has(option.id),
+    ),
     member.tagRefs,
     t("dashboard.forms.inactive"),
   );
-  const selectedTagIds = member.tagRefs.map((ref) => ref.id);
   const playedOptions = editorChoices(
-    options.playedInstrumentTypes,
+    options.playedInstrumentTypes.filter(
+      (option) => !option.inactive || attachedPlayed.has(option.id),
+    ),
     member.playedRefs,
     t("dashboard.forms.inactive"),
   );
-  const selectedPlayedIds = member.playedRefs.map((ref) => ref.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -246,8 +257,8 @@ export default function MemberDetail({
                         "dashboard.forms.member.groupPlaceholder",
                       )}
                       defaultValue={currentGroup ? String(currentGroup.id) : ""}
-                      disabled={options.groups.length === 0}
-                      options={options.groups.map((option) => ({
+                      disabled={groupOptions.length === 0}
+                      options={groupOptions.map((option) => ({
                         value: String(option.id),
                         label: optionLabel(
                           option,

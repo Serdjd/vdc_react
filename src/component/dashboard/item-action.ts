@@ -109,7 +109,10 @@ async function createItem(
 
   if (!location.valid) return failure("unknown", undefined, scope);
 
-  // Both creation contracts require `tagIds`; this form has no tag picker, so it sends none.
+  // Both creation contracts require `tagIds`: the form posts one hidden field per picked tag, the
+  // same repeated shape the update path reads.
+  const tagIds = readIds(formData, "tagIds");
+
   if (kind === "uniform") {
     const size = readField(formData, "size");
 
@@ -122,7 +125,7 @@ async function createItem(
           name,
           size,
           locationId: location.value,
-          tagIds: [],
+          tagIds,
         });
 
         return created.id;
@@ -141,7 +144,7 @@ async function createItem(
         name,
         brand,
         locationId: location.value,
-        tagIds: [],
+        tagIds,
       });
 
       return created.id;

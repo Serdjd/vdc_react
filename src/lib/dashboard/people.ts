@@ -16,10 +16,11 @@ import { toInventoryRow } from "./rows";
 /**
  * Members read their holdings from the inventory.
  *
- * The assignment contract exposes the holder of an item as a name (`assignedTo`) and offers no
- * "items of this person" endpoint, so a member's items are the rows whose holder name matches. The
- * comparison ignores case and surrounding blanks; it cannot tell two members with the same name
- * apart, which is a limitation of the contract rather than of this mapping.
+ * The assignment contract exposes the holder of an item as an id (`assignedToId`) plus a name
+ * (`assignedTo`) and offers no "items of this person" endpoint, so a member's items are the rows
+ * whose holder id matches (`itemsOf`). A legacy backend that answers a holder name without the id
+ * falls back to comparing names, ignoring case and surrounding blanks, so the member page keeps
+ * working instead of showing nobody's items.
  */
 export async function memberRows(next: string): Promise<MemberRow[] | null> {
   return renderRead(
@@ -65,13 +66,24 @@ function withHoldings(
   return memberList.map((member) => toMemberRow(member, itemsOf(member, rows)));
 }
 
-function itemsOf(
+/**
+ * The items of one member: by holder id when the backend sends it, by holder name when it does not.
+ *
+ * The id is authoritative even if the reported name differs, because two members can share a name.
+ * The name comparison only runs when the row carries no id at all, which is what a backend without
+ * `assignedToId` answers; a free item of the current backend has neither holder nor id.
+ */
+export function itemsOf(
   member: PersonResponseDto,
   rows: InventoryRow[],
 ): InventoryRow[] {
   const name = member.fullName.trim().toLowerCase();
 
-  return rows.filter((row) => (row.holder ?? "").trim().toLowerCase() === name);
+  return rows.filter((row) => {
+    if (row.holderId !== null) return row.holderId === member.id;
+
+    return (row.holder ?? "").trim().toLowerCase() === name;
+  });
 }
 
 function toMemberRow(
