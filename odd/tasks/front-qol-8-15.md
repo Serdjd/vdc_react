@@ -54,7 +54,7 @@ S9. El comportamiento existente no cambia fuera de lo pedido: los tests actuales
 | --- | --- | --- | --- |
 | T1 | S6 (backend Banda: `assignedToId`) | worker | a284101 (Banda, PR #35) |
 | T2 | S1, S2, S3, S5, S8 (ensayos y boundaries) | worker | 7eb6fd6 |
-| T3 | S4, S6 (front), S7, S8 (ítems y miembros) | worker | |
+| T3 | S4, S6 (front), S7, S8 (ítems y miembros) | worker | c8af936 |
 
 ## Log
 
@@ -75,3 +75,5 @@ duración del ensayo viaja como `duration` `HH:mm:ss` (docs/api/auth-openapi.yam
 `RehearsalForm.tsx` usa `router.push` (único `push` junto al borrado de `RehearsalActions.tsx`).
 
 L4 (evidence, 2026-12-19): T1 backend entregado en Banda `a284101` (PR #35): `assignedToId` en `InventoryItemResponse` desde la asignación activa; 3 tests nuevos, suite 442 en verde. T2 entregado en `7eb6fd6`: `router.replace` al guardar/borrar ensayo; `src/app/[lng]/error.tsx`, `not-found.tsx` y `global-error.tsx` localizados; `BackLink` compartido y enlace «Volver a ensayos»; agenda con «Hoy» y selectores de mes/año; `DateInput`/`TimeInput` nativos; venues/grupos del formulario de ensayo solo activos o ya asociados. Verificación: `biome check` 153 archivos, `tsc --noEmit` limpio, `vitest` 33 archivos / 340 tests, claves 564/564.
+
+L5 (evidence, 2026-12-19): T3 entregado en `c8af936` (729 líneas añadidas / 88 borradas): etiquetas al crear artículo (`TagEditor` activo + `tagIds` en create) y chips en modo lectura del detalle; `assignedToId` en el contrato vendoreado y regenerado con `api:types`, `holderId` en la fila, devolución por `holderId` y `itemsOf` por id con fallback de nombre solo si `holderId` es null; búsqueda de Inventario por categoría/ubicación/etiquetas con orden y «Limpiar filtros», búsqueda de Miembros por teléfono/sección con «Limpiar filtros» y estados vacíos separados; edición de miembro/artículo solo con activas más las ya asociadas. Verificación: `biome check` 154 archivos, `tsc --noEmit` limpio, `vitest` 34 archivos / 359 tests, claves 572/572.
