@@ -42,8 +42,8 @@ S7. El comportamiento existente no cambia fuera de lo pedido: los tests actuales
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S2, S3 (+ confirmación de cancelar ensayo y estado de asistencia/respuesta de S4/S5) | worker | |
-| T2 | S4, S5, S6 en Ajustes, Artículo, Inventario, Miembros y Perfil | worker | |
+| T1 | S1, S2, S3 (+ confirmación de cancelar ensayo y estado de asistencia/respuesta de S4/S5) | worker | 503407d |
+| T2 | S4, S5, S6 en Ajustes, Artículo, Inventario, Miembros y Perfil | worker | eb44df0 |
 
 ## Log
 
@@ -60,3 +60,5 @@ selecciona desde `md`; `available = candidates ?? []` en `RehearsalActions.tsx:1
 vuelven a `idle` sin feedback y no hay primitiva de estado/confirmación en `src/component/ui`
 (solo la hoja local `Sheet` de `RehearsalActions.tsx:474-529`); los banners de Ajustes y del
 detalle de artículo están arriba de toda la página (`Settings.tsx:73-82`, `ItemDetail.tsx:260-268`).
+
+L3 (evidence, 2026-12-17): T1 entregado en `503407d` (899 líneas añadidas: enlace «Editar» con `mayMark`, hoja de agenda `hidden md:block`, aviso de candidatos no disponible, primitivas `status-line.tsx` y `confirm-dialog.tsx`, confirmación al cancelar ensayo, feedback de asistencia y respuesta). T2 entregado en `eb44df0` (1.387 líneas añadidas / 248 borradas: las acciones devuelven `scope` y `status:"success"`; `StatusLine` y `ErrorBanner` por formulario en Ajustes, detalle de artículo, Inventario, Miembros, detalle de miembro y Perfil; confirmaciones de desactivar entrada/sección/categoría y de devolver al depósito con `ConfirmDialog`). Ambos cortes superan el orientativo de ~400 líneas y quedan registrados aquí; el troceado de entrega se decide al publicar. Verificación: `biome check` 146 archivos limpio, `tsc --noEmit` limpio, `vitest` 30 archivos / 328 tests; claves i18n 558/558.
