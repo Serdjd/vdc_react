@@ -184,3 +184,16 @@ describe("MemberDetail edit feedback", () => {
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 });
+
+describe("MemberDetail back link", () => {
+  it("uses the shared back link to the members list", () => {
+    renderWithI18n(<MemberDetail member={MEMBER} options={OPTIONS} />);
+
+    const back = screen.getByRole("link", {
+      name: new RegExp(i18n.t("dashboard.member.back") as string),
+    });
+
+    expect(back).toHaveAttribute("href", "/es/dashboard/members");
+    expect(back).toHaveTextContent(`← ${i18n.t("dashboard.member.back")}`);
+  });
+});

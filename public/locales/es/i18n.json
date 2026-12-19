@@ -481,6 +481,10 @@
           "fri": "Vie",
           "sat": "Sáb",
           "sun": "Dom"
+        },
+        "picker": {
+          "month": "Mes",
+          "year": "Año"
         }
       },
       "panel": {
@@ -600,10 +604,10 @@
         "errors": {
           "missingTitle": "Escribe un título.",
           "missingDate": "Indica la fecha del ensayo.",
-          "invalidDate": "Escribe la fecha como dd/mm/aaaa.",
+          "invalidDate": "Elige una fecha válida.",
           "pastDate": "La fecha no puede ser anterior a hoy.",
           "missingTime": "Indica la hora de inicio.",
-          "invalidTime": "Escribe la hora como hh:mm.",
+          "invalidTime": "Elige una hora válida.",
           "missingDuration": "Indica cuánto dura el ensayo.",
           "invalidDuration": "Indica una duración mayor que cero.",
           "invalidDurationFormat": "Escribe la duración como hh:mm.",
@@ -622,10 +626,7 @@
             "body": "El ensayo queda cancelado hasta que lo reabras. No se registra la asistencia.",
             "confirm": "Sí, cancelar el ensayo"
           }
-        },
-        "datePlaceholder": "dd/mm/aaaa",
-        "timePlaceholder": "hh:mm",
-        "durationPlaceholder": "hh:mm"
+        }
       },
       "remove": {
         "action": "Eliminar el ensayo",
@@ -716,7 +717,18 @@
       },
       "warnings": {
         "convocationReduced": "Al guardar, la convocatoria pasa a ser exactamente la unión de las secciones elegidas: se caen {{removed}} personas, siguen {{retained}} y entran {{invited}}."
-      }
+      },
+      "back": "Volver a ensayos"
+    },
+    "errorBoundary": {
+      "title": "Algo ha fallado",
+      "body": "No pudimos cargar esta pantalla. Inténtalo de nuevo; si sigue fallando, recarga la página.",
+      "retry": "Reintentar"
+    },
+    "notFound": {
+      "title": "Página no encontrada",
+      "body": "La dirección no existe o el registro ya no está disponible.",
+      "back": "Volver al panel"
     }
   }
 }

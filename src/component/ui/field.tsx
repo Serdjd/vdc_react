@@ -72,6 +72,26 @@ export function TextInput({
   return <input {...props} className={`${CONTROL_CLASS} ${className}`} />;
 }
 
+/** The native date picker, in the shared field shape: it submits a `yyyy-mm-dd`. */
+export function DateInput({
+  className = "",
+  ...props
+}: Omit<ComponentProps<"input">, "type">) {
+  return (
+    <input {...props} type="date" className={`${CONTROL_CLASS} ${className}`} />
+  );
+}
+
+/** The native time picker, in the shared field shape: it submits a `HH:mm`. */
+export function TimeInput({
+  className = "",
+  ...props
+}: Omit<ComponentProps<"input">, "type">) {
+  return (
+    <input {...props} type="time" className={`${CONTROL_CLASS} ${className}`} />
+  );
+}
+
 /** A multi-line field, at least four lines tall. */
 export function TextArea({
   className = "",

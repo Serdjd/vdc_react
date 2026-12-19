@@ -745,3 +745,27 @@ describe("RehearsalSheet save feedback", () => {
     await screen.findByText(t("dashboard.rehearsals.action.missingResponse"));
   });
 });
+
+describe("RehearsalSheet back link", () => {
+  it("renders no back link when the agenda embeds the sheet", () => {
+    renderWithI18n(<RehearsalSheet detail={detailFor({ face: "preview" })} />);
+
+    expect(
+      screen.queryByRole("link", {
+        name: new RegExp(t("dashboard.rehearsals.back")),
+      }),
+    ).toBeNull();
+  });
+
+  it("links back to the agenda on the rehearsal detail page", () => {
+    renderWithI18n(
+      <RehearsalSheet detail={detailFor({ face: "preview" })} backLink />,
+    );
+
+    expect(
+      screen.getByRole("link", {
+        name: new RegExp(t("dashboard.rehearsals.back")),
+      }),
+    ).toHaveAttribute("href", "/es/dashboard/rehearsals");
+  });
+});

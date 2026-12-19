@@ -558,3 +558,16 @@ describe("ItemDetail return confirmation", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("ItemDetail back link", () => {
+  it("uses the shared back link to the inventory list", () => {
+    renderWithI18n(<ItemDetail detail={DETAIL} options={OPTIONS} />);
+
+    const back = screen.getByRole("link", {
+      name: new RegExp(i18n.t("dashboard.detail.back") as string),
+    });
+
+    expect(back).toHaveAttribute("href", "/es/dashboard/inventory");
+    expect(back).toHaveTextContent(`← ${i18n.t("dashboard.detail.back")}`);
+  });
+});

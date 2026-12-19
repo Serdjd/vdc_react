@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useId, useState } from "react";
+import { BackLink } from "@/component/ui/back-link";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
@@ -180,7 +180,10 @@ export default function ItemDetail({
   if (detail === null) {
     return (
       <div className="flex flex-col gap-6">
-        <BackLink lng={lng} />
+        <BackLink
+          href={`/${lng}/dashboard/inventory`}
+          label={t("dashboard.detail.back")}
+        />
         <Card className="px-5 py-10 text-center">
           <p className="text-ink text-sm">
             {t("dashboard.detail.unavailable")}
@@ -226,7 +229,10 @@ export default function ItemDetail({
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink lng={lng} />
+      <BackLink
+        href={`/${lng}/dashboard/inventory`}
+        label={t("dashboard.detail.back")}
+      />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -830,19 +836,5 @@ export default function ItemDetail({
         )}
       </Card>
     </div>
-  );
-}
-
-/** The link back to the inventory list. */
-function BackLink({ lng }: { lng: string }) {
-  const { t } = useT("app");
-
-  return (
-    <Link
-      href={`/${lng}/dashboard/inventory`}
-      className="text-green self-start rounded text-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
-    >
-      ← {t("dashboard.detail.back")}
-    </Link>
   );
 }

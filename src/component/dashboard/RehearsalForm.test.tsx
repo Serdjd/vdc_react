@@ -10,14 +10,14 @@ import type { RehearsalFormOptions } from "./view";
  * tests decide what the backend answered and then read what the screen did about it.
  */
 const mocks = vi.hoisted(() => ({
-  push: vi.fn(),
+  replace: vi.fn(),
   result: { current: { status: "idle" } as Record<string, unknown> },
   received: [] as FormData[],
 }));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ lng: "es" }),
-  useRouter: () => ({ push: mocks.push }),
+  useRouter: () => ({ replace: mocks.replace }),
 }));
 
 vi.mock("./rehearsal-action", () => ({
@@ -28,7 +28,7 @@ vi.mock("./rehearsal-action", () => ({
   }),
 }));
 
-/** The catalog the form offers: two live venues, one deactivated, three groups. */
+/** The catalog the form offers: two live venues, one deactivated, three live groups, one inactive. */
 const OPTIONS: RehearsalFormOptions = {
   venues: [
     { id: 3, label: "Local de ensayo" },
@@ -39,6 +39,7 @@ const OPTIONS: RehearsalFormOptions = {
     { id: 4, label: "Banda completa" },
     { id: 5, label: "Percusión" },
     { id: 8, label: "Baile" },
+    { id: 6, label: "Sección antigua", inactive: true },
   ],
 };
 
@@ -50,7 +51,7 @@ const EDIT: RehearsalFormEdit = {
   values: {
     title: "Ensayo de percusión",
     comment: "Trabajo de ritmo de la primera parte.",
-    date: "14/03/2026",
+    date: "2026-03-14",
     time: "19:30",
     duration: "01:30",
     venueId: 9,
@@ -83,7 +84,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  mocks.push.mockClear();
+  mocks.replace.mockClear();
   mocks.received.length = 0;
   mocks.result.current = { status: "idle" };
 });
@@ -108,19 +109,22 @@ describe("RehearsalForm create", () => {
       }),
     ).toHaveValue("");
     expect(
-      screen.getByRole("textbox", {
-        name: t("dashboard.rehearsals.form.date"),
-      }),
+      screen.getByLabelText(t("dashboard.rehearsals.form.date")),
+    ).toHaveAttribute("type", "date");
+    expect(
+      screen.getByLabelText(t("dashboard.rehearsals.form.date")),
     ).toHaveValue("");
     expect(
-      screen.getByRole("textbox", {
-        name: t("dashboard.rehearsals.form.time"),
-      }),
+      screen.getByLabelText(t("dashboard.rehearsals.form.time")),
+    ).toHaveAttribute("type", "time");
+    expect(
+      screen.getByLabelText(t("dashboard.rehearsals.form.time")),
     ).toHaveValue("");
     expect(
-      screen.getByRole("textbox", {
-        name: t("dashboard.rehearsals.form.duration"),
-      }),
+      screen.getByLabelText(t("dashboard.rehearsals.form.duration")),
+    ).toHaveAttribute("type", "time");
+    expect(
+      screen.getByLabelText(t("dashboard.rehearsals.form.duration")),
     ).toHaveValue("");
     expect(
       screen.getByRole("combobox", {
@@ -176,19 +180,13 @@ describe("RehearsalForm edit", () => {
       }),
     ).toHaveValue(EDIT.values.comment);
     expect(
-      screen.getByRole("textbox", {
-        name: t("dashboard.rehearsals.form.date"),
-      }),
+      screen.getByLabelText(t("dashboard.rehearsals.form.date")),
     ).toHaveValue(EDIT.values.date);
     expect(
-      screen.getByRole("textbox", {
-        name: t("dashboard.rehearsals.form.time"),
-      }),
+      screen.getByLabelText(t("dashboard.rehearsals.form.time")),
     ).toHaveValue(EDIT.values.time);
     expect(
-      screen.getByRole("textbox", {
-        name: t("dashboard.rehearsals.form.duration"),
-      }),
+      screen.getByLabelText(t("dashboard.rehearsals.form.duration")),
     ).toHaveValue(EDIT.values.duration);
     expect(
       screen.getByRole("combobox", {
@@ -220,7 +218,7 @@ describe("RehearsalForm edit", () => {
     expect(
       screen.getByText(
         t("dashboard.rehearsals.form.state.scheduledFor", {
-          date: EDIT.values.date,
+          date: "14/03/2026",
           time: EDIT.values.time,
         }),
       ),
@@ -310,7 +308,7 @@ describe("RehearsalForm edit", () => {
     const typed = {
       title: "Ensayo que no quiero volver a escribir",
       comment: "Un comentario largo",
-      date: "22/12/2026",
+      date: "2026-12-22",
       time: "19:00",
       duration: "01:45",
       venueId: 4,
@@ -349,16 +347,16 @@ describe("RehearsalForm edit", () => {
     const message = await screen.findByText(
       t("dashboard.rehearsals.form.errors.invalidDate"),
     );
-    const dateField = screen.getByRole("textbox", {
-      name: t("dashboard.rehearsals.form.date"),
-    });
+    const dateField = screen.getByLabelText(
+      t("dashboard.rehearsals.form.date"),
+    );
 
     expect(message).toHaveAttribute("role", "alert");
     expect(dateField).toHaveAttribute("aria-invalid", "true");
     expect(dateField).toHaveAttribute("aria-describedby", message.id);
     // The failure belongs to one field: no banner repeats it, and nothing navigates.
     expect(screen.queryByText(t("dashboard.forms.errors.invalid"))).toBeNull();
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("reports a failure no field owns through the shared banner", async () => {
@@ -381,10 +379,10 @@ describe("RehearsalForm edit", () => {
 
     expect(banner).toBeInTheDocument();
     expect(screen.getByText("fetch failed")).toBeInTheDocument();
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
-  it("navigates to the rehearsal the write produced", async () => {
+  it("replaces the history entry so Back does not return to the submitted form", async () => {
     const user = userEvent.setup();
     mocks.result.current = { status: "idle", rehearsalId: 7 };
 
@@ -397,7 +395,7 @@ describe("RehearsalForm edit", () => {
     );
 
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith("/es/dashboard/rehearsals/7"),
+      expect(mocks.replace).toHaveBeenCalledWith("/es/dashboard/rehearsals/7"),
     );
   });
 
@@ -452,7 +450,7 @@ describe("RehearsalForm edit", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mocks.received).toHaveLength(0);
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("submits CANCELLED only after confirming", async () => {
@@ -553,5 +551,60 @@ describe("RehearsalForm groups", () => {
     expect(screen.queryByText("Banda completa")).toBeNull();
     // The venue picker and the group picker stay separate controls.
     expect(within(document.body).getAllByRole("combobox")).toHaveLength(2);
+  });
+});
+
+describe("RehearsalForm catalog filtering", () => {
+  it("never offers an unattached inactive venue or group on create", async () => {
+    const user = userEvent.setup();
+    const inactive = ` · ${t("dashboard.forms.inactive")}`;
+
+    renderWithI18n(<RehearsalForm options={OPTIONS} />);
+
+    await user.click(
+      screen.getByRole("combobox", {
+        name: t("dashboard.rehearsals.form.venue"),
+      }),
+    );
+    expect(
+      screen.getAllByRole("option", { name: "Local de ensayo" }),
+    ).toHaveLength(2);
+    expect(
+      screen.queryByRole("option", { name: `Antiguo almacén${inactive}` }),
+    ).toBeNull();
+
+    await user.click(
+      screen.getByRole("combobox", {
+        name: t("dashboard.rehearsals.form.groups"),
+      }),
+    );
+    expect(
+      screen.queryByRole("option", { name: "Banda completa" }),
+    ).not.toBeNull();
+    expect(
+      screen.queryByRole("option", { name: `Sección antigua${inactive}` }),
+    ).toBeNull();
+  });
+
+  it("keeps an inactive venue and group the rehearsal is already associated with, marked inactive", () => {
+    const inactive = ` · ${t("dashboard.forms.inactive")}`;
+
+    renderWithI18n(
+      <RehearsalForm
+        options={OPTIONS}
+        edit={{
+          ...EDIT,
+          values: { ...EDIT.values, venueId: 12, groupIds: [4, 6] },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("combobox", {
+        name: t("dashboard.rehearsals.form.venue"),
+      }),
+    ).toHaveTextContent(`Antiguo almacén${inactive}`);
+    expect(screen.getByText(`Sección antigua${inactive}`)).toBeInTheDocument();
+    expect(hiddenValues(document, "groupIds")).toEqual(["4", "6"]);
   });
 });

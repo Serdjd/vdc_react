@@ -481,6 +481,10 @@
           "fri": "Fri",
           "sat": "Sat",
           "sun": "Sun"
+        },
+        "picker": {
+          "month": "Month",
+          "year": "Year"
         }
       },
       "panel": {
@@ -600,10 +604,10 @@
         "errors": {
           "missingTitle": "Write a title.",
           "missingDate": "Pick the date of the rehearsal.",
-          "invalidDate": "Write the date as dd/mm/yyyy.",
+          "invalidDate": "Pick a valid date.",
           "pastDate": "The date cannot be earlier than today.",
           "missingTime": "Pick the start time.",
-          "invalidTime": "Write the time as hh:mm.",
+          "invalidTime": "Pick a valid time.",
           "missingDuration": "Say how long the rehearsal lasts.",
           "invalidDuration": "Enter a duration greater than zero.",
           "invalidDurationFormat": "Write the duration as hh:mm.",
@@ -622,10 +626,7 @@
             "body": "The rehearsal is cancelled until you reopen it. Attendance is not recorded.",
             "confirm": "Yes, cancel the rehearsal"
           }
-        },
-        "datePlaceholder": "dd/mm/yyyy",
-        "timePlaceholder": "hh:mm",
-        "durationPlaceholder": "hh:mm"
+        }
       },
       "remove": {
         "action": "Delete the rehearsal",
@@ -716,7 +717,18 @@
       },
       "warnings": {
         "convocationReduced": "On save the convocation becomes exactly the union of the chosen sections: {{removed}} people are dropped, {{retained}} stay and {{invited}} join."
-      }
+      },
+      "back": "Back to rehearsals"
+    },
+    "errorBoundary": {
+      "title": "Something went wrong",
+      "body": "We could not load this screen. Try again; if it keeps failing, reload the page.",
+      "retry": "Try again"
+    },
+    "notFound": {
+      "title": "Page not found",
+      "body": "This address does not exist or the record is no longer available.",
+      "back": "Back to the dashboard"
     }
   }
 }

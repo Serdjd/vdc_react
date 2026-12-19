@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useId, useState } from "react";
+import { BackLink } from "@/component/ui/back-link";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
@@ -111,7 +112,10 @@ export default function MemberDetail({
   if (member === null) {
     return (
       <div className="flex flex-col gap-6">
-        <BackLink lng={lng} />
+        <BackLink
+          href={`/${lng}/dashboard/members`}
+          label={t("dashboard.member.back")}
+        />
         <Card className="px-5 py-10 text-center">
           <p className="text-ink text-sm">
             {t("dashboard.member.unavailable")}
@@ -137,7 +141,10 @@ export default function MemberDetail({
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink lng={lng} />
+      <BackLink
+        href={`/${lng}/dashboard/members`}
+        label={t("dashboard.member.back")}
+      />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <h1 className="text-ink text-2xl font-semibold">{member.name}</h1>
@@ -362,19 +369,5 @@ export default function MemberDetail({
         )}
       </Card>
     </div>
-  );
-}
-
-/** The link back to the members list. */
-function BackLink({ lng }: { lng: string }) {
-  const { t } = useT("app");
-
-  return (
-    <Link
-      href={`/${lng}/dashboard/members`}
-      className="text-green text-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green rounded self-start"
-    >
-      ← {t("dashboard.member.back")}
-    </Link>
   );
 }

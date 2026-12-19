@@ -15,14 +15,14 @@ import type {
  * answered and reads exactly what travelled) and the router (so a delete can prove where it left).
  */
 const mocks = vi.hoisted(() => ({
-  push: vi.fn(),
+  replace: vi.fn(),
   result: { current: { status: "idle" } as Record<string, unknown> },
   received: [] as FormData[],
 }));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ lng: "es" }),
-  useRouter: () => ({ push: mocks.push }),
+  useRouter: () => ({ replace: mocks.replace }),
 }));
 
 vi.mock("./rehearsal-action", () => ({
@@ -167,7 +167,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   mocks.received.length = 0;
-  mocks.push.mockClear();
+  mocks.replace.mockClear();
   mocks.result.current = { status: "idle" };
 });
 
@@ -506,7 +506,7 @@ describe("RehearsalActions delete", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mocks.received).toHaveLength(0);
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("closes on Escape and gives focus back to the delete trigger", async () => {
@@ -530,7 +530,7 @@ describe("RehearsalActions delete", () => {
     expect(mocks.received).toHaveLength(0);
   });
 
-  it("posts the delete and leaves for the agenda", async () => {
+  it("posts the delete and replaces history so Back does not return to the deleted rehearsal", async () => {
     const user = userEvent.setup();
     renderWithI18n(
       <RehearsalActions detail={detailFor()} candidates={CANDIDATES} />,
@@ -551,7 +551,7 @@ describe("RehearsalActions delete", () => {
     );
 
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith("/es/dashboard/rehearsals"),
+      expect(mocks.replace).toHaveBeenCalledWith("/es/dashboard/rehearsals"),
     );
 
     const form = mocks.received[0];

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import CustomSelect, { type SelectOption } from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
 import { StatusTag, Tag, type TagTone } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
@@ -95,6 +96,7 @@ export default function RehearsalAgenda({
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
+  const router = useRouter();
   const base = `/${lng}/dashboard/rehearsals`;
   const monthName = agenda === null ? null : monthLabel(agenda.month, lng);
 
@@ -130,6 +132,32 @@ export default function RehearsalAgenda({
               >
                 <span aria-hidden="true">›</span>
               </Link>
+              <Link href={`${base}?date=${agenda.today}`} className={TINT_LINK}>
+                {t("dashboard.rehearsals.month.today")}
+              </Link>
+              {/* A jump is a destination too: the pickers navigate, they never hold state. */}
+              <CustomSelect
+                className="w-36"
+                label={t("dashboard.rehearsals.month.picker.month")}
+                value={agenda.month.slice(5, 7)}
+                options={monthOptions(lng)}
+                onChange={(value) =>
+                  router.push(
+                    `${base}?month=${agenda.month.slice(0, 4)}-${value}`,
+                  )
+                }
+              />
+              <CustomSelect
+                className="w-28"
+                label={t("dashboard.rehearsals.month.picker.year")}
+                value={agenda.month.slice(0, 4)}
+                options={yearOptions(Number(agenda.month.slice(0, 4)))}
+                onChange={(value) =>
+                  router.push(
+                    `${base}?month=${value}-${agenda.month.slice(5, 7)}`,
+                  )
+                }
+              />
             </>
           )}
           <Link href={`${base}/new`} className={`${SOLID_LINK} sm:ml-2`}>
@@ -645,4 +673,28 @@ function shiftMonth(month: string, delta: number): string {
   return `${shifted.getUTCFullYear()}-${(shifted.getUTCMonth() + 1)
     .toString()
     .padStart(2, "0")}`;
+}
+
+/** The twelve months the jump picker offers, named in the user's language. */
+function monthOptions(lng: string): SelectOption[] {
+  return Array.from({ length: 12 }, (_, index) => ({
+    value: pad2(index + 1),
+    label: new Intl.DateTimeFormat(lng, {
+      month: "long",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(2000, index, 1))),
+  }));
+}
+
+/** The years the jump picker offers: the shown one and two either side of it. */
+function yearOptions(year: number): SelectOption[] {
+  return Array.from({ length: 5 }, (_, index) => {
+    const value = String(year - 2 + index);
+
+    return { value, label: value };
+  });
+}
+
+function pad2(value: number): string {
+  return value.toString().padStart(2, "0");
 }

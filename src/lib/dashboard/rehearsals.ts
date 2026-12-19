@@ -382,12 +382,13 @@ export function bandDateKey(instant: string): string | null {
 }
 
 /**
- * The instant a `dd/mm/yyyy` and a `hh:mm` name in the band's timezone, as ISO-8601 with its `Z`.
+ * The instant a `yyyy-mm-dd` and a `hh:mm` name in the band's timezone, as ISO-8601 with its `Z`.
  *
- * This converts, it does not label local time as UTC: 20:00 in Madrid is `19:00:00Z` in December and
- * `18:00:00Z` in July, so the backend compares the rehearsal against the real schedule. An ambiguous
- * wall clock (the hour the clocks go back) resolves to the first of its two instants; a date or a
- * time that does not exist comes back `null`.
+ * Both values are what the native `type="date"` and `type="time"` inputs submit. This converts,
+ * it does not label local time as UTC: 20:00 in Madrid is `19:00:00Z` in December and `18:00:00Z`
+ * in July, so the backend compares the rehearsal against the real schedule. An ambiguous wall clock
+ * (the hour the clocks go back) resolves to the first of its two instants; a date or a time that
+ * does not exist comes back `null`.
  */
 export function instantFromForm(date: string, time: string): string | null {
   const day = parseFormDate(date);
@@ -407,7 +408,7 @@ export function instantFromForm(date: string, time: string): string | null {
   return isoInstant(wall - offset);
 }
 
-/** The `dd/mm/yyyy` and `hh:mm` the form works with for an instant, or `null`. */
+/** The `yyyy-mm-dd` and `hh:mm` the native inputs work with for an instant, or `null`. */
 export function formFromInstant(
   instant: string,
 ): { date: string; time: string } | null {
@@ -416,7 +417,7 @@ export function formFromInstant(
   if (clock === null) return null;
 
   return {
-    date: `${pad(clock.day)}/${pad(clock.month)}/${clock.year}`,
+    date: `${clock.year}-${pad(clock.month)}-${pad(clock.day)}`,
     time: `${pad(clock.hours)}:${pad(clock.minutes)}`,
   };
 }
@@ -824,17 +825,17 @@ function pad(value: number): string {
   return value.toString().padStart(2, "0");
 }
 
-/** A `dd/mm/yyyy` that names a real day, or `null`. */
+/** A `yyyy-mm-dd` that names a real day, or `null`. */
 function parseFormDate(
   text: string,
 ): { year: number; month: number; day: number } | null {
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
 
   if (!match) return null;
 
-  const day = Number(match[1]);
+  const year = Number(match[1]);
   const month = Number(match[2]);
-  const year = Number(match[3]);
+  const day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
 
   // A day the month does not have rolls over instead of failing, so the round trip is the check.
