@@ -98,6 +98,8 @@ export interface RehearsalActionState {
   values?: RehearsalFormValues;
   /** The delta a convocation write really applied, for the sheet to confirm it. */
   applied?: ConvocationDelta;
+  /** The operation whose save just landed, so its sheet can confirm the write. */
+  saved?: "attendance" | "response";
 }
 
 /** The people a hand-picked convocation added and took out in one write. */
@@ -345,11 +347,14 @@ async function saveAttendance(
   // person out of the attendance without anybody asking.
   if (payload === null) return failure("invalidMarks");
 
-  return perform(async () => {
-    await takeAttendance(rehearsalId, payload);
+  return withSaved(
+    await perform(async () => {
+      await takeAttendance(rehearsalId, payload);
 
-    return rehearsalId;
-  }, formData);
+      return rehearsalId;
+    }, formData),
+    "attendance",
+  );
 }
 
 /** Records the caller's own answer to the convocation. */
@@ -364,13 +369,16 @@ async function answerConvocation(
 
   if (!isResponse(answer)) return failure("missingResponse");
 
-  return perform(async () => {
-    // `respondToRehearsal` writes the answer alone; only the three answers can reach it, and
-    // `RESPONSES` is what guarantees that.
-    await respondToRehearsal(rehearsalId, { response: answer });
+  return withSaved(
+    await perform(async () => {
+      // `respondToRehearsal` writes the answer alone; only the three answers can reach it, and
+      // `RESPONSES` is what guarantees that.
+      await respondToRehearsal(rehearsalId, { response: answer });
 
-    return rehearsalId;
-  }, formData);
+      return rehearsalId;
+    }, formData),
+    "response",
+  );
 }
 
 /** Conveys the persons the leader picked by hand. */
@@ -603,6 +611,14 @@ function rejected(error: unknown): RehearsalActionState {
   console.error("[dashboard] the backend did not answer", error);
 
   return failure("offline");
+}
+
+/** Attaches the saved marker a successful sheet write carries back. */
+function withSaved(
+  state: RehearsalActionState,
+  operation: "attendance" | "response",
+): RehearsalActionState {
+  return state.status === "idle" ? { ...state, saved: operation } : state;
 }
 
 /** Revalidates the agenda and the detail the form came from. */

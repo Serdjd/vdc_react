@@ -449,7 +449,9 @@ function DayPanel({
         </ul>
       </Card>
 
-      <div className="hidden xl:block">
+      {/* From md up the same rows select inside the panel, and the sheet follows: stacked under
+          the day list until xl, beside the month from xl. */}
+      <div className="hidden md:block">
         <RehearsalSheet detail={detail} headingLevel="h2" />
       </div>
     </>

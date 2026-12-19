@@ -424,6 +424,105 @@ describe("RehearsalForm edit", () => {
     expect(sent?.get("state")).toBe("FINALIZED");
     expect(sent?.get("id")).toBe(String(EDIT.id));
   });
+
+  it("asks before cancelling and sends nothing when dismissed", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<RehearsalForm options={OPTIONS} edit={EDIT} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.state.cancel"),
+      }),
+    );
+
+    expect(mocks.received).toHaveLength(0);
+
+    const dialog = screen.getByRole("dialog", {
+      name: t("dashboard.rehearsals.form.state.cancelConfirm.title"),
+    });
+    expect(
+      within(dialog).getByText(
+        t("dashboard.rehearsals.form.state.cancelConfirm.body"),
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole("button", { name: t("dashboard.forms.cancel") }),
+    );
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(mocks.received).toHaveLength(0);
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("submits CANCELLED only after confirming", async () => {
+    const user = userEvent.setup();
+    mocks.result.current = { status: "idle", rehearsalId: 7 };
+
+    renderWithI18n(
+      <RehearsalForm
+        options={OPTIONS}
+        edit={{ ...EDIT, state: "IN_PROGRESS" }}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.form.state.cancel"),
+      }),
+    );
+    expect(mocks.received).toHaveLength(0);
+
+    const dialog = screen.getByRole("dialog", {
+      name: t("dashboard.rehearsals.form.state.cancelConfirm.title"),
+    });
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: t("dashboard.rehearsals.form.state.cancelConfirm.confirm"),
+      }),
+    );
+
+    await waitFor(() => expect(mocks.received).toHaveLength(1));
+
+    const sent = mocks.received[0];
+    expect(sent.get("operation")).toBe("state");
+    expect(sent.get("state")).toBe("CANCELLED");
+    expect(sent.get("id")).toBe(String(EDIT.id));
+    expect(sent.get("lng")).toBe("es");
+  });
+
+  it("keeps start, close and reopen immediate", async () => {
+    const user = userEvent.setup();
+    mocks.result.current = { status: "idle", rehearsalId: 7 };
+
+    const cases = [
+      { state: "SCHEDULED", label: "start", target: "IN_PROGRESS" },
+      { state: "IN_PROGRESS", label: "close", target: "FINALIZED" },
+      { state: "FINALIZED", label: "reopen", target: "IN_PROGRESS" },
+      { state: "CANCELLED", label: "reopen", target: "SCHEDULED" },
+    ] as const;
+
+    for (const item of cases) {
+      mocks.received.length = 0;
+      const { unmount } = renderWithI18n(
+        <RehearsalForm
+          options={OPTIONS}
+          edit={{ ...EDIT, state: item.state }}
+        />,
+      );
+
+      await user.click(
+        screen.getByRole("button", {
+          name: t(`dashboard.rehearsals.form.state.${item.label}`),
+        }),
+      );
+
+      await waitFor(() => expect(mocks.received).toHaveLength(1));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(mocks.received[0].get("state")).toBe(item.target);
+      unmount();
+    }
+  });
 });
 
 describe("RehearsalForm groups", () => {

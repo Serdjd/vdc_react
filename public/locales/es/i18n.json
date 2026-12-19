@@ -431,6 +431,7 @@
       "title": "Ensayos",
       "subtitle": "El mes y la lista del día elegido.",
       "create": "Crear ensayo",
+      "edit": "Editar",
       "openLocation": "Abrir la ubicación en la app de mapas",
       "markLabel": "Asistencia de {{name}}",
       "unavailable": "No pudimos cargar los ensayos ahora.",
@@ -449,7 +450,8 @@
       "attendance": {
         "ATTENDED": "Asistió",
         "MISSES": "Faltó",
-        "PENDING": "Sin marcar"
+        "PENDING": "Sin marcar",
+        "saved": "Asistencia guardada."
       },
       "month": {
         "previous": "Mes anterior",
@@ -603,7 +605,12 @@
           "start": "Iniciar ensayo",
           "close": "Cerrar y registrar",
           "cancel": "Cancelar el ensayo",
-          "reopen": "Reabrir ensayo"
+          "reopen": "Reabrir ensayo",
+          "cancelConfirm": {
+            "title": "¿Cancelar el ensayo?",
+            "body": "El ensayo queda cancelado hasta que lo reabras. No se registra la asistencia.",
+            "confirm": "Sí, cancelar el ensayo"
+          }
         },
         "datePlaceholder": "dd/mm/aaaa",
         "timePlaceholder": "hh:mm",
@@ -625,6 +632,7 @@
         "searchPlaceholder": "Buscar por nombre o teléfono…",
         "invited": "Convocadas",
         "available": "Se pueden sumar",
+        "unavailable": "No pudimos cargar quién se puede sumar ahora.",
         "groups_one": "{{count}} sección",
         "groups_other": "{{count}} secciones",
         "shown": "Se muestran {{shown}} de {{total}} · el resto sigue en la lista.",
@@ -652,6 +660,7 @@
         "cardConfirm": "Confirmo que voy",
         "cardDecline": "No puedo ir",
         "label": "Tu asistencia",
+        "saved": "Respuesta guardada.",
         "note": "Tu respuesta se guarda al instante. Puedes cambiarla hasta que el líder pase lista.",
         "restNote": "El resto de la lista la lleva quien dirige el ensayo.",
         "registered": "Registrada por el líder el {{date}} a las {{time}}.",

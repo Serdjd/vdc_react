@@ -431,6 +431,7 @@
       "title": "Rehearsals",
       "subtitle": "The month and the list of the chosen day.",
       "create": "Create rehearsal",
+      "edit": "Edit",
       "openLocation": "Open the location in the maps app",
       "markLabel": "Attendance for {{name}}",
       "unavailable": "We could not load the rehearsals right now.",
@@ -449,7 +450,8 @@
       "attendance": {
         "ATTENDED": "Attended",
         "MISSES": "Missed",
-        "PENDING": "Unmarked"
+        "PENDING": "Unmarked",
+        "saved": "Attendance saved."
       },
       "month": {
         "previous": "Previous month",
@@ -603,7 +605,12 @@
           "start": "Start rehearsal",
           "close": "Close and record",
           "cancel": "Cancel the rehearsal",
-          "reopen": "Reopen rehearsal"
+          "reopen": "Reopen rehearsal",
+          "cancelConfirm": {
+            "title": "Cancel the rehearsal?",
+            "body": "The rehearsal is cancelled until you reopen it. Attendance is not recorded.",
+            "confirm": "Yes, cancel the rehearsal"
+          }
         },
         "datePlaceholder": "dd/mm/yyyy",
         "timePlaceholder": "hh:mm",
@@ -625,6 +632,7 @@
         "searchPlaceholder": "Search by name or phone…",
         "invited": "Convoked",
         "available": "Can be added",
+        "unavailable": "We could not load who can be added right now.",
         "groups_one": "{{count}} section",
         "groups_other": "{{count}} sections",
         "shown": "Showing {{shown}} of {{total}} · the rest stays in the list.",
@@ -652,6 +660,7 @@
         "cardConfirm": "I'm coming",
         "cardDecline": "I can't come",
         "label": "Your attendance",
+        "saved": "Answer saved.",
         "note": "Your answer is saved straight away. You can change it until the leader takes the register.",
         "restNote": "Whoever runs the rehearsal keeps the rest of the list.",
         "registered": "Recorded by the leader on {{date}} at {{time}}.",
