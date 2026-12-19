@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useId, useState } from "react";
+import { BackLink } from "@/component/ui/back-link";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
@@ -111,7 +112,10 @@ export default function MemberDetail({
   if (member === null) {
     return (
       <div className="flex flex-col gap-6">
-        <BackLink lng={lng} />
+        <BackLink
+          href={`/${lng}/dashboard/members`}
+          label={t("dashboard.member.back")}
+        />
         <Card className="px-5 py-10 text-center">
           <p className="text-ink text-sm">
             {t("dashboard.member.unavailable")}
@@ -122,22 +126,36 @@ export default function MemberDetail({
   }
 
   const currentGroup = findOption(options.groups, member.group);
+  const selectedTagIds = member.tagRefs.map((ref) => ref.id);
+  const selectedPlayedIds = member.playedRefs.map((ref) => ref.id);
+  // An edit form offers the active entries plus the ones the member already points at: an
+  // unattached inactive entry has nothing to do with this member and stays out of the list.
+  const groupOptions = options.groups.filter(
+    (option) => !option.inactive || option.id === currentGroup?.id,
+  );
+  const attachedTags = new Set(selectedTagIds);
+  const attachedPlayed = new Set(selectedPlayedIds);
   const tagOptions = editorChoices(
-    options.tags,
+    options.tags.filter(
+      (option) => !option.inactive || attachedTags.has(option.id),
+    ),
     member.tagRefs,
     t("dashboard.forms.inactive"),
   );
-  const selectedTagIds = member.tagRefs.map((ref) => ref.id);
   const playedOptions = editorChoices(
-    options.playedInstrumentTypes,
+    options.playedInstrumentTypes.filter(
+      (option) => !option.inactive || attachedPlayed.has(option.id),
+    ),
     member.playedRefs,
     t("dashboard.forms.inactive"),
   );
-  const selectedPlayedIds = member.playedRefs.map((ref) => ref.id);
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink lng={lng} />
+      <BackLink
+        href={`/${lng}/dashboard/members`}
+        label={t("dashboard.member.back")}
+      />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <h1 className="text-ink text-2xl font-semibold">{member.name}</h1>
@@ -239,8 +257,8 @@ export default function MemberDetail({
                         "dashboard.forms.member.groupPlaceholder",
                       )}
                       defaultValue={currentGroup ? String(currentGroup.id) : ""}
-                      disabled={options.groups.length === 0}
-                      options={options.groups.map((option) => ({
+                      disabled={groupOptions.length === 0}
+                      options={groupOptions.map((option) => ({
                         value: String(option.id),
                         label: optionLabel(
                           option,
@@ -362,19 +380,5 @@ export default function MemberDetail({
         )}
       </Card>
     </div>
-  );
-}
-
-/** The link back to the members list. */
-function BackLink({ lng }: { lng: string }) {
-  const { t } = useT("app");
-
-  return (
-    <Link
-      href={`/${lng}/dashboard/members`}
-      className="text-green text-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green rounded self-start"
-    >
-      ← {t("dashboard.member.back")}
-    </Link>
   );
 }

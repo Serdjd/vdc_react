@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
 import RehearsalAgenda from "./RehearsalAgenda";
 import Sidebar from "./Sidebar";
@@ -13,9 +14,13 @@ import type {
 /** The path the sidebar test renders; the agenda only reads the locale off `useParams`. */
 const nav = vi.hoisted(() => ({ pathname: "/es/dashboard/rehearsals" }));
 
+/** The router a month or year jump navigates with. */
+const mocks = vi.hoisted(() => ({ push: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({ lng: "es" }),
   usePathname: () => nav.pathname,
+  useRouter: () => ({ push: mocks.push }),
 }));
 
 vi.mock("./rehearsal-action", () => ({
@@ -216,6 +221,10 @@ beforeAll(async () => {
   await i18nReady;
 });
 
+beforeEach(() => {
+  mocks.push.mockClear();
+});
+
 describe("RehearsalAgenda month", () => {
   it("paints one chip per rehearsal of the month, with its time and its title", () => {
     renderAgenda();
@@ -261,6 +270,48 @@ describe("RehearsalAgenda month", () => {
     expect(
       screen.getByRole("link", { name: t("dashboard.rehearsals.month.next") }),
     ).toHaveAttribute("href", "/es/dashboard/rehearsals?month=2026-04");
+  });
+
+  it("offers a Today link that lands on the agenda's today", () => {
+    renderAgenda();
+
+    expect(
+      screen.getByRole("link", {
+        name: t("dashboard.rehearsals.month.today"),
+      }),
+    ).toHaveAttribute("href", `/es/dashboard/rehearsals?date=${TODAY}`);
+  });
+
+  it("jumps to another month through the month selector", async () => {
+    const user = userEvent.setup();
+    renderAgenda();
+
+    await user.click(
+      screen.getByRole("combobox", {
+        name: t("dashboard.rehearsals.month.picker.month"),
+      }),
+    );
+    await user.click(screen.getByRole("option", { name: "abril" }));
+
+    expect(mocks.push).toHaveBeenCalledWith(
+      "/es/dashboard/rehearsals?month=2026-04",
+    );
+  });
+
+  it("jumps to another year through the year selector, keeping the shown month", async () => {
+    const user = userEvent.setup();
+    renderAgenda();
+
+    await user.click(
+      screen.getByRole("combobox", {
+        name: t("dashboard.rehearsals.month.picker.year"),
+      }),
+    );
+    await user.click(screen.getByRole("option", { name: "2027" }));
+
+    expect(mocks.push).toHaveBeenCalledWith(
+      "/es/dashboard/rehearsals?month=2027-03",
+    );
   });
 
   it("selects a day through the day itself, so an empty day is reachable", () => {

@@ -31,7 +31,7 @@ export default async function RehearsalDetailPage({
   // renders `dashboard.detail.unavailable` instead of failing the page.
   return (
     <div className="flex flex-col gap-6">
-      <RehearsalSheet detail={detail} />
+      <RehearsalSheet detail={detail} backLink />
       <RehearsalActions detail={detail} candidates={candidates} />
     </div>
   );

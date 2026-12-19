@@ -167,6 +167,98 @@ describe("Members list", () => {
   });
 });
 
+describe("Members search and clear filters", () => {
+  function table() {
+    return within(screen.getByRole("table"));
+  }
+
+  it("matches the phone digits and the section of a member", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithI18n(
+      <Members rows={ROWS} options={OPTIONS} />,
+    );
+    const search = screen.getByLabelText(
+      i18n.t("dashboard.membersPage.searchLabel"),
+    );
+
+    await user.type(search, "5512");
+    expect(
+      screen.getByText(i18n.t("dashboard.membersPage.count", { count: 1 })),
+    ).toBeInTheDocument();
+    expect(table().getByText("Jorge Iván Peña")).toBeInTheDocument();
+    expect(table().queryByText("Valeria Núñez")).toBeNull();
+
+    await user.clear(search);
+    await user.type(search, "Guard");
+    expect(
+      screen.getByText(i18n.t("dashboard.membersPage.count", { count: 1 })),
+    ).toBeInTheDocument();
+    expect(table().getByText("Valeria Núñez")).toBeInTheDocument();
+    expect(table().queryByText("Jorge Iván Peña")).toBeNull();
+    unmount();
+  });
+
+  it("shows clear filters only while a filter is active and resets it", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+    const clearName = i18n.t("dashboard.membersPage.clearFilters");
+
+    expect(screen.queryByRole("button", { name: clearName })).toBeNull();
+
+    const search = screen.getByLabelText(
+      i18n.t("dashboard.membersPage.searchLabel"),
+    );
+    await user.type(search, "Jorge");
+    expect(screen.getByRole("button", { name: clearName })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: clearName }));
+    expect(search).toHaveValue("");
+    expect(
+      screen.getByText(i18n.t("dashboard.membersPage.count", { count: 2 })),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: clearName })).toBeNull();
+
+    await user.click(
+      screen.getByRole("combobox", {
+        name: i18n.t("dashboard.membersPage.filters.group"),
+      }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Color Guard" }),
+    );
+    expect(screen.getByRole("button", { name: clearName })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: clearName }));
+    expect(
+      screen.getByText(i18n.t("dashboard.membersPage.count", { count: 2 })),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: clearName })).toBeNull();
+  });
+
+  it("distinguishes an empty band from no matches for the filter", async () => {
+    const user = userEvent.setup();
+    const empty = renderWithI18n(<Members rows={[]} options={OPTIONS} />);
+
+    expect(
+      screen.getByText(i18n.t("dashboard.membersPage.emptyAll")),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(i18n.t("dashboard.membersPage.empty")),
+    ).toBeNull();
+    empty.unmount();
+
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+    await user.type(
+      screen.getByLabelText(i18n.t("dashboard.membersPage.searchLabel")),
+      "zzz",
+    );
+    expect(
+      screen.getByText(i18n.t("dashboard.membersPage.empty")),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(i18n.t("dashboard.membersPage.emptyAll")),
+    ).toBeNull();
+  });
+});
+
 describe("Members create panel", () => {
   it("declares the two multi-value sections so the action reads what the form shows", async () => {
     renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);

@@ -3589,6 +3589,11 @@ components:
           type:
           - string
           - "null"
+        assignedToId:
+          type:
+          - integer
+          - "null"
+          format: int64
         assignedAt:
           type:
           - string

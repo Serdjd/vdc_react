@@ -44,10 +44,10 @@ import { languages } from "@/lib/i18n/setting";
  *
  * Two rules of this layer are decisions rather than plumbing:
  *
- * - **The wire formats are converted, not relabelled.** The form works with `dd/mm/yyyy`, `hh:mm`
- *   and `hh:mm`; the contract wants an ISO-8601 instant ending in `Z` and an `HH:mm:ss` duration, and
- *   both conversions happen in `@/lib/dashboard/rehearsals` with the band's timezone, so a rehearsal
- *   at 20:00 in Madrid is stored at the instant it really starts.
+ * - **The wire formats are converted, not relabelled.** The form works with `yyyy-mm-dd`,
+ *   `hh:mm` and `hh:mm`; the contract wants an ISO-8601 instant ending in `Z` and an `HH:mm:ss`
+ *   duration, and both conversions happen in `@/lib/dashboard/rehearsals` with the band's timezone,
+ *   so a rehearsal at 20:00 in Madrid is stored at the instant it really starts.
  * - **The convocation reconciliation is never swallowed.** `PUT /rehearsals/{id}` leaves exactly the
  *   union of the selected groups, so a person added by hand who belongs to no convoked group is
  *   dropped (`odd/tasks/rehearsals.md`, L21.1). When the answer reports a `removed` count above zero
@@ -509,7 +509,7 @@ function readBody(
 
   if (instant === null) {
     // The two fields are validated together, so asking about the time alone tells which one failed.
-    const timeIsValid = instantFromForm("01/01/2026", time) !== null;
+    const timeIsValid = instantFromForm("2026-01-01", time) !== null;
 
     return reject(timeIsValid ? "invalidDate" : "invalidTime");
   }

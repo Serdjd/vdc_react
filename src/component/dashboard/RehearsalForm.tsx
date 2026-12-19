@@ -19,7 +19,13 @@ import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
 import { ConfirmDialog } from "@/component/ui/confirm-dialog";
 import { ErrorBanner } from "@/component/ui/error-banner";
-import { Field, TextArea, TextInput } from "@/component/ui/field";
+import {
+  DateInput,
+  Field,
+  TextArea,
+  TextInput,
+  TimeInput,
+} from "@/component/ui/field";
 import TagEditor from "@/component/ui/TagEditor";
 import { Tag, type TagTone } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
@@ -30,7 +36,7 @@ import {
   type RehearsalState,
 } from "./view";
 
-/** The value of each field, in the shapes the form works with (`dd/mm/yyyy`, `hh:mm`). */
+/** The value of each field, in the shapes the native inputs work with (`yyyy-mm-dd`, `hh:mm`). */
 export interface RehearsalFormValues {
   title: string;
   comment: string;
@@ -137,7 +143,7 @@ const LINK_CLASS =
  * Three decisions it holds:
  *
  * 1. **The wire formats never reach the fields.** The page converts the ISO instant and the
- *    `HH:mm:ss` duration into `dd/mm/yyyy`, `hh:mm` and `hh:mm` (`formFromInstant`,
+ *    `HH:mm:ss` duration into `yyyy-mm-dd`, `hh:mm` and `hh:mm` (`formFromInstant`,
  *    `durationToForm`) and hands them over as `values`; the action converts them back. A client
  *    component cannot import the server reads that own those rules.
  * 2. **The fields are validated in the browser and again by the action.** The action's validation
@@ -176,6 +182,16 @@ export default function RehearsalForm({
   // empty, so the sheet reseeds from the submission before falling back to the record.
   const values = state?.values ?? edit?.values ?? EMPTY_VALUES;
   const agenda = `/${lng}/dashboard/rehearsals`;
+  // S8: only active catalog entries, plus the ones the rehearsal already carries (marked inactive).
+  // An inactive entry nobody is associated with is never offered, on create or on edit.
+  const keptVenueId = edit?.values.venueId ?? null;
+  const keptGroupIds = edit?.values.groupIds ?? [];
+  const venueOptions = options.venues.filter(
+    (venue) => !venue.inactive || venue.id === keptVenueId,
+  );
+  const groupOptions = options.groups.filter(
+    (group) => !group.inactive || keptGroupIds.includes(group.id),
+  );
   const code = state.status === "error" ? (state.code ?? "unknown") : null;
   // A code that names a field belongs to that field, and is not repeated in the banner.
   const namedCode = code !== null && FIELD_OF[code] !== undefined ? code : null;
@@ -221,7 +237,8 @@ export default function RehearsalForm({
   useEffect(() => {
     if (destination === null) return;
 
-    router.push(`${agenda}/${destination}`);
+    // Replace, never push: Back has to leave the submitted form, not return to it.
+    router.replace(`${agenda}/${destination}`);
   }, [destination, agenda, router]);
 
   return (
@@ -292,12 +309,10 @@ export default function RehearsalForm({
                 label={t("dashboard.rehearsals.form.date")}
                 error={dateError}
               >
-                <TextInput
+                <DateInput
                   id={dateId}
                   name="date"
-                  placeholder={t("dashboard.rehearsals.form.datePlaceholder")}
                   required
-                  inputMode="numeric"
                   defaultValue={values.date}
                   aria-invalid={dateError !== undefined || undefined}
                   aria-describedby={dateError ? `${dateId}-error` : undefined}
@@ -309,12 +324,10 @@ export default function RehearsalForm({
                 label={t("dashboard.rehearsals.form.time")}
                 error={timeError}
               >
-                <TextInput
+                <TimeInput
                   id={timeId}
                   name="time"
-                  placeholder={t("dashboard.rehearsals.form.timePlaceholder")}
                   required
-                  inputMode="numeric"
                   defaultValue={values.time}
                   aria-invalid={timeError !== undefined || undefined}
                   aria-describedby={timeError ? `${timeId}-error` : undefined}
@@ -328,12 +341,10 @@ export default function RehearsalForm({
               hint={t("dashboard.rehearsals.form.durationHint")}
               error={durationError}
             >
-              <TextInput
+              <TimeInput
                 id={durationId}
                 name="duration"
-                placeholder={t("dashboard.rehearsals.form.durationPlaceholder")}
                 required
-                inputMode="numeric"
                 defaultValue={values.duration}
                 className="max-w-40"
                 aria-invalid={durationError !== undefined || undefined}
@@ -362,7 +373,7 @@ export default function RehearsalForm({
                 defaultValue={
                   values.venueId === null ? "" : String(values.venueId)
                 }
-                options={options.venues.map((venue) => ({
+                options={venueOptions.map((venue) => ({
                   value: String(venue.id),
                   label: optionLabel(venue, t("dashboard.forms.inactive")),
                 }))}
@@ -378,7 +389,7 @@ export default function RehearsalForm({
                   t("dashboard.rehearsals.form.groupRemove", { name })
                 }
                 emptyCatalogLabel={t("dashboard.rehearsals.form.groupsEmpty")}
-                options={options.groups.map((group) => ({
+                options={groupOptions.map((group) => ({
                   id: group.id,
                   name: optionLabel(group, t("dashboard.forms.inactive")),
                 }))}
@@ -448,7 +459,7 @@ export default function RehearsalForm({
 
           <p className="text-ink-2 text-xs">
             {t("dashboard.rehearsals.form.state.scheduledFor", {
-              date: values.date,
+              date: formDateLabel(values.date, lng),
               time: values.time,
             })}
           </p>
@@ -587,4 +598,25 @@ function failureText(t: (key: string) => string, code: string): string {
     default:
       return t("dashboard.forms.errors.unknown");
   }
+}
+
+/**
+ * The `yyyy-mm-dd` of the native date input as the copy reads it (`14/03/2026`), in the band's own
+ * day: the value is a plain calendar day, so no timezone may shift it.
+ */
+function formDateLabel(date: string, lng: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+
+  if (!match) return date;
+
+  const at = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  );
+
+  return new Intl.DateTimeFormat(lng, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(at);
 }

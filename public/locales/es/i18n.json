@@ -129,7 +129,7 @@
     "inventory": {
       "title": "Inventario",
       "subtitle": "Todos los instrumentos y uniformes de la banda, con quién los tiene.",
-      "search": "Buscar por nombre, código o miembro…",
+      "search": "Buscar por nombre, código, categoría, ubicación o etiqueta…",
       "searchLabel": "Buscar en el inventario",
       "tabsLabel": "Filtrar por tipo de artículo",
       "tabs": {
@@ -142,6 +142,14 @@
         "all": "Todos los estados",
         "status": "Filtrar por estado"
       },
+      "sort": {
+        "label": "Ordenar por",
+        "nameAsc": "Nombre A–Z",
+        "nameDesc": "Nombre Z–A",
+        "categoryAsc": "Categoría A–Z",
+        "statusAsc": "Estado A–Z"
+      },
+      "clearFilters": "Limpiar filtros",
       "columns": {
         "code": "CÓDIGO",
         "name": "ARTÍCULO",
@@ -153,6 +161,7 @@
       "count_one": "{{count}} artículo",
       "count_other": "{{count}} artículos",
       "empty": "Ningún artículo coincide con el filtro.",
+      "emptyAll": "Todavía no hay artículos en el inventario.",
       "unavailable": "No pudimos cargar el inventario ahora."
     },
     "detail": {
@@ -184,12 +193,13 @@
     "membersPage": {
       "title": "Miembros",
       "subtitle": "Los miembros de la banda y lo que tienen asignado hoy.",
-      "search": "Buscar por nombre, etiqueta o instrumento…",
+      "search": "Buscar por nombre, etiqueta, instrumento, teléfono o sección…",
       "searchLabel": "Buscar miembros",
       "filters": {
         "allGroups": "Todas las secciones",
         "group": "Filtrar por sección"
       },
+      "clearFilters": "Limpiar filtros",
       "columns": {
         "name": "MIEMBRO",
         "group": "SECCIÓN",
@@ -202,6 +212,7 @@
       "count_one": "{{count}} miembro",
       "count_other": "{{count}} miembros",
       "empty": "Ningún miembro coincide con el filtro.",
+      "emptyAll": "Todavía no hay miembros.",
       "unavailable": "No pudimos cargar los miembros ahora."
     },
     "member": {
@@ -295,7 +306,6 @@
         "noLocations": "El servidor no devolvió ubicaciones.",
         "editTitle": "Editar datos",
         "edit": "Guardar cambios",
-        "tagsReadOnly": "Las etiquetas se conservan tal como están: este formulario no las edita.",
         "assignTitle": "Asignar a un miembro",
         "member": "Miembro",
         "memberPlaceholder": "Elige un miembro",
@@ -307,7 +317,7 @@
           "body": "El artículo queda libre y disponible para asignarlo a otra persona.",
           "confirm": "Sí, devolver"
         },
-        "holderUnknown": "El artículo figura a nombre de {{name}}, que no tiene ficha de miembro: no podemos devolverlo desde aquí.",
+        "holderUnknown": "El artículo figura en manos de {{name}}, pero el servidor no nos ha dicho su ficha de miembro: no podemos devolverlo desde aquí.",
         "statusTitle": "Cambiar estado",
         "status": "Estado",
         "statusPlaceholder": "Elige un estado",
@@ -481,6 +491,10 @@
           "fri": "Vie",
           "sat": "Sáb",
           "sun": "Dom"
+        },
+        "picker": {
+          "month": "Mes",
+          "year": "Año"
         }
       },
       "panel": {
@@ -600,10 +614,10 @@
         "errors": {
           "missingTitle": "Escribe un título.",
           "missingDate": "Indica la fecha del ensayo.",
-          "invalidDate": "Escribe la fecha como dd/mm/aaaa.",
+          "invalidDate": "Elige una fecha válida.",
           "pastDate": "La fecha no puede ser anterior a hoy.",
           "missingTime": "Indica la hora de inicio.",
-          "invalidTime": "Escribe la hora como hh:mm.",
+          "invalidTime": "Elige una hora válida.",
           "missingDuration": "Indica cuánto dura el ensayo.",
           "invalidDuration": "Indica una duración mayor que cero.",
           "invalidDurationFormat": "Escribe la duración como hh:mm.",
@@ -622,10 +636,7 @@
             "body": "El ensayo queda cancelado hasta que lo reabras. No se registra la asistencia.",
             "confirm": "Sí, cancelar el ensayo"
           }
-        },
-        "datePlaceholder": "dd/mm/aaaa",
-        "timePlaceholder": "hh:mm",
-        "durationPlaceholder": "hh:mm"
+        }
       },
       "remove": {
         "action": "Eliminar el ensayo",
@@ -716,7 +727,18 @@
       },
       "warnings": {
         "convocationReduced": "Al guardar, la convocatoria pasa a ser exactamente la unión de las secciones elegidas: se caen {{removed}} personas, siguen {{retained}} y entran {{invited}}."
-      }
+      },
+      "back": "Volver a ensayos"
+    },
+    "errorBoundary": {
+      "title": "Algo ha fallado",
+      "body": "No pudimos cargar esta pantalla. Inténtalo de nuevo; si sigue fallando, recarga la página.",
+      "retry": "Reintentar"
+    },
+    "notFound": {
+      "title": "Página no encontrada",
+      "body": "La dirección no existe o el registro ya no está disponible.",
+      "back": "Volver al panel"
     }
   }
 }

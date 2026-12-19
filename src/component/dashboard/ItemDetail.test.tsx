@@ -35,6 +35,7 @@ const DETAIL: ItemDetailView = {
   tagIds: [5],
   holder: null,
   holderSince: null,
+  holderId: null,
   history: [],
   categoryRef: { id: 1, label: "Chaqueta" },
   statusRef: { id: 4, label: "Disponible" },
@@ -104,7 +105,7 @@ beforeEach(() => {
 });
 
 describe("ItemDetail read mode", () => {
-  it("hides the fields and every tag until the card is edited", () => {
+  it("hides the fields and tag controls until the card is edited", () => {
     const { container } = renderWithI18n(
       <ItemDetail detail={DETAIL} options={OPTIONS} />,
     );
@@ -114,8 +115,25 @@ describe("ItemDetail read mode", () => {
     expect(card.querySelector('input[name="tagIds"]')).toBeNull();
     expect(container.querySelector('input[name="tagIds"]')).toBeNull();
     expect(within(card).queryByRole("button", { name: /Quitar/ })).toBeNull();
-    expect(within(card).queryByText(i18n.t("dashboard.forms.tags"))).toBeNull();
-    expect(card.querySelector('input[name="name"]')).toBeNull();
+    expect(
+      within(card).queryByRole("combobox", {
+        name: i18n.t("dashboard.forms.tags"),
+      }),
+    ).toBeNull();
+  });
+
+  it("paints the item's tags in the read-only description list", () => {
+    const { container } = renderWithI18n(
+      <ItemDetail detail={DETAIL} options={OPTIONS} />,
+    );
+    const card = editCard();
+
+    expect(
+      within(card).getByText(i18n.t("dashboard.detail.fields.tags")),
+    ).toBeInTheDocument();
+    expect(within(card).getByText("Donado")).toBeInTheDocument();
+    expect(container.querySelector('input[name="tagIds"]')).toBeNull();
+    expect(within(card).queryByRole("button", { name: /Quitar/ })).toBeNull();
   });
 
   it("reveals the fields on Editar and hides them on Cancelar", async () => {
@@ -439,8 +457,161 @@ describe("ItemDetail save feedback", () => {
   });
 });
 
+describe("ItemDetail edit options", () => {
+  const INACTIVE_OPTIONS: ItemFormOptions = {
+    categories: [
+      { id: 1, label: "Chaqueta", type: "UNIFORM", inactive: true },
+      { id: 9, label: "Pantalón", type: "UNIFORM", inactive: true },
+      { id: 11, label: "Camisa", type: "UNIFORM" },
+      { id: 10, label: "Clarinete", type: "INSTRUMENT" },
+    ],
+    statuses: [
+      { id: 4, label: "Disponible", inactive: true },
+      { id: 6, label: "Roto", inactive: true },
+      { id: 12, label: "Limpio" },
+    ],
+    locations: [
+      { id: 2, label: "Bodega uniformes", inactive: true },
+      { id: 13, label: "Sótano", inactive: true },
+      { id: 14, label: "Vestuario" },
+    ],
+    members: [{ id: 7, label: "Ada Lovelace" }],
+    tags: [
+      { id: 5, label: "Donado", inactive: true },
+      { id: 15, label: "Viejo", inactive: true },
+      { id: 16, label: "Nuevo" },
+    ],
+  };
+
+  it("offers only active entries plus the attached ones in the edit form", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<ItemDetail detail={DETAIL} options={INACTIVE_OPTIONS} />);
+    const card = editCard();
+
+    await user.click(
+      within(card).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+
+    await user.click(
+      within(card).getByRole("combobox", {
+        name: i18n.t("dashboard.forms.item.category"),
+      }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "Chaqueta · Inactiva" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Pantalón/ })).toBeNull();
+    expect(screen.getByRole("option", { name: "Camisa" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(
+      within(card).getByRole("combobox", {
+        name: i18n.t("dashboard.forms.item.location"),
+      }),
+    );
+    expect(
+      await screen.findByRole("option", {
+        name: "Bodega uniformes · Inactiva",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Sótano/ })).toBeNull();
+    expect(
+      screen.getByRole("option", { name: "Vestuario" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(
+      within(card).getByRole("combobox", {
+        name: i18n.t("dashboard.forms.tags"),
+      }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "Nuevo" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Viejo/ })).toBeNull();
+    expect(within(card).getByText("Donado · Inactiva")).toBeInTheDocument();
+  });
+
+  it("offers only active statuses plus the attached one in the status card", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<ItemDetail detail={DETAIL} options={INACTIVE_OPTIONS} />);
+    const status = cardWithTitle(i18n.t("dashboard.forms.item.statusTitle"));
+
+    await user.click(
+      within(status).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(status).getByRole("combobox", {
+        name: i18n.t("dashboard.forms.item.status"),
+      }),
+    );
+
+    expect(
+      await screen.findByRole("option", { name: "Disponible · Inactiva" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Roto/ })).toBeNull();
+    expect(screen.getByRole("option", { name: "Limpio" })).toBeInTheDocument();
+  });
+});
+
 describe("ItemDetail return confirmation", () => {
-  const HELD: ItemDetailView = { ...DETAIL, holder: "Ada Lovelace" };
+  const HELD: ItemDetailView = {
+    ...DETAIL,
+    holder: "Ada Lovelace",
+    holderId: 7,
+  };
+
+  it("returns the item with the id the backend exposed, without matching names", async () => {
+    const user = userEvent.setup();
+    const renamed: ItemDetailView = {
+      ...DETAIL,
+      holder: "Ada L.",
+      holderId: 7,
+    };
+    renderWithI18n(<ItemDetail detail={renamed} options={OPTIONS} />);
+    const card = cardWithTitle(i18n.t("dashboard.forms.item.returnTitle"));
+
+    await user.click(
+      within(card).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.returnAction"),
+      }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: i18n.t("dashboard.forms.item.returnConfirm.confirm"),
+      }),
+    );
+
+    await waitFor(() => expect(itemAction).toHaveBeenCalledTimes(1));
+    const [, formData] = itemAction.mock.calls[0];
+    expect(formData.get("operation")).toBe("return");
+    expect(formData.get("personId")).toBe("7");
+  });
+
+  it("explains a held item with no holder id instead of offering a broken return", () => {
+    renderWithI18n(
+      <ItemDetail
+        detail={{ ...DETAIL, holder: "Ada Lovelace", holderId: null }}
+        options={OPTIONS}
+      />,
+    );
+    const card = cardWithTitle(i18n.t("dashboard.forms.item.returnTitle"));
+
+    expect(
+      within(card).getByText(
+        i18n.t("dashboard.forms.item.holderUnknown", { name: "Ada Lovelace" }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", {
+        name: i18n.t("dashboard.forms.item.returnAction"),
+      }),
+    ).toBeNull();
+  });
 
   it("asks before returning the item and submits only on confirm", async () => {
     const user = userEvent.setup();
@@ -556,5 +727,18 @@ describe("ItemDetail return confirmation", () => {
     );
     await waitFor(() => expect(itemAction).toHaveBeenCalledTimes(4));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("ItemDetail back link", () => {
+  it("uses the shared back link to the inventory list", () => {
+    renderWithI18n(<ItemDetail detail={DETAIL} options={OPTIONS} />);
+
+    const back = screen.getByRole("link", {
+      name: new RegExp(i18n.t("dashboard.detail.back") as string),
+    });
+
+    expect(back).toHaveAttribute("href", "/es/dashboard/inventory");
+    expect(back).toHaveTextContent(`← ${i18n.t("dashboard.detail.back")}`);
   });
 });

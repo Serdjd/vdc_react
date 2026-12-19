@@ -306,18 +306,31 @@ export default function Members({
   ];
 
   const needle = search.trim().toLowerCase();
+  const needleDigits = needle.replace(/\D/g, "");
   const filtered = available.filter((row) => {
     if (group !== ALL && row.group !== group) return false;
     if (!needle) return true;
+
+    const phone = row.phone ?? "";
 
     return (
       row.name.toLowerCase().includes(needle) ||
       row.tags.some((tag) => tag.toLowerCase().includes(needle)) ||
       row.playedInstrumentTypes.some((type) =>
         type.toLowerCase().includes(needle),
-      )
+      ) ||
+      row.group.toLowerCase().includes(needle) ||
+      phone.toLowerCase().includes(needle) ||
+      (needleDigits !== "" && phone.replace(/\D/g, "").includes(needleDigits))
     );
   });
+
+  const filtersActive = search.trim() !== "" || group !== ALL;
+
+  function clearFilters() {
+    setSearch("");
+    setGroup(ALL);
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -500,7 +513,7 @@ export default function Members({
         </Card>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <SearchField
           id={searchId}
           label={t("dashboard.membersPage.searchLabel")}
@@ -509,14 +522,25 @@ export default function Members({
           placeholder={t("dashboard.membersPage.search")}
           className="w-full sm:w-64"
         />
-        <CustomSelect
-          value={group}
-          onChange={setGroup}
-          label={t("dashboard.membersPage.filters.group")}
-          options={groupOptions}
-          placeholder={t("dashboard.membersPage.filters.group")}
-          className="w-full sm:w-56"
-        />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <CustomSelect
+            value={group}
+            onChange={setGroup}
+            label={t("dashboard.membersPage.filters.group")}
+            options={groupOptions}
+            placeholder={t("dashboard.membersPage.filters.group")}
+            className="w-full sm:w-56"
+          />
+          {filtersActive && (
+            <Button
+              type="button"
+              onClick={clearFilters}
+              className="w-full sm:w-auto"
+            >
+              {t("dashboard.membersPage.clearFilters")}
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card className="overflow-hidden">
@@ -530,6 +554,10 @@ export default function Members({
         {rows === null ? (
           <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
             {t("dashboard.membersPage.unavailable")}
+          </p>
+        ) : rows.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
+            {t("dashboard.membersPage.emptyAll")}
           </p>
         ) : filtered.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">

@@ -76,7 +76,8 @@ const ROW_CONTROL = "h-9 w-9 shrink-0 px-0";
  *    `deleteRehearsal`, so the same flag gates all of it: a viewer who cannot mark sees no trigger.
  * 3. **Nothing is swallowed.** A refused write stays inside the sheet it came from, with the shared
  *    `ErrorBanner` and the backend message as detail; a delete that did run leaves for the agenda
- *    instead of painting a rehearsal the backend already erased.
+ *    instead of painting a rehearsal the backend already erased, and it replaces the history entry
+ *    so Back does not return to the dead route.
  */
 export default function RehearsalActions({
   detail,
@@ -129,7 +130,7 @@ export default function RehearsalActions({
     if (deleteState.status !== "idle") return;
     if (deleteState.rehearsalId === undefined) return;
 
-    router.push(agenda);
+    router.replace(agenda);
   }, [deleteState, agenda, router]);
 
   if (detail === null || !detail.viewer.mayMark) return null;

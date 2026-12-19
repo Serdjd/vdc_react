@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useId, useState } from "react";
+import { BackLink } from "@/component/ui/back-link";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
@@ -180,7 +180,10 @@ export default function ItemDetail({
   if (detail === null) {
     return (
       <div className="flex flex-col gap-6">
-        <BackLink lng={lng} />
+        <BackLink
+          href={`/${lng}/dashboard/inventory`}
+          label={t("dashboard.detail.back")}
+        />
         <Card className="px-5 py-10 text-center">
           <p className="text-ink text-sm">
             {t("dashboard.detail.unavailable")}
@@ -190,43 +193,51 @@ export default function ItemDetail({
     );
   }
 
-  const categories =
-    detail.type === "other"
-      ? options.categories
-      : options.categories.filter(
-          (category) => kindOfCategory(category.type) === detail.type,
-        );
   const currentCategory =
     options.categories.find(
       (category) => category.label.trim() === detail.category.trim(),
     ) ?? null;
   const currentStatus = findOption(options.statuses, detail.status);
   const currentLocation = findOption(options.locations, detail.location);
+  // Returning uses the id the backend exposes directly: no name matching, and no guessed holder.
+  const holderId = detail.holderId;
+  // An edit form offers only active catalog entries plus the ones the record already points at:
+  // an unattached inactive entry has nothing to do with this item.
+  const categories = (
+    detail.type === "other"
+      ? options.categories
+      : options.categories.filter(
+          (category) => kindOfCategory(category.type) === detail.type,
+        )
+  ).filter(
+    (category) => !category.inactive || category.id === currentCategory?.id,
+  );
+  const statusOptions = options.statuses.filter(
+    (status) => !status.inactive || status.id === currentStatus?.id,
+  );
+  const locationOptions = options.locations.filter(
+    (location) => !location.inactive || location.id === currentLocation?.id,
+  );
   const tagOptions = tagChoices(
-    options.tags,
+    options.tags.filter(
+      (option) => !option.inactive || detail.tagIds.includes(option.id),
+    ),
     detail.tagRefs,
     t("dashboard.forms.inactive"),
   );
-  // Returning an item takes the person id from the holder name, so it is only offered when
-  // exactly one member carries that name: guessing between two would return it to the wrong one.
-  const holderMatches = detail.holder
-    ? options.members.filter(
-        (member) =>
-          member.label.trim().toLowerCase() ===
-          detail.holder?.trim().toLowerCase(),
-      )
-    : [];
-  const holderMember = holderMatches.length === 1 ? holderMatches[0] : null;
   // A location the catalog does not carry cannot be submitted without clearing it, so the two
   // location controls step aside and the current value stays untouched.
   const locationEditable = detail.location === null || currentLocation !== null;
   // A card whose form could not be built has no Edit button: pressing it would reveal nothing.
-  const statusEditable = options.statuses.length > 0;
-  const locationWritable = locationEditable && options.locations.length > 0;
+  const statusEditable = statusOptions.length > 0;
+  const locationWritable = locationEditable && locationOptions.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink lng={lng} />
+      <BackLink
+        href={`/${lng}/dashboard/inventory`}
+        label={t("dashboard.detail.back")}
+      />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -400,7 +411,7 @@ export default function ItemDetail({
                           value: "",
                           label: t("dashboard.forms.item.noLocation"),
                         },
-                        ...options.locations.map((location) => ({
+                        ...locationOptions.map((location) => ({
                           value: String(location.id),
                           label: optionLabel(
                             location,
@@ -473,6 +484,22 @@ export default function ItemDetail({
                 label={t("dashboard.detail.fields.location")}
                 value={detail.location}
               />
+              <div className="flex flex-col gap-1">
+                <dt className={LABEL_TEXT}>
+                  {t("dashboard.detail.fields.tags")}
+                </dt>
+                <dd className="text-ink text-sm">
+                  {detail.tags.length === 0 ? (
+                    NONE
+                  ) : (
+                    <span className="flex flex-wrap gap-1.5">
+                      {detail.tags.map((tag) => (
+                        <Tag key={tag}>{tag}</Tag>
+                      ))}
+                    </span>
+                  )}
+                </dd>
+              </div>
             </dl>
           )}
         </Card>
@@ -545,7 +572,7 @@ export default function ItemDetail({
                 </Button>
               </div>
             )
-          ) : holderMember ? (
+          ) : holderId !== null ? (
             <div className="flex flex-col gap-4">
               <p className="text-ink-2 text-sm">
                 {t("dashboard.detail.heldBy", { name: detail.holder })}
@@ -584,11 +611,7 @@ export default function ItemDetail({
                     <input type="hidden" name="operation" value="return" />
                     <input type="hidden" name="lng" value={lng} />
                     <input type="hidden" name="id" value={detail.id} />
-                    <input
-                      type="hidden"
-                      name="personId"
-                      value={holderMember.id}
-                    />
+                    <input type="hidden" name="personId" value={holderId} />
 
                     <div className="flex flex-wrap justify-end gap-2">
                       <Button
@@ -633,7 +656,7 @@ export default function ItemDetail({
 
           <FormFeedback state={feedbackState} scope="status" />
 
-          {options.statuses.length === 0 ? (
+          {statusOptions.length === 0 ? (
             <p className="text-ink-2 text-sm">
               {t("dashboard.forms.item.noStatuses")}
             </p>
@@ -656,7 +679,7 @@ export default function ItemDetail({
                   required
                   requiredMessage={t("dashboard.forms.item.statusPlaceholder")}
                   defaultValue={currentStatus ? String(currentStatus.id) : ""}
-                  options={options.statuses.map((status) => ({
+                  options={statusOptions.map((status) => ({
                     value: String(status.id),
                     label: optionLabel(status, t("dashboard.forms.inactive")),
                   }))}
@@ -718,7 +741,7 @@ export default function ItemDetail({
                 name: detail.location ?? NONE,
               })}
             </p>
-          ) : options.locations.length === 0 ? (
+          ) : locationOptions.length === 0 ? (
             <p className="text-ink-2 text-sm">
               {t("dashboard.forms.item.noLocations")}
             </p>
@@ -743,7 +766,7 @@ export default function ItemDetail({
                   }
                   options={[
                     { value: "", label: t("dashboard.forms.item.noLocation") },
-                    ...options.locations.map((location) => ({
+                    ...locationOptions.map((location) => ({
                       value: String(location.id),
                       label: optionLabel(
                         location,
@@ -830,19 +853,5 @@ export default function ItemDetail({
         )}
       </Card>
     </div>
-  );
-}
-
-/** The link back to the inventory list. */
-function BackLink({ lng }: { lng: string }) {
-  const { t } = useT("app");
-
-  return (
-    <Link
-      href={`/${lng}/dashboard/inventory`}
-      className="text-green self-start rounded text-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
-    >
-      ← {t("dashboard.detail.back")}
-    </Link>
   );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useEffect, useId, useState } from "react";
+import { BackLink } from "@/component/ui/back-link";
 import { Button, SubmitButton } from "@/component/ui/button";
 import { Card } from "@/component/ui/card";
 import { ErrorBanner } from "@/component/ui/error-banner";
@@ -95,10 +96,18 @@ const TH =
 export default function RehearsalSheet({
   detail,
   headingLevel = "h1",
+  backLink = false,
 }: {
   detail: RehearsalDetailView | null;
   /** Heading level for the title: `h2` when the agenda embeds this sheet under its own page title. */
   headingLevel?: "h1" | "h2";
+  /**
+   * Paints the back link to the agenda above the sheet.
+   *
+   * The agenda embeds this same sheet, so the link is opt-in: only the rehearsal's own page asks
+   * for it.
+   */
+  backLink?: boolean;
 }) {
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
@@ -335,6 +344,12 @@ export default function RehearsalSheet({
 
   return (
     <div className="flex flex-col gap-6">
+      {backLink && (
+        <BackLink
+          href={`/${lng}/dashboard/rehearsals`}
+          label={t("dashboard.rehearsals.back")}
+        />
+      )}
       <Card as="section" aria-labelledby={titleId} className="overflow-hidden">
         <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:px-5">
           <div className="flex flex-wrap items-start justify-between gap-2">

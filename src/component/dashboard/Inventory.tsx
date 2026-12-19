@@ -14,6 +14,7 @@ import {
   TextInput,
 } from "@/component/ui/field";
 import { StatusLine } from "@/component/ui/status-line";
+import TagEditor from "@/component/ui/TagEditor";
 import { StatusTag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type ItemActionState, itemAction } from "./item-action";
@@ -29,11 +30,78 @@ type FamilyFilter = "all" | "instrument" | "uniform";
 /** Family of the item the new-item panel is filling. */
 type Kind = "instrument" | "uniform";
 
+/** Order of the list: every key carries its own stable tie-break. */
+type SortKey = "name-asc" | "name-desc" | "category-asc" | "status-asc";
+
 const ALL = "all";
 
 const FAMILIES: FamilyFilter[] = ["all", "instrument", "uniform"];
 
 const KINDS: Kind[] = ["instrument", "uniform"];
+
+const DEFAULT_SORT: SortKey = "name-asc";
+
+const SORTS: SortKey[] = [
+  "name-asc",
+  "name-desc",
+  "category-asc",
+  "status-asc",
+];
+
+const SORT_LABELS: Record<SortKey, string> = {
+  "name-asc": "dashboard.inventory.sort.nameAsc",
+  "name-desc": "dashboard.inventory.sort.nameDesc",
+  "category-asc": "dashboard.inventory.sort.categoryAsc",
+  "status-asc": "dashboard.inventory.sort.statusAsc",
+};
+
+function compareText(left: string, right: string): number {
+  return left.localeCompare(right);
+}
+
+/** The comparator of a sort key, with a stable tie-break so equal values keep a fixed order. */
+function compareRows(
+  sort: SortKey,
+): (left: InventoryRow, right: InventoryRow) => number {
+  return (left, right) => {
+    switch (sort) {
+      case "name-desc":
+        return (
+          compareText(right.name, left.name) ||
+          compareText(left.code, right.code)
+        );
+      case "category-asc":
+        return (
+          compareText(left.category, right.category) ||
+          compareText(left.name, right.name) ||
+          compareText(left.code, right.code)
+        );
+      case "status-asc":
+        return (
+          compareText(left.status, right.status) ||
+          compareText(left.name, right.name) ||
+          compareText(left.code, right.code)
+        );
+      default:
+        return (
+          compareText(left.name, right.name) ||
+          compareText(left.code, right.code)
+        );
+    }
+  };
+}
+
+/** Whether a row matches the normalized search text: name, code, holder, category, location, tags. */
+function matchesSearch(row: InventoryRow, needle: string): boolean {
+  return (
+    row.name.toLowerCase().includes(needle) ||
+    row.code.toLowerCase().includes(needle) ||
+    (row.holder ?? "").toLowerCase().includes(needle) ||
+    row.category.toLowerCase().includes(needle) ||
+    (row.location ?? "").toLowerCase().includes(needle) ||
+    row.tags.some((tag) => tag.toLowerCase().includes(needle))
+  );
+}
 
 /** State of the page before any form was submitted. */
 const INITIAL_STATE: ItemActionState = { status: "idle" };
@@ -106,6 +174,7 @@ export default function Inventory({
   const [family, setFamily] = useState<FamilyFilter>(ALL);
   const [status, setStatus] = useState(ALL);
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<SortKey>(DEFAULT_SORT);
   const [state, formAction, pending] = useActionState(
     itemAction,
     INITIAL_STATE,
@@ -146,17 +215,28 @@ export default function Inventory({
   );
 
   const needle = search.trim().toLowerCase();
-  const filtered = available.filter((row) => {
-    if (family !== ALL && row.type !== family) return false;
-    if (status !== ALL && row.status !== status) return false;
-    if (!needle) return true;
+  const filtered = available
+    .filter((row) => {
+      if (family !== ALL && row.type !== family) return false;
+      if (status !== ALL && row.status !== status) return false;
+      if (!needle) return true;
 
-    return (
-      row.name.toLowerCase().includes(needle) ||
-      row.code.toLowerCase().includes(needle) ||
-      (row.holder ?? "").toLowerCase().includes(needle)
-    );
-  });
+      return matchesSearch(row, needle);
+    })
+    .sort(compareRows(sort));
+
+  const filtersActive =
+    search.trim() !== "" || status !== ALL || sort !== DEFAULT_SORT;
+  const sortOptions = SORTS.map((key) => ({
+    value: key,
+    label: t(SORT_LABELS[key]),
+  }));
+
+  function clearFilters() {
+    setSearch("");
+    setStatus(ALL);
+    setSort(DEFAULT_SORT);
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -316,6 +396,20 @@ export default function Inventory({
               </Field>
             </div>
 
+            <TagEditor
+              name="tagIds"
+              label={t("dashboard.forms.tags")}
+              addLabel={t("dashboard.forms.addTag")}
+              removeLabel={(tagName) =>
+                t("dashboard.forms.removeTagLabel", { name: tagName })
+              }
+              emptyCatalogLabel={t("dashboard.forms.tagsCatalogEmpty")}
+              options={options.tags
+                .filter((option) => !option.inactive)
+                .map((option) => ({ id: option.id, name: option.label }))}
+              defaultSelected={[]}
+            />
+
             <SubmitButton
               label={t("dashboard.forms.item.create")}
               pendingLabel={t("dashboard.forms.working")}
@@ -348,7 +442,7 @@ export default function Inventory({
           ))}
         </fieldset>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <SearchField
             id={searchId}
             label={t("dashboard.inventory.searchLabel")}
@@ -357,14 +451,33 @@ export default function Inventory({
             placeholder={t("dashboard.inventory.search")}
             className="w-full sm:w-64"
           />
-          <CustomSelect
-            value={status}
-            onChange={setStatus}
-            label={t("dashboard.inventory.filters.status")}
-            options={statusOptions}
-            placeholder={t("dashboard.inventory.filters.status")}
-            className="w-full sm:w-48"
-          />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <CustomSelect
+              value={status}
+              onChange={setStatus}
+              label={t("dashboard.inventory.filters.status")}
+              options={statusOptions}
+              placeholder={t("dashboard.inventory.filters.status")}
+              className="w-full sm:w-48"
+            />
+            <CustomSelect
+              value={sort}
+              onChange={(value) => setSort(value as SortKey)}
+              label={t("dashboard.inventory.sort.label")}
+              options={sortOptions}
+              placeholder={t("dashboard.inventory.sort.label")}
+              className="w-full sm:w-48"
+            />
+            {filtersActive && (
+              <Button
+                type="button"
+                onClick={clearFilters}
+                className="w-full sm:w-auto"
+              >
+                {t("dashboard.inventory.clearFilters")}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -379,6 +492,10 @@ export default function Inventory({
         {rows === null ? (
           <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
             {t("dashboard.inventory.unavailable")}
+          </p>
+        ) : rows.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
+            {t("dashboard.inventory.emptyAll")}
           </p>
         ) : filtered.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">

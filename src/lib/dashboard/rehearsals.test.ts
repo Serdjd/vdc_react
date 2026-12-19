@@ -222,27 +222,27 @@ describe("the date of a rehearsal on the wire", () => {
   it("is the band's timezone, not local-as-UTC", () => {
     expect(BAND_TIME_ZONE).toBe("Europe/Madrid");
     // Madrid is CET in December (+01:00) and CEST in July (+02:00).
-    expect(instantFromForm("08/12/2026", "20:00")).toBe("2026-12-08T19:00:00Z");
-    expect(instantFromForm("14/07/2026", "20:00")).toBe("2026-07-14T18:00:00Z");
+    expect(instantFromForm("2026-12-08", "20:00")).toBe("2026-12-08T19:00:00Z");
+    expect(instantFromForm("2026-07-14", "20:00")).toBe("2026-07-14T18:00:00Z");
   });
 
-  it("round-trips the dd/mm/yyyy and hh:mm the form works with", () => {
-    const instant = instantFromForm("21/03/2026", "19:30");
+  it("round-trips the yyyy-mm-dd and hh:mm the native inputs work with", () => {
+    const instant = instantFromForm("2026-03-21", "19:30");
 
     expect(instant).toBe("2026-03-21T18:30:00Z");
     expect(instant === null ? null : formFromInstant(instant)).toEqual({
-      date: "21/03/2026",
+      date: "2026-03-21",
       time: "19:30",
     });
   });
 
   it("refuses a date or a time that is not a real one", () => {
-    expect(instantFromForm("31/02/2026", "20:00")).toBeNull();
-    expect(instantFromForm("2026-12-08", "20:00")).toBeNull();
-    expect(instantFromForm("08/12/26", "20:00")).toBeNull();
-    expect(instantFromForm("08/12/2026", "24:00")).toBeNull();
-    expect(instantFromForm("08/12/2026", "20:60")).toBeNull();
-    expect(instantFromForm("08/12/2026", "")).toBeNull();
+    expect(instantFromForm("2026-02-31", "20:00")).toBeNull();
+    expect(instantFromForm("08/12/2026", "20:00")).toBeNull();
+    expect(instantFromForm("2026-12-8", "20:00")).toBeNull();
+    expect(instantFromForm("2026-12-08", "24:00")).toBeNull();
+    expect(instantFromForm("2026-12-08", "20:60")).toBeNull();
+    expect(instantFromForm("2026-12-08", "")).toBeNull();
   });
 
   it("refuses to read a date the backend did not send as an instant", () => {

@@ -21,6 +21,14 @@ export interface InventoryRow {
   tagIds: number[];
   /** Name of the member holding the item, or `null` when it is in the storeroom. */
   holder: string | null;
+  /**
+   * Id of the member holding the item, as the backend's `assignedToId` reports it.
+   *
+   * `null` when the item is free, and also when a legacy backend answers a holder name without
+   * the id: the detail then explains it cannot return the item and the member pages fall back to
+   * matching the holder name.
+   */
+  holderId: number | null;
   /** ISO timestamp of the assignment. */
   holderSince: string | null;
 }
