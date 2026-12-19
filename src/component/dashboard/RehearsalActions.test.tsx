@@ -412,6 +412,43 @@ describe("RehearsalActions convocation", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
+
+  it("says the candidates are unavailable when their read failed", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<RehearsalActions detail={detailFor()} candidates={null} />);
+
+    await user.click(convocationTrigger());
+
+    const dialog = screen.getByRole("dialog", {
+      name: t("dashboard.rehearsals.convocation.title"),
+    });
+
+    expect(within(invitedList(dialog)).getAllByRole("listitem")).toHaveLength(
+      ROSTER.length,
+    );
+    expect(
+      within(dialog).getByText(
+        t("dashboard.rehearsals.convocation.unavailable"),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("does not read a genuinely empty candidate list as unavailable", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(<RehearsalActions detail={detailFor()} candidates={[]} />);
+
+    await user.click(convocationTrigger());
+
+    const dialog = screen.getByRole("dialog", {
+      name: t("dashboard.rehearsals.convocation.title"),
+    });
+
+    expect(
+      within(dialog).queryByText(
+        t("dashboard.rehearsals.convocation.unavailable"),
+      ),
+    ).toBeNull();
+  });
 });
 
 describe("RehearsalActions delete", () => {
@@ -470,6 +507,27 @@ describe("RehearsalActions delete", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mocks.received).toHaveLength(0);
     expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("closes on Escape and gives focus back to the delete trigger", async () => {
+    const user = userEvent.setup();
+    renderWithI18n(
+      <RehearsalActions detail={detailFor()} candidates={CANDIDATES} />,
+    );
+
+    const trigger = deleteTrigger();
+    await user.click(trigger);
+
+    const dialog = screen.getByRole("dialog", {
+      name: t("dashboard.rehearsals.remove.title"),
+    });
+    expect(dialog).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(mocks.received).toHaveLength(0);
   });
 
   it("posts the delete and leaves for the agenda", async () => {

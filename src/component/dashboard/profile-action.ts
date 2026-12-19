@@ -11,11 +11,12 @@ import { failure, failureFromError, readField } from "./form-action";
  *
  * It never throws for a rejected write: the form state carries a stable code the client translates
  * and the backend message as extra detail. The posted ids are validated before the write, because
- * the backend rejects an empty set or an id it cannot read.
+ * the backend rejects an empty set or an id it cannot read. A successful save answers with
+ * `success`, so the editor confirms it with the shared status line.
  */
 
 export interface ProfileActionState {
-  status: "idle" | "error";
+  status: "idle" | "error" | "success";
   code?:
     | "missingInstruments"
     | "invalidInstrument"
@@ -81,7 +82,7 @@ export async function profileAction(
 
   revalidatePath(`/${localeFrom(formData)}/dashboard/profile`);
 
-  return { status: "idle" };
+  return { status: "success" };
 }
 
 /** Locale segment of the route the form was rendered on. */

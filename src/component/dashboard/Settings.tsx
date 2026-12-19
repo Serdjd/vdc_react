@@ -5,8 +5,10 @@ import { useActionState, useId, useState } from "react";
 import { Button, DangerButton, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
+import ConfirmDialog from "@/component/ui/confirm-dialog";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import { LABEL_TEXT, TextInput } from "@/component/ui/field";
+import { StatusLine } from "@/component/ui/status-line";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type CatalogActionState, catalogAction } from "./action";
@@ -15,15 +17,60 @@ import type { CatalogSectionView, CategoryView, SettingsView } from "./view";
 /**
  * Settings: the six catalogs the backend owns, each with create, rename, deactivate and reactivate.
  *
- * Every card submits the same Server Action through one `useActionState`, so the single error banner
- * above the grid explains whichever card was rejected. Nothing is invented here: a catalog the
- * backend did not answer for renders its unavailable state instead of options.
+ * Every card submits the same Server Action through one `useActionState`, and each result carries the
+ * scope of the form that submitted, so the confirmation or the error appears beside that form alone.
+ * Deactivating asks for confirmation first; the rest of the operations submit immediately. Nothing is
+ * invented here: a catalog the backend did not answer for renders its unavailable state instead of
+ * options.
  */
 
 /** State of the page before any card was submitted. */
 const INITIAL_STATE: CatalogActionState = { status: "idle" };
 
 type FormAction = (formData: FormData) => void;
+
+/** Scope of one form: the action builds the same string from the posted fields. */
+function formScope(
+  operation: "create" | "rename" | "deactivate" | "reactivate",
+  catalog: string,
+  id?: number,
+): string {
+  return `${operation}:${catalog}:${id ?? "-"}`;
+}
+
+/** The confirmation or the error of one form, shown only when that form is the one that saved. */
+function FormFeedback({
+  state,
+  scope,
+  className = "",
+}: {
+  state: CatalogActionState;
+  scope: string;
+  className?: string;
+}) {
+  const { t } = useT("app");
+
+  if (state.scope !== scope) return null;
+
+  if (state.status === "success") {
+    return (
+      <div className={className}>
+        <StatusLine message={t("dashboard.forms.saved")} />
+      </div>
+    );
+  }
+
+  if (state.status !== "error") return null;
+
+  return (
+    <div className={className}>
+      <ErrorBanner
+        message={t(`dashboard.settings.errors.${state.code ?? "unknown"}`)}
+        detail={state.detail}
+      />
+    </div>
+  );
+}
 
 /** Fields every catalog form carries, plus the values only some operations need. */
 function HiddenFields({
@@ -57,7 +104,12 @@ export default function Settings({ view }: { view: SettingsView }) {
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
-  const [state, formAction] = useActionState(catalogAction, INITIAL_STATE);
+  const [state, formAction, pending] = useActionState(
+    catalogAction,
+    INITIAL_STATE,
+  );
+  // A new submission clears whatever the previous one left behind, whichever form it came from.
+  const feedbackState = pending ? INITIAL_STATE : state;
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,27 +122,29 @@ export default function Settings({ view }: { view: SettingsView }) {
         </p>
       </div>
 
-      <ErrorBanner
-        message={
-          state.status === "error"
-            ? t(`dashboard.settings.errors.${state.code ?? "unknown"}`)
-            : null
-        }
-        detail={state.detail}
-      />
-
       <div className="flex flex-col gap-6">
         {view.entryCatalogs.map((section) => (
           <EntryCatalogCard
             key={section.id}
             section={section}
+            state={feedbackState}
             formAction={formAction}
             lng={lng}
           />
         ))}
 
-        <CategoriesCard view={view} formAction={formAction} lng={lng} />
-        <GroupsCard view={view} formAction={formAction} lng={lng} />
+        <CategoriesCard
+          view={view}
+          state={feedbackState}
+          formAction={formAction}
+          lng={lng}
+        />
+        <GroupsCard
+          view={view}
+          state={feedbackState}
+          formAction={formAction}
+          lng={lng}
+        />
       </div>
     </div>
   );
@@ -99,10 +153,12 @@ export default function Settings({ view }: { view: SettingsView }) {
 /** One of the four catalogs that share `CatalogEntryView`. */
 function EntryCatalogCard({
   section,
+  state,
   formAction,
   lng,
 }: {
   section: CatalogSectionView;
+  state: CatalogActionState;
   formAction: FormAction;
   lng: string;
 }) {
@@ -117,6 +173,7 @@ function EntryCatalogCard({
       })}
       available={section.available}
       includesInactive={section.includesInactive}
+      state={state}
       formAction={formAction}
       lng={lng}
     >
@@ -128,6 +185,7 @@ function EntryCatalogCard({
           name={entry.name}
           active={entry.active}
           protectedEntry={entry.protected}
+          state={state}
           formAction={formAction}
           lng={lng}
         />
@@ -139,10 +197,12 @@ function EntryCatalogCard({
 /** Instrument and uniform categories: same operations plus a code and a type. */
 function CategoriesCard({
   view,
+  state,
   formAction,
   lng,
 }: {
   view: SettingsView;
+  state: CatalogActionState;
   formAction: FormAction;
   lng: string;
 }) {
@@ -157,6 +217,7 @@ function CategoriesCard({
       })}
       available={view.categoriesAvailable}
       includesInactive={view.categoriesIncludeInactive}
+      state={state}
       formAction={formAction}
       lng={lng}
     >
@@ -164,6 +225,7 @@ function CategoriesCard({
         <CategoryRow
           key={category.id}
           entry={category}
+          state={state}
           formAction={formAction}
           lng={lng}
         />
@@ -175,10 +237,12 @@ function CategoriesCard({
 /** Groups: the four catalog operations plus the read-only leader of the group. */
 function GroupsCard({
   view,
+  state,
   formAction,
   lng,
 }: {
   view: SettingsView;
+  state: CatalogActionState;
   formAction: FormAction;
   lng: string;
 }) {
@@ -193,6 +257,7 @@ function GroupsCard({
       })}
       available={view.groupsAvailable}
       includesInactive={view.groupsIncludeInactive}
+      state={state}
       formAction={formAction}
       lng={lng}
     >
@@ -204,6 +269,7 @@ function GroupsCard({
           name={group.name}
           active={group.active}
           leader={group.leader}
+          state={state}
           formAction={formAction}
           lng={lng}
         />
@@ -219,6 +285,7 @@ function CatalogCard({
   countLabel,
   available,
   includesInactive,
+  state,
   formAction,
   lng,
   children,
@@ -228,6 +295,7 @@ function CatalogCard({
   countLabel: string;
   available: boolean;
   includesInactive: boolean;
+  state: CatalogActionState;
   formAction: FormAction;
   lng: string;
   children: React.ReactNode;
@@ -268,7 +336,12 @@ function CatalogCard({
         <ul className="divide-y divide-border/60">{children}</ul>
       )}
 
-      <AddForm catalog={catalog} formAction={formAction} lng={lng} />
+      <AddForm
+        catalog={catalog}
+        state={state}
+        formAction={formAction}
+        lng={lng}
+      />
     </Card>
   );
 }
@@ -280,6 +353,7 @@ function EntryRow({
   active,
   protectedEntry = false,
   leader = null,
+  state,
   formAction,
   lng,
 }: {
@@ -289,6 +363,7 @@ function EntryRow({
   active: boolean;
   protectedEntry?: boolean;
   leader?: string | null;
+  state: CatalogActionState;
   formAction: FormAction;
   lng: string;
 }) {
@@ -296,6 +371,7 @@ function EntryRow({
   const nameId = useId();
   const formId = useId();
   const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <li className="flex flex-col gap-3 px-4 py-4 md:px-5">
@@ -343,24 +419,64 @@ function EntryRow({
           )}
 
           {active ? (
-            <form action={formAction}>
-              <HiddenFields
-                operation="deactivate"
-                catalog={catalog}
-                lng={lng}
-                id={id}
-              />
-              <DangerButton
-                label={t("dashboard.settings.deactivate")}
-                pendingLabel={t("dashboard.settings.working")}
+            <>
+              <Button
+                type="button"
+                variant="danger"
                 disabled={protectedEntry}
                 title={
                   protectedEntry
                     ? t("dashboard.settings.protectedHint")
                     : undefined
                 }
-              />
-            </form>
+                onClick={() => setConfirming(true)}
+              >
+                {t("dashboard.settings.deactivate")}
+              </Button>
+
+              {confirming && (
+                <ConfirmDialog
+                  title={t("dashboard.settings.deactivateConfirm.title", {
+                    name,
+                  })}
+                  description={
+                    <p className="text-ink-2 text-sm">
+                      {t("dashboard.settings.deactivateConfirm.body")}
+                    </p>
+                  }
+                  onCancel={() => setConfirming(false)}
+                >
+                  <form
+                    action={(formData) => {
+                      setConfirming(false);
+                      formAction(formData);
+                    }}
+                    className="flex flex-col gap-3 px-4 py-4 sm:px-5"
+                  >
+                    <HiddenFields
+                      operation="deactivate"
+                      catalog={catalog}
+                      lng={lng}
+                      id={id}
+                    />
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        type="button"
+                        onClick={() => setConfirming(false)}
+                      >
+                        {t("dashboard.forms.cancel")}
+                      </Button>
+                      <DangerButton
+                        label={t(
+                          "dashboard.settings.deactivateConfirm.confirm",
+                        )}
+                        pendingLabel={t("dashboard.settings.working")}
+                      />
+                    </div>
+                  </form>
+                </ConfirmDialog>
+              )}
+            </>
           ) : (
             <form action={formAction}>
               <HiddenFields
@@ -378,6 +494,16 @@ function EntryRow({
           )}
         </div>
       </div>
+
+      {/* Both scopes stay mounted so the line survives the revalidated row flipping active. */}
+      <FormFeedback
+        state={state}
+        scope={formScope("deactivate", catalog, id)}
+      />
+      <FormFeedback
+        state={state}
+        scope={formScope("reactivate", catalog, id)}
+      />
 
       {active && editing && (
         <form
@@ -405,6 +531,11 @@ function EntryRow({
             label={t("dashboard.settings.save")}
             pendingLabel={t("dashboard.settings.working")}
           />
+          <FormFeedback
+            state={state}
+            scope={formScope("rename", catalog, id)}
+            className="sm:col-span-2"
+          />
         </form>
       )}
     </li>
@@ -414,10 +545,12 @@ function EntryRow({
 /** One category: the entry row plus its code and the type it belongs to. */
 function CategoryRow({
   entry,
+  state,
   formAction,
   lng,
 }: {
   entry: CategoryView;
+  state: CatalogActionState;
   formAction: FormAction;
   lng: string;
 }) {
@@ -426,6 +559,7 @@ function CategoryRow({
   const nameId = useId();
   const formId = useId();
   const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <li className="flex flex-col gap-3 px-4 py-4 md:px-5">
@@ -469,18 +603,58 @@ function CategoryRow({
           )}
 
           {entry.active ? (
-            <form action={formAction}>
-              <HiddenFields
-                operation="deactivate"
-                catalog="categories"
-                lng={lng}
-                id={entry.id}
-              />
-              <DangerButton
-                label={t("dashboard.settings.deactivate")}
-                pendingLabel={t("dashboard.settings.working")}
-              />
-            </form>
+            <>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => setConfirming(true)}
+              >
+                {t("dashboard.settings.deactivate")}
+              </Button>
+
+              {confirming && (
+                <ConfirmDialog
+                  title={t("dashboard.settings.deactivateConfirm.title", {
+                    name: entry.name,
+                  })}
+                  description={
+                    <p className="text-ink-2 text-sm">
+                      {t("dashboard.settings.deactivateConfirm.body")}
+                    </p>
+                  }
+                  onCancel={() => setConfirming(false)}
+                >
+                  <form
+                    action={(formData) => {
+                      setConfirming(false);
+                      formAction(formData);
+                    }}
+                    className="flex flex-col gap-3 px-4 py-4 sm:px-5"
+                  >
+                    <HiddenFields
+                      operation="deactivate"
+                      catalog="categories"
+                      lng={lng}
+                      id={entry.id}
+                    />
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        type="button"
+                        onClick={() => setConfirming(false)}
+                      >
+                        {t("dashboard.forms.cancel")}
+                      </Button>
+                      <DangerButton
+                        label={t(
+                          "dashboard.settings.deactivateConfirm.confirm",
+                        )}
+                        pendingLabel={t("dashboard.settings.working")}
+                      />
+                    </div>
+                  </form>
+                </ConfirmDialog>
+              )}
+            </>
           ) : (
             <form action={formAction}>
               <HiddenFields
@@ -499,6 +673,16 @@ function CategoryRow({
           )}
         </div>
       </div>
+
+      {/* Both scopes stay mounted so the line survives the revalidated row flipping active. */}
+      <FormFeedback
+        state={state}
+        scope={formScope("deactivate", "categories", entry.id)}
+      />
+      <FormFeedback
+        state={state}
+        scope={formScope("reactivate", "categories", entry.id)}
+      />
 
       {entry.active && editing && (
         <form
@@ -535,6 +719,11 @@ function CategoryRow({
             label={t("dashboard.settings.save")}
             pendingLabel={t("dashboard.settings.working")}
           />
+          <FormFeedback
+            state={state}
+            scope={formScope("rename", "categories", entry.id)}
+            className="sm:col-span-3"
+          />
         </form>
       )}
     </li>
@@ -544,10 +733,12 @@ function CategoryRow({
 /** Create form at the bottom of a card; a category also asks for its code and type. */
 function AddForm({
   catalog,
+  state,
   formAction,
   lng,
 }: {
   catalog: string;
+  state: CatalogActionState;
   formAction: FormAction;
   lng: string;
 }) {
@@ -564,6 +755,11 @@ function AddForm({
       className="mt-auto flex flex-col gap-2 px-4 py-4 border-t border-border sm:flex-row sm:flex-wrap sm:items-end sm:px-5"
     >
       <HiddenFields operation="create" catalog={catalog} lng={lng} />
+      <FormFeedback
+        state={state}
+        scope={formScope("create", catalog)}
+        className="sm:basis-full"
+      />
 
       <div className="flex min-w-0 flex-col gap-1 sm:flex-[1_1_10rem]">
         <label htmlFor={nameId} className="sr-only">

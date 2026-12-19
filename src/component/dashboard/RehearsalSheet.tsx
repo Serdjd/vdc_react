@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 import { Button, SubmitButton } from "@/component/ui/button";
 import { Card } from "@/component/ui/card";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import { LABEL_TEXT } from "@/component/ui/field";
+import { StatusLine } from "@/component/ui/status-line";
 import { StatusTag, Tag, type TagTone } from "@/component/ui/tag";
 import { BAND_TIME_ZONE } from "@/lib/api/instant";
 import { useT } from "@/lib/i18n/useT";
@@ -109,11 +111,25 @@ export default function RehearsalSheet({
     rehearsalAction,
     INITIAL_STATE,
   );
+  const [attendanceSaved, setAttendanceSaved] = useState(false);
+  const [answerSaved, setAnswerSaved] = useState(false);
   // Only the rows the leader changed: an empty object is "nothing changed yet".
   const [edits, setEdits] = useState<Record<number, RehearsalMark | null>>({});
   const [correcting, setCorrecting] = useState(false);
   const titleId = useId();
   const answerTitleId = useId();
+
+  useEffect(() => {
+    setAttendanceSaved(
+      sheetState.status === "idle" && sheetState.saved === "attendance",
+    );
+  }, [sheetState]);
+
+  useEffect(() => {
+    setAnswerSaved(
+      answerState.status === "idle" && answerState.saved === "response",
+    );
+  }, [answerState]);
 
   if (detail === null) {
     return (
@@ -321,9 +337,19 @@ export default function RehearsalSheet({
     <div className="flex flex-col gap-6">
       <Card as="section" aria-labelledby={titleId} className="overflow-hidden">
         <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:px-5">
-          <Heading id={titleId} className="text-ink text-xl font-semibold">
-            {detail.title}
-          </Heading>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <Heading id={titleId} className="text-ink text-xl font-semibold">
+              {detail.title}
+            </Heading>
+            {mayMark && (
+              <Link
+                href={`/${lng}/dashboard/rehearsals/${detail.id}/edit`}
+                className="text-green inline-flex min-h-11 items-center rounded px-1 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+              >
+                {t("dashboard.rehearsals.edit")}
+              </Link>
+            )}
+          </div>
           {detail.comment && (
             <p className="text-ink-2 text-sm">{detail.comment}</p>
           )}
@@ -452,7 +478,11 @@ export default function RehearsalSheet({
             )}
 
             {editable ? (
-              <form action={sheetAction} className="flex flex-col">
+              <form
+                action={sheetAction}
+                onSubmit={() => setAttendanceSaved(false)}
+                className="flex flex-col"
+              >
                 <input type="hidden" name="operation" value="attendance" />
                 <input type="hidden" name="lng" value={lng} />
                 <input type="hidden" name="id" value={detail.id} />
@@ -505,6 +535,13 @@ export default function RehearsalSheet({
                         : t("dashboard.rehearsals.panel.actions.discard")}
                     </Button>
                   </div>
+                  <StatusLine
+                    message={
+                      attendanceSaved
+                        ? t("dashboard.rehearsals.attendance.saved")
+                        : null
+                    }
+                  />
                   <p
                     className={`text-xs ${propose || correcting ? "text-ochre" : "text-ink-2"}`}
                   >
@@ -588,7 +625,11 @@ export default function RehearsalSheet({
 
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {(["CONFIRMED", "DENIED"] as const).map((answer) => (
-              <form key={answer} action={answerAction}>
+              <form
+                key={answer}
+                action={answerAction}
+                onSubmit={() => setAnswerSaved(false)}
+              >
                 <input type="hidden" name="operation" value="respond" />
                 <input type="hidden" name="lng" value={lng} />
                 <input type="hidden" name="id" value={detail.id} />
@@ -606,6 +647,11 @@ export default function RehearsalSheet({
               </form>
             ))}
           </div>
+          <StatusLine
+            message={
+              answerSaved ? t("dashboard.rehearsals.answer.saved") : null
+            }
+          />
         </Card>
       )}
     </div>

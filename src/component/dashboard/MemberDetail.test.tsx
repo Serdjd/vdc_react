@@ -1,17 +1,25 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
 import MemberDetail from "./MemberDetail";
+import type { MemberActionState } from "./member-action";
 import type { MemberDetailView, MemberFormOptions } from "./view";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ lng: "es" }),
 }));
 
-vi.mock("./member-action", () => ({
-  memberAction: vi.fn(async () => ({ status: "idle" })),
-}));
+const memberAction = vi.hoisted(() =>
+  vi.fn(
+    async (
+      _state: MemberActionState,
+      _formData: FormData,
+    ): Promise<MemberActionState> => ({ status: "idle" }),
+  ),
+);
+
+vi.mock("./member-action", () => ({ memberAction }));
 
 const MEMBER: MemberDetailView = {
   id: 3,
@@ -61,6 +69,11 @@ function chipIds(scope: HTMLElement): number[] {
 
 beforeAll(async () => {
   await i18nReady;
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  memberAction.mockImplementation(async () => ({ status: "idle" }));
 });
 
 describe("MemberDetail read mode", () => {
@@ -119,5 +132,55 @@ describe("MemberDetail tags", () => {
       }),
     );
     expect(within(card).queryByRole("button", { name: /Quitar/ })).toBeNull();
+  });
+});
+
+describe("MemberDetail edit feedback", () => {
+  /** Opens the edit form and submits it unchanged. */
+  async function submitEdit(
+    card: HTMLElement,
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await user.click(
+      within(card).getByRole("button", {
+        name: i18n.t("dashboard.forms.edit"),
+      }),
+    );
+    await user.click(
+      within(card).getByRole("button", {
+        name: i18n.t("dashboard.forms.member.edit"),
+      }),
+    );
+  }
+
+  it("confirms the saved member in the edit card", async () => {
+    const user = userEvent.setup();
+    memberAction.mockResolvedValueOnce({ status: "success", scope: "update" });
+    renderWithI18n(<MemberDetail member={MEMBER} options={OPTIONS} />);
+    const card = editCard();
+    await submitEdit(card, user);
+
+    expect(await within(card).findByRole("status")).toHaveTextContent(
+      i18n.t("dashboard.forms.saved"),
+    );
+    expect(memberAction).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
+  it("shows a failed save's error inside the edit card", async () => {
+    const user = userEvent.setup();
+    memberAction.mockResolvedValueOnce({
+      status: "error",
+      code: "invalid",
+      detail: "no vale",
+      scope: "update",
+    });
+    renderWithI18n(<MemberDetail member={MEMBER} options={OPTIONS} />);
+    const card = editCard();
+    await submitEdit(card, user);
+
+    const alert = await within(card).findByRole("alert");
+    expect(alert).toHaveTextContent(i18n.t("dashboard.forms.errors.invalid"));
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 });

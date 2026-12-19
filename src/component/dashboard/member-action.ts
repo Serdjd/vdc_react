@@ -12,11 +12,14 @@ import { languages } from "@/lib/i18n/setting";
  * The list creates a member and the detail page edits one, and both submit the same
  * `PersonUpsertRequest`, so a single hidden `operation` field picks the endpoint. Like the settings
  * action it never throws for a rejected write: the form state carries a stable code the client
- * translates, and the backend message is only extra detail.
+ * translates, and the backend message is only extra detail. Every result echoes the scope of the
+ * form that submitted, so the page shows the confirmation or the error beside that form alone.
  */
 
 export interface MemberActionState {
-  status: "idle" | "error";
+  status: "idle" | "error" | "success";
+  /** The form that submitted: the operation it named. */
+  scope?: string;
   code?:
     | "missingName"
     | "missingGroup"
@@ -86,52 +89,65 @@ export async function memberAction(
   formData: FormData,
 ): Promise<MemberActionState> {
   const operation = readField(formData, "operation");
+  const scope = operation;
 
-  if (!isOperation(operation)) return failure("unknown");
+  if (!isOperation(operation)) return failure("unknown", undefined, scope);
 
   if (operation === "create") {
     // A new member has nothing to preserve: its sections are always rendered, so an unreadable
     // catalog simply means the member is created without those values.
-    const created = readPerson(formData, EMPTY_CURRENT);
+    const created = readPerson(formData, EMPTY_CURRENT, scope);
 
     if (!created.ok) return created.state;
 
-    return perform(async () => (await createPerson(created.body)).id, formData);
+    return perform(
+      async () => (await createPerson(created.body)).id,
+      formData,
+      scope,
+    );
   }
 
   const personId = readId(formData, "id");
 
-  if (personId === null) return failure("missingId");
+  if (personId === null) return failure("missingId", undefined, scope);
 
   const current = await currentValues(personId, formData);
 
-  if (current === null) return failure("backend");
+  if (current === null) return failure("backend", undefined, scope);
 
-  const person = readPerson(formData, current);
+  const person = readPerson(formData, current, scope);
 
   if (!person.ok) return person.state;
 
-  return perform(async () => {
-    await updatePerson(personId, person.body);
+  return perform(
+    async () => {
+      await updatePerson(personId, person.body);
 
-    return personId;
-  }, formData);
+      return personId;
+    },
+    formData,
+    scope,
+  );
 }
 
 /** The upsert body the form describes, or the code that rejects it. */
 function readPerson(
   formData: FormData,
   current: CurrentValues,
+  scope: string,
 ):
   | { ok: true; body: PersonUpsertRequest }
   | { ok: false; state: MemberActionState } {
   const fullName = readField(formData, "fullName");
 
-  if (!fullName) return { ok: false, state: failure("missingName") };
+  if (!fullName)
+    return { ok: false, state: failure("missingName", undefined, scope) };
 
   const groupId = readId(formData, "groupId");
 
-  if (groupId === null) return { ok: false, state: failure("missingGroup") };
+  if (groupId === null) {
+    return { ok: false, state: failure("missingGroup", undefined, scope) };
+  }
 
   // A section that did not render (its catalog could not be read) carries no marker, and the
   // posted ids say nothing about what the member already had: those values are kept instead of
@@ -144,7 +160,7 @@ function readPerson(
     : current.playedInstrumentTypeIds;
 
   if (tagIds === null || playedInstrumentTypeIds === null) {
-    return { ok: false, state: failure("unknown") };
+    return { ok: false, state: failure("unknown", undefined, scope) };
   }
 
   return {
@@ -165,21 +181,23 @@ function readPerson(
 async function perform(
   write: () => Promise<number>,
   formData: FormData,
+  scope: string,
 ): Promise<MemberActionState> {
   let personId: number;
 
   try {
     personId = await write();
   } catch (error) {
-    if (isApiError(error)) return failure(failureCodeFor(error), error.message);
+    if (isApiError(error))
+      return failure(failureCodeFor(error), error.message, scope);
 
     console.error("[dashboard] the backend did not answer", error);
-    return failure("offline");
+    return failure("offline", undefined, scope);
   }
 
   revalidateMembers(formData, personId);
 
-  return { status: "idle" };
+  return { status: "success", scope };
 }
 
 /** Revalidates the members list and the detail the form came from. */
@@ -192,9 +210,10 @@ function revalidateMembers(formData: FormData, personId: number): void {
 
 function failure(
   code: NonNullable<MemberActionState["code"]>,
-  detail?: string,
+  detail: string | undefined,
+  scope: string,
 ): MemberActionState {
-  return { status: "error", code, detail };
+  return { status: "error", code, detail, scope };
 }
 
 function readField(formData: FormData, name: string): string {

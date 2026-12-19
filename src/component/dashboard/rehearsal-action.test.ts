@@ -135,8 +135,42 @@ describe("rehearsalAction · attendance against a stale sheet", () => {
     const state = await rehearsalAction(INITIAL, attendanceForm("ATTENDED"));
 
     expect(state.status).toBe("idle");
+    expect(state.saved).toBe("attendance");
     expect(endpoints.takeAttendance).toHaveBeenCalledWith(7, [
       { personId: 1, attendance: "ATTENDED" },
     ]);
+  });
+});
+
+describe("rehearsalAction · saved markers", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    endpoints.respondToRehearsal.mockResolvedValue(undefined);
+    endpoints.takeAttendance.mockResolvedValue(undefined);
+  });
+
+  it("marks a successful answer as saved", async () => {
+    const form = new FormData();
+    form.set("operation", "respond");
+    form.set("lng", "es");
+    form.set("id", "7");
+    form.set("response", "CONFIRMED");
+
+    const state = await rehearsalAction(INITIAL, form);
+
+    expect(state.status).toBe("idle");
+    expect(state.saved).toBe("response");
+    expect(endpoints.respondToRehearsal).toHaveBeenCalledWith(7, {
+      response: "CONFIRMED",
+    });
+  });
+
+  it("does not mark other writes as saved", async () => {
+    endpoints.addRehearsalMembers.mockResolvedValue(undefined);
+
+    const state = await rehearsalAction(INITIAL, convocationForm([11], []));
+
+    expect(state.status).toBe("idle");
+    expect(state.saved).toBeUndefined();
   });
 });

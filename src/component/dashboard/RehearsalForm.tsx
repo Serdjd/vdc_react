@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { type ReactNode, useActionState, useEffect, useId } from "react";
+import {
+  type ReactNode,
+  useActionState,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import { useFormStatus } from "react-dom";
 import {
   Button,
@@ -11,6 +17,7 @@ import {
 } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
+import { ConfirmDialog } from "@/component/ui/confirm-dialog";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import { Field, TextArea, TextInput } from "@/component/ui/field";
 import TagEditor from "@/component/ui/TagEditor";
@@ -155,6 +162,7 @@ export default function RehearsalForm({
     rehearsalAction,
     INITIAL_STATE,
   );
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const titleId = useId();
   const commentId = useId();
@@ -452,9 +460,50 @@ export default function RehearsalForm({
 
             <ErrorBanner message={stateBanner} detail={stateMove.detail} />
 
-            <Transitions state={edit.state} />
+            <Transitions
+              state={edit.state}
+              onCancelRequest={() => setConfirmCancel(true)}
+            />
           </form>
         </Card>
+      )}
+
+      {edit !== null && confirmCancel && (
+        <ConfirmDialog
+          title={t("dashboard.rehearsals.form.state.cancelConfirm.title")}
+          description={
+            <p className="text-ink-2 text-sm">
+              {t("dashboard.rehearsals.form.state.cancelConfirm.body")}
+            </p>
+          }
+          onCancel={() => setConfirmCancel(false)}
+        >
+          <form
+            action={(formData) => {
+              setConfirmCancel(false);
+              moveAction(formData);
+            }}
+            className="flex flex-col gap-3 px-4 py-4 sm:px-5"
+          >
+            <input type="hidden" name="operation" value="state" />
+            <input type="hidden" name="lng" value={lng} />
+            <input type="hidden" name="id" value={edit.id} />
+            <input type="hidden" name="state" value="CANCELLED" />
+
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" onClick={() => setConfirmCancel(false)}>
+                {t("dashboard.forms.cancel")}
+              </Button>
+              <SubmitButton
+                label={t(
+                  "dashboard.rehearsals.form.state.cancelConfirm.confirm",
+                )}
+                pendingLabel={t("dashboard.forms.working")}
+                variant="danger"
+              />
+            </div>
+          </form>
+        </ConfirmDialog>
       )}
     </div>
   );
@@ -480,24 +529,44 @@ function LockedFields({ children }: { children: ReactNode }) {
 }
 
 /** The buttons a rehearsal in that state may move to. */
-function Transitions({ state }: { state: RehearsalState }) {
+function Transitions({
+  state,
+  onCancelRequest,
+}: {
+  state: RehearsalState;
+  onCancelRequest: () => void;
+}) {
   const { t } = useT("app");
   const { pending } = useFormStatus();
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {TRANSITIONS[state].map((transition) => (
-        <Button
-          key={transition.target}
-          type="submit"
-          name="state"
-          value={transition.target}
-          variant={transition.variant}
-          disabled={pending}
-        >
-          {t(`dashboard.rehearsals.form.state.${transition.label}`)}
-        </Button>
-      ))}
+      {TRANSITIONS[state].map((transition) => {
+        const destructive = transition.target === "CANCELLED";
+
+        return destructive ? (
+          <Button
+            key={transition.target}
+            type="button"
+            variant={transition.variant}
+            disabled={pending}
+            onClick={onCancelRequest}
+          >
+            {t(`dashboard.rehearsals.form.state.${transition.label}`)}
+          </Button>
+        ) : (
+          <Button
+            key={transition.target}
+            type="submit"
+            name="state"
+            value={transition.target}
+            variant={transition.variant}
+            disabled={pending}
+          >
+            {t(`dashboard.rehearsals.form.state.${transition.label}`)}
+          </Button>
+        );
+      })}
     </div>
   );
 }

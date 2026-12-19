@@ -8,6 +8,7 @@ import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import { Field, LABEL_TEXT, TextInput } from "@/component/ui/field";
+import { StatusLine } from "@/component/ui/status-line";
 import TagEditor from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
@@ -92,7 +93,13 @@ export default function MemberDetail({
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
-  const [state, formAction] = useActionState(memberAction, INITIAL_STATE);
+  const [state, formAction, pending] = useActionState(
+    memberAction,
+    INITIAL_STATE,
+  );
+  // A new submission clears whatever the previous one left behind, and only the edit form
+  // (the one this page owns) reads its confirmation or its error.
+  const feedback = !pending && state.scope === "update" ? state : INITIAL_STATE;
   // The detail card opens read-only: the fields are mounted only while the Edit button is pressed.
   const [editing, setEditing] = useState(false);
 
@@ -185,11 +192,18 @@ export default function MemberDetail({
           <>
             <ErrorBanner
               message={
-                state.status === "error"
-                  ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+                feedback.status === "error"
+                  ? t(`dashboard.forms.errors.${feedback.code ?? "unknown"}`)
                   : null
               }
-              detail={state.detail}
+              detail={feedback.detail}
+            />
+            <StatusLine
+              message={
+                feedback.status === "success"
+                  ? t("dashboard.forms.saved")
+                  : null
+              }
             />
 
             <form

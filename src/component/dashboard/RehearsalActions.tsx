@@ -12,8 +12,10 @@ import {
 } from "react";
 import { Button, SubmitButton } from "@/component/ui/button";
 import { Card } from "@/component/ui/card";
+import { ConfirmDialog } from "@/component/ui/confirm-dialog";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import { LABEL_TEXT, SearchField } from "@/component/ui/field";
+import { StatusLine } from "@/component/ui/status-line";
 import { StatusTag, Tag, type TagTone } from "@/component/ui/tag";
 import { BAND_TIME_ZONE } from "@/lib/api/instant";
 import { useT } from "@/lib/i18n/useT";
@@ -105,7 +107,6 @@ export default function RehearsalActions({
   );
 
   const convocationTitleId = useId();
-  const deleteTitleId = useId();
   const searchId = useId();
 
   const agenda = `/${lng}/dashboard/rehearsals`;
@@ -179,9 +180,7 @@ export default function RehearsalActions({
       </div>
 
       {applied !== null && (
-        <output className="text-ok text-xs font-medium">
-          {deltaText(t, applied.added, applied.removed)}
-        </output>
+        <StatusLine message={deltaText(t, applied.added, applied.removed)} />
       )}
 
       {open === "convocation" && (
@@ -288,38 +287,53 @@ export default function RehearsalActions({
                   }))}
                 />
 
-                <PeopleList
-                  heading={t("dashboard.rehearsals.convocation.available")}
-                  columnPerson={t("dashboard.rehearsals.panel.columns.person")}
-                  count={available.length}
-                  shown={
-                    needle === ""
-                      ? null
-                      : t("dashboard.rehearsals.convocation.shown", {
-                          shown: availableRows.length,
-                          total: available.length,
-                        })
-                  }
-                  entries={availableRows.map((option) => ({
-                    key: `candidate-${option.id}`,
-                    name: option.label,
-                    detail: null,
-                    control: (
-                      <Button
-                        type="button"
-                        aria-pressed={added.includes(option.id)}
-                        aria-label={t(
-                          "dashboard.rehearsals.convocation.addLabel",
-                          { name: option.label },
-                        )}
-                        className={ROW_CONTROL}
-                        onClick={() => toggle(added, setAdded, option.id)}
-                      >
-                        <PlusIcon />
-                      </Button>
-                    ),
-                  }))}
-                />
+                {candidates === null ? (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-baseline justify-between gap-2 border-b border-border pb-1">
+                      <h3 className={LABEL_TEXT}>
+                        {t("dashboard.rehearsals.convocation.available")}
+                      </h3>
+                    </div>
+                    <p className="py-4 text-center text-ink-2 text-sm">
+                      {t("dashboard.rehearsals.convocation.unavailable")}
+                    </p>
+                  </div>
+                ) : (
+                  <PeopleList
+                    heading={t("dashboard.rehearsals.convocation.available")}
+                    columnPerson={t(
+                      "dashboard.rehearsals.panel.columns.person",
+                    )}
+                    count={available.length}
+                    shown={
+                      needle === ""
+                        ? null
+                        : t("dashboard.rehearsals.convocation.shown", {
+                            shown: availableRows.length,
+                            total: available.length,
+                          })
+                    }
+                    entries={availableRows.map((option) => ({
+                      key: `candidate-${option.id}`,
+                      name: option.label,
+                      detail: null,
+                      control: (
+                        <Button
+                          type="button"
+                          aria-pressed={added.includes(option.id)}
+                          aria-label={t(
+                            "dashboard.rehearsals.convocation.addLabel",
+                            { name: option.label },
+                          )}
+                          className={ROW_CONTROL}
+                          onClick={() => toggle(added, setAdded, option.id)}
+                        >
+                          <PlusIcon />
+                        </Button>
+                      ),
+                    }))}
+                  />
+                )}
               </>
             )}
           </div>
@@ -389,16 +403,15 @@ export default function RehearsalActions({
       )}
 
       {open === "delete" && (
-        <Sheet titleId={deleteTitleId} onClose={() => setOpen(null)}>
-          <div className="flex flex-col gap-1 border-b border-border px-4 py-4 sm:px-5">
-            <h2 id={deleteTitleId} className="text-ink text-lg font-semibold">
-              {t("dashboard.rehearsals.remove.title")}
-            </h2>
+        <ConfirmDialog
+          title={t("dashboard.rehearsals.remove.title")}
+          description={
             <p className="text-danger text-sm">
               {t("dashboard.rehearsals.remove.warning")}
             </p>
-          </div>
-
+          }
+          onCancel={() => setOpen(null)}
+        >
           <div className="flex flex-col gap-3 px-4 py-4 sm:px-5">
             <div className="flex flex-col gap-1 rounded-card border border-border bg-canvas px-4 py-3">
               <p className="text-ink text-sm font-semibold">{detail.title}</p>
@@ -459,7 +472,7 @@ export default function RehearsalActions({
               />
             </div>
           </form>
-        </Sheet>
+        </ConfirmDialog>
       )}
     </Card>
   );

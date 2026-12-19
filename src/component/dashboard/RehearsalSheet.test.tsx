@@ -1,8 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
 import RehearsalSheet from "./RehearsalSheet";
+import { type RehearsalActionState, rehearsalAction } from "./rehearsal-action";
 import type {
   RehearsalDetailView,
   RehearsalFace,
@@ -17,6 +18,13 @@ vi.mock("next/navigation", () => ({
 vi.mock("./rehearsal-action", () => ({
   rehearsalAction: vi.fn(async () => ({ status: "idle" })),
 }));
+
+beforeEach(() => {
+  vi.mocked(rehearsalAction).mockReset();
+  vi.mocked(rehearsalAction).mockImplementation(async () => ({
+    status: "idle",
+  }));
+});
 
 /** 19:30 in the band's timezone, the hour the header has to print. */
 const DATE = "2026-03-14T18:30:00Z";
@@ -621,5 +629,119 @@ describe("RehearsalSheet header", () => {
     expect(
       screen.getByText(t("dashboard.rehearsals.unavailable")),
     ).toBeInTheDocument();
+  });
+});
+
+describe("RehearsalSheet edit link", () => {
+  it("links to the edit screen when the viewer may mark", () => {
+    renderWithI18n(<RehearsalSheet detail={detailFor({ face: "preview" })} />);
+
+    expect(
+      screen.getByRole("link", { name: t("dashboard.rehearsals.edit") }),
+    ).toHaveAttribute("href", "/es/dashboard/rehearsals/7/edit");
+  });
+
+  it("hides the edit link when the viewer may not mark", () => {
+    renderWithI18n(
+      <RehearsalSheet
+        detail={detailFor({ face: "preview", mayMark: false })}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("link", { name: t("dashboard.rehearsals.edit") }),
+    ).toBeNull();
+  });
+});
+
+describe("RehearsalSheet save feedback", () => {
+  it("confirms a saved attendance and clears it on the next submit", async () => {
+    const user = userEvent.setup();
+    vi.mocked(rehearsalAction).mockResolvedValueOnce({
+      status: "idle",
+      rehearsalId: 7,
+      saved: "attendance",
+    });
+
+    renderWithI18n(<RehearsalSheet detail={detailFor({ face: "live" })} />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.panel.actions.save"),
+      }),
+    );
+
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent(
+      t("dashboard.rehearsals.attendance.saved"),
+    );
+
+    let resolveNext!: (state: RehearsalActionState) => void;
+    vi.mocked(rehearsalAction).mockImplementationOnce(
+      () =>
+        new Promise<RehearsalActionState>((resolve) => {
+          resolveNext = resolve;
+        }),
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.panel.actions.save"),
+      }),
+    );
+    await waitFor(() => expect(resolveNext).toBeTypeOf("function"));
+
+    expect(screen.queryByRole("status")).toBeNull();
+
+    await act(async () => {
+      resolveNext({ status: "error", code: "invalidMarks" });
+    });
+    await screen.findByText(t("dashboard.rehearsals.action.invalidMarks"));
+  });
+
+  it("confirms a saved answer and clears it on the next submit", async () => {
+    const user = userEvent.setup();
+    vi.mocked(rehearsalAction).mockResolvedValueOnce({
+      status: "idle",
+      rehearsalId: 7,
+      saved: "response",
+    });
+
+    renderWithI18n(
+      <RehearsalSheet
+        detail={detailFor({ face: "preview", convoked: true })}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.answer.cardConfirm"),
+      }),
+    );
+
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent(t("dashboard.rehearsals.answer.saved"));
+
+    let resolveNext!: (state: RehearsalActionState) => void;
+    vi.mocked(rehearsalAction).mockImplementationOnce(
+      () =>
+        new Promise<RehearsalActionState>((resolve) => {
+          resolveNext = resolve;
+        }),
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: t("dashboard.rehearsals.answer.cardDecline"),
+      }),
+    );
+    await waitFor(() => expect(resolveNext).toBeTypeOf("function"));
+
+    expect(screen.queryByRole("status")).toBeNull();
+
+    await act(async () => {
+      resolveNext({ status: "error", code: "missingResponse" });
+    });
+    await screen.findByText(t("dashboard.rehearsals.action.missingResponse"));
   });
 });

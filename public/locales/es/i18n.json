@@ -246,6 +246,7 @@
     },
     "forms": {
       "working": "Guardando…",
+      "saved": "Guardado.",
       "errors": {
         "missingName": "Escribe un nombre.",
         "missingCategory": "Elige la categoría del artículo.",
@@ -301,6 +302,11 @@
         "assign": "Asignar",
         "returnTitle": "Devolver al depósito",
         "returnAction": "Devolver",
+        "returnConfirm": {
+          "title": "¿Devolver al depósito?",
+          "body": "El artículo queda libre y disponible para asignarlo a otra persona.",
+          "confirm": "Sí, devolver"
+        },
         "holderUnknown": "El artículo figura a nombre de {{name}}, que no tiene ficha de miembro: no podemos devolverlo desde aquí.",
         "statusTitle": "Cambiar estado",
         "status": "Estado",
@@ -373,6 +379,11 @@
       "typePlaceholder": "Elige un tipo",
       "renameLabel": "Nuevo nombre para {{name}}",
       "deactivate": "Desactivar",
+      "deactivateConfirm": {
+        "title": "¿Desactivar «{{name}}»?",
+        "body": "Deja de aparecer al crear o editar artículos y miembros. Puedes reactivarlo cuando quieras.",
+        "confirm": "Sí, desactivar"
+      },
       "reactivate": "Reactivar",
       "protected": "Protegido",
       "protectedHint": "Este elemento está protegido: el servidor no permite desactivarlo.",
@@ -431,6 +442,7 @@
       "title": "Ensayos",
       "subtitle": "El mes y la lista del día elegido.",
       "create": "Crear ensayo",
+      "edit": "Editar",
       "openLocation": "Abrir la ubicación en la app de mapas",
       "markLabel": "Asistencia de {{name}}",
       "unavailable": "No pudimos cargar los ensayos ahora.",
@@ -449,7 +461,8 @@
       "attendance": {
         "ATTENDED": "Asistió",
         "MISSES": "Faltó",
-        "PENDING": "Sin marcar"
+        "PENDING": "Sin marcar",
+        "saved": "Asistencia guardada."
       },
       "month": {
         "previous": "Mes anterior",
@@ -603,7 +616,12 @@
           "start": "Iniciar ensayo",
           "close": "Cerrar y registrar",
           "cancel": "Cancelar el ensayo",
-          "reopen": "Reabrir ensayo"
+          "reopen": "Reabrir ensayo",
+          "cancelConfirm": {
+            "title": "¿Cancelar el ensayo?",
+            "body": "El ensayo queda cancelado hasta que lo reabras. No se registra la asistencia.",
+            "confirm": "Sí, cancelar el ensayo"
+          }
         },
         "datePlaceholder": "dd/mm/aaaa",
         "timePlaceholder": "hh:mm",
@@ -625,6 +643,7 @@
         "searchPlaceholder": "Buscar por nombre o teléfono…",
         "invited": "Convocadas",
         "available": "Se pueden sumar",
+        "unavailable": "No pudimos cargar quién se puede sumar ahora.",
         "groups_one": "{{count}} sección",
         "groups_other": "{{count}} secciones",
         "shown": "Se muestran {{shown}} de {{total}} · el resto sigue en la lista.",
@@ -652,6 +671,7 @@
         "cardConfirm": "Confirmo que voy",
         "cardDecline": "No puedo ir",
         "label": "Tu asistencia",
+        "saved": "Respuesta guardada.",
         "note": "Tu respuesta se guarda al instante. Puedes cambiarla hasta que el líder pase lista.",
         "restNote": "El resto de la lista la lleva quien dirige el ensayo.",
         "registered": "Registrada por el líder el {{date}} a las {{time}}.",

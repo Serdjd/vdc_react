@@ -322,6 +322,33 @@ describe("RehearsalAgenda day list", () => {
     // The sheet paints its roster twice — rows below md, a table from md up.
     expect(screen.getAllByText("Marta Alcaraz")).toHaveLength(2);
   });
+
+  it("shows the embedded sheet from md up instead of hiding it until xl", () => {
+    renderAgenda();
+
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: OPEN.title,
+    });
+    const wrapper = heading.closest(".md\\:block");
+
+    expect(wrapper).not.toBeNull();
+    expect(wrapper).toHaveClass("hidden", "md:block");
+    expect(wrapper).not.toHaveClass("xl:block");
+  });
+
+  it("offers the edit link on the embedded sheet when the viewer may mark", () => {
+    renderAgenda({
+      detail: {
+        ...DETAIL,
+        viewer: { ...DETAIL.viewer, mayMark: true },
+      },
+    });
+
+    expect(
+      screen.getByRole("link", { name: t("dashboard.rehearsals.edit") }),
+    ).toHaveAttribute("href", `/es/dashboard/rehearsals/${OPEN.id}/edit`);
+  });
 });
 
 describe("RehearsalAgenda empty states", () => {
