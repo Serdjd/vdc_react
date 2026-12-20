@@ -6,11 +6,13 @@ import type {
 import {
   type InventoryItemResponse,
   items,
+  type MemberProfileResponse,
+  memberProfile,
   type PersonResponseDto,
   people,
   person,
 } from "@/lib/api";
-import { RENDER_SAFE, renderRead } from "./reads";
+import { quietRead, RENDER_SAFE, renderRead } from "./reads";
 import { toInventoryRow } from "./rows";
 
 /**
@@ -37,24 +39,49 @@ export async function memberRows(next: string): Promise<MemberRow[] | null> {
   );
 }
 
-/** One member plus the items they hold, or `null` when the backend does not answer. */
+/**
+ * One member plus the items they hold and their rehearsal attendance, or `null` when the backend
+ * does not answer.
+ *
+ * The attendance comes from the member profile reader and degrades to `null` on its own: a profile
+ * the backend cannot answer for hides the statistics card without taking the rest of the detail
+ * down with it.
+ */
 export async function memberDetail(
   id: number,
   next: string,
 ): Promise<MemberDetailView | null> {
   return renderRead(
     async () => {
-      const [record, itemList] = await Promise.all([
+      const [record, itemList, profile] = await Promise.all([
         person(id, RENDER_SAFE),
         items(RENDER_SAFE),
+        quietRead(() => memberProfile(id, RENDER_SAFE), next),
       ]);
       const held = itemsOf(record, itemList.map(toInventoryRow));
 
-      return { ...toMemberRow(record, held), held };
+      return {
+        ...toMemberRow(record, held),
+        held,
+        attendance: attendanceOf(profile),
+      };
     },
     next,
     `could not load member ${id}`,
   );
+}
+
+/** The attendance years the profile paints, or `null` when the profile read failed. */
+function attendanceOf(
+  profile: MemberProfileResponse | null,
+): MemberDetailView["attendance"] {
+  if (profile === null) return null;
+
+  return (profile.attendance ?? []).map((year) => ({
+    year: year.year,
+    convoked: year.convoked,
+    attended: year.attended,
+  }));
 }
 
 function withHoldings(
@@ -94,6 +121,7 @@ function toMemberRow(
     id: member.id,
     name: member.fullName,
     phone: member.phone ?? null,
+    photoPath: member.photoPath ?? null,
     federated: member.federated,
     group: member.groupName,
     tags: (member.tags ?? []).map((tag) => tag.name),

@@ -7,37 +7,30 @@ import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
 import { ErrorBanner } from "@/component/ui/error-banner";
-import { Field, LABEL_TEXT } from "@/component/ui/field";
+import { Field, LABEL_TEXT, TextInput } from "@/component/ui/field";
 import { StatusLine } from "@/component/ui/status-line";
 import { Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
+import AttendanceCard from "./AttendanceCard";
+import { type PhotoActionState, photoAction } from "./photo-action";
 import { type ProfileActionState, profileAction } from "./profile-action";
 import {
-  initials,
-  type Option,
-  optionLabel,
-  type ProfileAttendanceView,
-  type ProfileView,
-} from "./view";
+  type ProfileDetailsActionState,
+  profileDetailsAction,
+} from "./profile-details-action";
+import { initials, type Option, optionLabel, type ProfileView } from "./view";
 
 /** State of the page before the form was submitted. */
 const INITIAL_STATE: ProfileActionState = { status: "idle" };
 
-/** What the statistics paint when there is nothing to divide. */
+/** State of the photo form before it was submitted. */
+const PHOTO_INITIAL_STATE: PhotoActionState = { status: "idle" };
+
+/** State of the personal-details form before it was submitted. */
+const DETAILS_INITIAL_STATE: ProfileDetailsActionState = { status: "idle" };
+
+/** What the personal-details fields paint when the backend reported nothing. */
 const NONE = "—";
-
-/** The year the statistics card paints: the most recent one the backend reported. */
-function latestAttendance(
-  entries: ProfileAttendanceView[],
-): ProfileAttendanceView | null {
-  let latest: ProfileAttendanceView | null = null;
-
-  for (const entry of entries) {
-    if (latest === null || entry.year > latest.year) latest = entry;
-  }
-
-  return latest;
-}
 
 function PencilIcon() {
   return (
@@ -319,6 +312,169 @@ function PlayedInstrumentsEditor({
   );
 }
 
+/** The one read-only field of the personal-details description list. */
+function PersonalField({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <dt className={LABEL_TEXT}>{label}</dt>
+      <dd className="text-ink text-sm">{value || NONE}</dd>
+    </div>
+  );
+}
+
+/**
+ * The photo upload of the profile header.
+ *
+ * It owns its `useActionState`, so a failed upload's banner or a save's confirmation stays with the
+ * form that submitted it.
+ */
+function PhotoForm({ lng }: { lng: string }) {
+  const { t } = useT("app");
+  const fileId = useId();
+  const [state, formAction, pending] = useActionState(
+    photoAction,
+    PHOTO_INITIAL_STATE,
+  );
+
+  return (
+    <form action={formAction} className="flex flex-col gap-2">
+      <input type="hidden" name="lng" value={lng} />
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={fileId} className={LABEL_TEXT}>
+          {t("dashboard.profile.changePhoto")}
+        </label>
+        <input
+          id={fileId}
+          name="image"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="max-w-full text-sm text-ink-2"
+        />
+        <SubmitButton
+          label={t("dashboard.profile.uploadPhoto")}
+          pendingLabel={t("dashboard.forms.working")}
+        />
+      </div>
+      <ErrorBanner
+        message={
+          !pending && state.status === "error"
+            ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+            : null
+        }
+        detail={!pending ? state.detail : undefined}
+      />
+      <StatusLine
+        message={
+          !pending && state.status === "success"
+            ? t("dashboard.forms.saved")
+            : null
+        }
+      />
+    </form>
+  );
+}
+
+/**
+ * The inline editor of the member's own name, phone and email.
+ *
+ * It owns its `useActionState` and the card mounts it only while the pencil button is pressed, so a
+ * failed save closes without leaving its error banner behind for the next time the editor opens.
+ */
+function PersonalDetailsEditor({
+  formId,
+  lng,
+  profile,
+  onCancel,
+}: {
+  formId: string;
+  lng: string;
+  profile: ProfileView;
+  onCancel: () => void;
+}) {
+  const { t } = useT("app");
+  const nameId = useId();
+  const phoneId = useId();
+  const emailId = useId();
+  const [state, formAction, pending] = useActionState(
+    profileDetailsAction,
+    DETAILS_INITIAL_STATE,
+  );
+
+  return (
+    <>
+      <ErrorBanner
+        message={
+          !pending && state.status === "error"
+            ? t(`dashboard.forms.errors.${state.code ?? "unknown"}`)
+            : null
+        }
+        detail={!pending ? state.detail : undefined}
+      />
+
+      <StatusLine
+        message={
+          !pending && state.status === "success"
+            ? t("dashboard.forms.saved")
+            : null
+        }
+      />
+
+      <form id={formId} action={formAction} className="flex flex-col gap-3">
+        <input type="hidden" name="lng" value={lng} />
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field id={nameId} label={t("dashboard.forms.member.name")}>
+            <TextInput
+              id={nameId}
+              name="fullName"
+              required
+              maxLength={120}
+              defaultValue={profile.fullName}
+            />
+          </Field>
+
+          <Field id={phoneId} label={t("dashboard.forms.member.phone")}>
+            <TextInput
+              id={phoneId}
+              name="phone"
+              required
+              maxLength={12}
+              inputMode="tel"
+              defaultValue={profile.phone ?? ""}
+            />
+          </Field>
+
+          <Field id={emailId} label={t("dashboard.forms.invite.email")}>
+            <TextInput
+              id={emailId}
+              name="email"
+              type="email"
+              required
+              defaultValue={profile.email ?? ""}
+            />
+          </Field>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <SubmitButton
+            label={t("dashboard.profile.savePersonal")}
+            pendingLabel={t("dashboard.forms.working")}
+          />
+          <Button type="button" onClick={onCancel}>
+            {t("dashboard.forms.cancel")}
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}
+
 /** The signed-in member's own profile: who they are, their instruments and their attendance. */
 export default function Profile({ profile }: { profile: ProfileView | null }) {
   const { t } = useT("app");
@@ -326,8 +482,11 @@ export default function Profile({ profile }: { profile: ProfileView | null }) {
   const lng = params?.lng ?? "es";
   // The card opens read-only: the editor is mounted only while its pencil button is pressed.
   const [editing, setEditing] = useState(false);
+  const [editingPersonal, setEditingPersonal] = useState(false);
 
   const formId = useId();
+  const detailsFormId = useId();
+  const personalTitleId = useId();
   const statsId = useId();
 
   if (profile === null) {
@@ -339,22 +498,69 @@ export default function Profile({ profile }: { profile: ProfileView | null }) {
   }
 
   const hasInstruments = profile.instruments.length > 0;
-  const latest = latestAttendance(profile.attendance);
-  const convoked = latest?.convoked ?? 0;
-  const attended = latest?.attended ?? 0;
-  const percentage = convoked > 0 ? Math.round((attended / convoked) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-start gap-4">
         <Avatar profile={profile} />
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-ink text-2xl font-semibold">
-            {profile.fullName}
-          </h1>
-          <p className="text-ink-2 text-sm">{profile.section}</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="text-ink text-2xl font-semibold">
+              {profile.fullName}
+            </h1>
+            <p className="text-ink-2 text-sm">{profile.section}</p>
+          </div>
+          <PhotoForm lng={lng} />
         </div>
       </div>
+
+      <Card
+        as="section"
+        aria-labelledby={personalTitleId}
+        className="flex flex-col gap-4 p-4 sm:p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id={personalTitleId} className="text-ink text-base font-medium">
+            {t("dashboard.profile.personalTitle")}
+          </h2>
+          {!editingPersonal && (
+            <Button
+              type="button"
+              aria-label={t("dashboard.profile.editPersonal")}
+              aria-expanded={false}
+              aria-controls={detailsFormId}
+              onClick={() => setEditingPersonal(true)}
+              className="px-2.5"
+            >
+              <PencilIcon />
+            </Button>
+          )}
+        </div>
+
+        {editingPersonal ? (
+          <PersonalDetailsEditor
+            formId={detailsFormId}
+            lng={lng}
+            profile={profile}
+            onCancel={() => setEditingPersonal(false)}
+          />
+        ) : (
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <PersonalField
+              label={t("dashboard.forms.member.name")}
+              value={profile.fullName}
+            />
+            <PersonalField
+              label={t("dashboard.forms.member.phone")}
+              value={profile.phone}
+            />
+            <PersonalField
+              label={t("dashboard.forms.invite.email")}
+              value={profile.email}
+            />
+          </dl>
+        )}
+      </Card>
 
       <Card className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
@@ -411,49 +617,7 @@ export default function Profile({ profile }: { profile: ProfileView | null }) {
           {t("dashboard.profile.statsTitle")}
         </h2>
 
-        <Card className="flex flex-col gap-3 p-4 sm:p-5">
-          {latest === null ? (
-            <p className="text-ink-2 text-sm">
-              {t("dashboard.profile.noAttendance")}
-            </p>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-ink text-sm font-medium">
-                  {t("dashboard.profile.rehearsals")}
-                  <span className="text-ink-2 ml-2 text-xs font-normal tabular-nums">
-                    {latest.year}
-                  </span>
-                </h3>
-                <p className="text-ink text-sm font-semibold tabular-nums">
-                  {convoked > 0
-                    ? t("dashboard.profile.attendancePercentage", {
-                        value: percentage,
-                      })
-                    : NONE}
-                </p>
-              </div>
-
-              <div
-                role="progressbar"
-                aria-label={t("dashboard.profile.attendanceLabel")}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percentage}
-                className="h-2 w-full overflow-hidden rounded-full bg-green-soft"
-              >
-                <div
-                  className="h-full rounded-full bg-green"
-                  style={{ width: `${percentage}%` }}
-                />
-              </div>
-
-              <p className="text-ink-2 text-sm tabular-nums">
-                {t("dashboard.profile.rehearsalCount", { attended, convoked })}
-              </p>
-            </>
-          )}
-        </Card>
+        <AttendanceCard attendance={profile.attendance} />
       </section>
     </div>
   );

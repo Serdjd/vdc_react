@@ -227,7 +227,8 @@
       "heldTitle": "Assigned items",
       "heldCount_one": "{{count}} item",
       "heldCount_other": "{{count}} items",
-      "noHeld": "This member holds no items."
+      "noHeld": "This member holds no items.",
+      "statsTitle": "Statistics"
     },
     "profile": {
       "unavailable": "We could not load your profile right now. Your account may not have a member record yet.",
@@ -253,7 +254,12 @@
       "addInstrumentPlaceholder": "Pick an instrument",
       "noAddableInstruments": "There are no instruments left to add.",
       "removeInstrumentLabel": "Remove “{{name}}”",
-      "saveInstruments": "Save instruments"
+      "saveInstruments": "Save instruments",
+      "personalTitle": "Personal details",
+      "editPersonal": "Edit personal details",
+      "savePersonal": "Save personal details",
+      "changePhoto": "Change photo",
+      "uploadPhoto": "Upload photo"
     },
     "forms": {
       "working": "Saving…",
@@ -279,7 +285,12 @@
         "missingInstruments": "Pick at least one of the instruments you play.",
         "invalidInstrument": "One of the picked instruments is not valid.",
         "missingPrimary": "Pick which of your instruments is the primary one.",
-        "invalidPrimary": "The primary instrument must be one of the picked ones."
+        "invalidPrimary": "The primary instrument must be one of the picked ones.",
+        "missingPhone": "Write a phone number.",
+        "invalidPhone": "The phone number cannot be longer than 12 characters.",
+        "missingPhoto": "Choose a photo to upload.",
+        "invalidPhotoType": "The photo must be JPEG, PNG or WebP.",
+        "photoTooLarge": "The photo cannot be larger than 5 MB."
       },
       "item": {
         "new": "New item",
@@ -403,6 +414,24 @@
       "activeOnly": "The server only returned the active entries, so deactivated ones cannot be reactivated here.",
       "empty": "This catalog has no entries yet.",
       "leader": "Leader",
+      "leaderLabel": "Section leader",
+      "leaderPlaceholder": "Pick a member",
+      "leaderRequired": "Pick a member of the section.",
+      "appointLeader": "Appoint leader",
+      "removeLeader": "Remove leader",
+      "noLeaderCandidates": "No eligible members in this section.",
+      "noLeaderCandidatesUnavailable": "We could not read the eligible members right now.",
+      "roles": {
+        "ADMIN": "Admin",
+        "GROUP_LEADER": "Section leader",
+        "MUSICIAN": "Musician"
+      },
+      "accounts": {
+        "title": "Accounts",
+        "description": "The band's user accounts, with their role and state.",
+        "unavailable": "We could not read the accounts right now.",
+        "empty": "There are no accounts yet."
+      },
       "working": "Saving…",
       "types": {
         "INSTRUMENT": "Instrument",
@@ -438,6 +467,7 @@
         "missingName": "Write a name.",
         "missingCode": "Write the code of the category.",
         "missingType": "Pick the type of the category.",
+        "missingPerson": "Pick a member of the section.",
         "unknown": "We could not understand that action. Please try again.",
         "backend": "The server rejected the change.",
         "offline": "We could not reach the server. Try again in a moment.",

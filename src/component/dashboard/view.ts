@@ -84,6 +84,8 @@ export interface MemberRow {
   id: number;
   name: string;
   phone: string | null;
+  /** Path the backend stores for the member photo, or `null` when there is none. */
+  photoPath: string | null;
   federated: boolean;
   group: string;
   tags: string[];
@@ -94,9 +96,16 @@ export interface MemberRow {
   playedRefs: Reference[];
 }
 
-/** A member plus the items they hold today. */
+/** A member plus the items they hold today and their rehearsal attendance. */
 export interface MemberDetailView extends MemberRow {
   held: InventoryRow[];
+  /**
+   * One entry per year of rehearsal attendance, as the member profile reports it.
+   *
+   * `null` when the profile read failed: the detail then paints no statistics card, because an
+   * empty list would claim the member was never convoked.
+   */
+  attendance: ProfileAttendanceView[] | null;
 }
 
 /** One entry of an editable catalog. */
@@ -134,6 +143,27 @@ export interface GroupView {
   name: string;
   active: boolean;
   leader: string | null;
+  /** Person id of the group's leader, or `null` when it has none. */
+  leaderPersonId: number | null;
+}
+
+/**
+ * A member who can be appointed leader of their section: person, label and the section they belong
+ * to, so each group's form offers only its own candidates.
+ */
+export interface LeaderCandidate {
+  id: number;
+  label: string;
+  groupId: number;
+}
+
+/** One account as the admin-only accounts card paints it. */
+export interface UserAccountView {
+  id: number;
+  name: string;
+  email: string;
+  role: "ADMIN" | "GROUP_LEADER" | "MUSICIAN";
+  active: boolean;
 }
 
 /** Everything the settings page paints. */
@@ -145,6 +175,10 @@ export interface SettingsView {
   groups: GroupView[];
   groupsAvailable: boolean;
   groupsIncludeInactive: boolean;
+  /** Eligible leaders per group; `null` when the directory could not be read or was not requested. */
+  leaderCandidates: LeaderCandidate[] | null;
+  /** Every account the backend lists, or `null` when the read did not answer or was not requested. */
+  users: UserAccountView[] | null;
 }
 
 /** One choice of a form: the backend id plus the label the UI shows. */
@@ -412,6 +446,10 @@ export interface ProfileView {
   fullName: string;
   /** Path the backend stores for the member photo, or `null` when there is none. */
   photoPath: string | null;
+  /** Phone of the member's person record, or `null` when there is none. */
+  phone: string | null;
+  /** Email of the member's account, or `null` when there is none. */
+  email: string | null;
   section: string;
   /** The instruments the member plays, with the primary one flagged. */
   instruments: ProfileInstrumentView[];

@@ -227,7 +227,8 @@
       "heldTitle": "Artículos asignados",
       "heldCount_one": "{{count}} artículo",
       "heldCount_other": "{{count}} artículos",
-      "noHeld": "Este miembro no tiene artículos asignados."
+      "noHeld": "Este miembro no tiene artículos asignados.",
+      "statsTitle": "Estadísticas"
     },
     "profile": {
       "unavailable": "No pudimos cargar tu perfil ahora. Puede que tu cuenta todavía no tenga ficha de miembro.",
@@ -253,7 +254,12 @@
       "addInstrumentPlaceholder": "Elige un instrumento",
       "noAddableInstruments": "No quedan instrumentos por añadir.",
       "removeInstrumentLabel": "Quitar «{{name}}»",
-      "saveInstruments": "Guardar instrumentos"
+      "saveInstruments": "Guardar instrumentos",
+      "personalTitle": "Datos personales",
+      "editPersonal": "Editar datos personales",
+      "savePersonal": "Guardar datos personales",
+      "changePhoto": "Cambiar foto",
+      "uploadPhoto": "Subir foto"
     },
     "forms": {
       "working": "Guardando…",
@@ -279,7 +285,12 @@
         "missingInstruments": "Elige al menos un instrumento de los que tocas.",
         "invalidInstrument": "Alguno de los instrumentos elegidos no es válido.",
         "missingPrimary": "Elige cuál de tus instrumentos es el principal.",
-        "invalidPrimary": "El instrumento principal debe ser uno de los que has elegido."
+        "invalidPrimary": "El instrumento principal debe ser uno de los que has elegido.",
+        "missingPhone": "Escribe un número de teléfono.",
+        "invalidPhone": "El teléfono no puede tener más de 12 caracteres.",
+        "missingPhoto": "Elige una foto para subir.",
+        "invalidPhotoType": "La foto debe ser JPEG, PNG o WebP.",
+        "photoTooLarge": "La foto no puede superar los 5 MB."
       },
       "item": {
         "new": "Nuevo artículo",
@@ -403,6 +414,24 @@
       "activeOnly": "El servidor solo devolvió los elementos activos: los desactivados no se pueden reactivar desde aquí.",
       "empty": "Todavía no hay elementos en este catálogo.",
       "leader": "Referente",
+      "leaderLabel": "Referente de la sección",
+      "leaderPlaceholder": "Elige un miembro",
+      "leaderRequired": "Elige un miembro de la sección.",
+      "appointLeader": "Nombrar referente",
+      "removeLeader": "Quitar referente",
+      "noLeaderCandidates": "No hay miembros elegibles en esta sección.",
+      "noLeaderCandidatesUnavailable": "No pudimos leer los miembros elegibles ahora.",
+      "roles": {
+        "ADMIN": "Administrador",
+        "GROUP_LEADER": "Referente de sección",
+        "MUSICIAN": "Músico"
+      },
+      "accounts": {
+        "title": "Cuentas",
+        "description": "Las cuentas de usuario de la banda, con su rol y su estado.",
+        "unavailable": "No pudimos leer las cuentas ahora.",
+        "empty": "Todavía no hay cuentas."
+      },
       "working": "Guardando…",
       "types": {
         "INSTRUMENT": "Instrumento",
@@ -438,6 +467,7 @@
         "missingName": "Escribe un nombre.",
         "missingCode": "Escribe el código de la categoría.",
         "missingType": "Elige el tipo de la categoría.",
+        "missingPerson": "Elige un miembro de la sección.",
         "unknown": "No pudimos entender esa acción. Vuelve a intentarlo.",
         "backend": "El servidor rechazó el cambio.",
         "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato.",

@@ -3,22 +3,28 @@ import type {
   CatalogSectionView,
   CategoryView,
   GroupView,
+  LeaderCandidate,
   SettingsView,
+  UserAccountView,
 } from "@/component/dashboard/view";
 import {
   allCategories,
   allEntries,
   allGroups,
+  allUsers,
   type CatalogEntryResponse,
   type CategoryResponse,
   type GroupResponse,
   locations,
+  type PersonResponseDto,
+  people,
   playedInstrumentTypes,
   categories as readCategories,
   groups as readGroups,
   type SessionOptions,
   statuses,
   tags,
+  type UserProfileResponse,
 } from "@/lib/api";
 import { quietRead, RENDER_SAFE, renderRead } from "./reads";
 
@@ -60,15 +66,82 @@ const ENTRY_CATALOGS: EntryCatalog[] = [
   },
 ];
 
-/** Every catalog the settings page shows. */
-export async function settingsView(next: string): Promise<SettingsView> {
-  const [entryCatalogs, category, group] = await Promise.all([
+/** Every catalog the settings page shows, plus the admin-only directory when requested. */
+export async function settingsView(
+  next: string,
+  { includeDirectory }: { includeDirectory: boolean },
+): Promise<SettingsView> {
+  const [entryCatalogs, category, group, directory] = await Promise.all([
     Promise.all(ENTRY_CATALOGS.map((catalog) => entrySection(catalog, next))),
     categorySection(next),
     groupSection(next),
+    includeDirectory
+      ? directorySection(next)
+      : Promise.resolve({ leaderCandidates: null, users: null }),
   ]);
 
-  return { entryCatalogs, ...category, ...group };
+  return { entryCatalogs, ...category, ...group, ...directory };
+}
+
+/**
+ * The staff list and the members that can lead a section, from the two directory readers.
+ *
+ * Only an admin asks for this section, and the page skips the read entirely for everyone else so
+ * neither account names nor emails reach a non-admin render.
+ *
+ * The accounts list and the candidates both degrade to `null` when their read did not answer, so
+ * the cards can say they could not read the directory instead of claiming it is empty. A leader
+ * candidate is an account of role MUSICIAN linked to a member; the member's section chooses which
+ * group's form offers them.
+ */
+async function directorySection(next: string): Promise<{
+  leaderCandidates: LeaderCandidate[] | null;
+  users: UserAccountView[] | null;
+}> {
+  const [members, accounts] = await Promise.all([
+    quietRead(() => people(RENDER_SAFE), next),
+    quietRead(() => allUsers(RENDER_SAFE), next),
+  ]);
+
+  return {
+    leaderCandidates:
+      members === null || accounts === null
+        ? null
+        : leaderCandidatesOf(members, accounts),
+    users: accounts === null ? null : accounts.map(toUserAccount),
+  };
+}
+
+function toUserAccount(user: UserProfileResponse): UserAccountView {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    active: user.active,
+  };
+}
+
+/** Joins the members with their user accounts by person id; only a MUSICIAN can be appointed. */
+function leaderCandidatesOf(
+  members: PersonResponseDto[],
+  users: UserProfileResponse[],
+): LeaderCandidate[] {
+  const musicians = new Set<number>();
+
+  for (const user of users) {
+    if (user.role === "MUSICIAN" && user.personId != null) {
+      musicians.add(user.personId);
+    }
+  }
+
+  return members
+    .filter((member) => musicians.has(member.id))
+    .map((member) => ({
+      id: member.id,
+      label: member.fullName,
+      groupId: member.groupId,
+    }));
 }
 
 async function entrySection(
@@ -182,5 +255,6 @@ function toGroup(group: GroupResponse): GroupView {
     name: group.name,
     active: group.active,
     leader: group.leaderName ?? null,
+    leaderPersonId: group.leaderPersonId ?? null,
   };
 }

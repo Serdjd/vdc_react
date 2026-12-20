@@ -25,6 +25,7 @@ const MEMBER: MemberDetailView = {
   id: 3,
   name: "Jorge Iván Peña",
   phone: "5512345682",
+  photoPath: "/photos/3.jpg",
   federated: true,
   group: "Metales",
   tags: ["Federado"],
@@ -33,6 +34,10 @@ const MEMBER: MemberDetailView = {
   tagRefs: [{ id: 3, label: "Federado" }],
   playedRefs: [],
   held: [],
+  attendance: [
+    { year: 2025, convoked: 10, attended: 7 },
+    { year: 2026, convoked: 2, attended: 1 },
+  ],
 };
 
 const OPTIONS: MemberFormOptions = {
@@ -132,6 +137,28 @@ describe("MemberDetail tags", () => {
       }),
     );
     expect(within(card).queryByRole("button", { name: /Quitar/ })).toBeNull();
+  });
+});
+
+describe("MemberDetail avatar", () => {
+  it("paints the member photo through the proxy when there is one", () => {
+    renderWithI18n(<MemberDetail member={MEMBER} options={OPTIONS} />);
+
+    expect(
+      screen.getByRole("img", { name: "Jorge Iván Peña" }),
+    ).toHaveAttribute("src", "/api/members/3/photo");
+  });
+
+  it("falls back to the initials when the member has no photo", () => {
+    renderWithI18n(
+      <MemberDetail
+        member={{ ...MEMBER, photoPath: null }}
+        options={OPTIONS}
+      />,
+    );
+
+    expect(screen.getByText("JI")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 });
 
@@ -257,6 +284,69 @@ describe("MemberDetail edit feedback", () => {
     const alert = await within(card).findByRole("alert");
     expect(alert).toHaveTextContent(i18n.t("dashboard.forms.errors.invalid"));
     expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+});
+
+describe("MemberDetail attendance", () => {
+  function statsHeading(): HTMLElement | null {
+    return (
+      screen
+        .queryAllByRole("heading", { level: 2 })
+        .find(
+          (node) => node.textContent === i18n.t("dashboard.member.statsTitle"),
+        ) ?? null
+    );
+  }
+
+  it("paints the member's attendance card from the profile fixture", () => {
+    renderWithI18n(<MemberDetail member={MEMBER} options={OPTIONS} />);
+
+    expect(statsHeading()).not.toBeNull();
+    expect(
+      screen.getByText(
+        i18n.t("dashboard.profile.attendancePercentage", { value: 50 }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        i18n.t("dashboard.profile.rehearsalCount", {
+          attended: 1,
+          convoked: 2,
+        }),
+      ),
+    ).toBeInTheDocument();
+
+    const bar = screen.getByRole("progressbar", {
+      name: i18n.t("dashboard.profile.attendanceLabel"),
+    });
+    expect(bar).toHaveAttribute("aria-valuenow", "50");
+  });
+
+  it("shows the empty copy when the member has no attendance years", () => {
+    renderWithI18n(
+      <MemberDetail member={{ ...MEMBER, attendance: [] }} options={OPTIONS} />,
+    );
+
+    expect(statsHeading()).not.toBeNull();
+    expect(
+      screen.getByText(i18n.t("dashboard.profile.noAttendance")),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("hides the attendance card when the profile read failed", () => {
+    renderWithI18n(
+      <MemberDetail
+        member={{ ...MEMBER, attendance: null }}
+        options={OPTIONS}
+      />,
+    );
+
+    expect(statsHeading()).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Jorge Iván Peña" }),
+    ).toBeInTheDocument();
   });
 });
 

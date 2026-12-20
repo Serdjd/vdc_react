@@ -64,9 +64,16 @@ export function authenticatedUser(
   return apiRequest("/users/me", options);
 }
 
-/** `GET /users/` (`allUsers`) — every user visible to the caller. */
-export function allUsers(): Promise<UserProfileResponse[]> {
-  return apiRequest("/users/");
+/**
+ * `GET /users/` (`allUsers`) — every user visible to the caller.
+ *
+ * The settings page reads it during a render, so it accepts the session options every render-safe
+ * reader takes.
+ */
+export function allUsers(
+  options: SessionOptions = {},
+): Promise<UserProfileResponse[]> {
+  return apiRequest("/users/", options);
 }
 
 /** Every auth operation keyed by its `operationId`. */

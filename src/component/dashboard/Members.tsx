@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { Avatar } from "@/component/ui/avatar";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
@@ -574,6 +575,12 @@ export default function Members({
                     href={`/${lng}/dashboard/members/${row.id}`}
                     className="hover:bg-canvas flex min-h-16 items-center gap-3 px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green"
                   >
+                    <Avatar
+                      id={row.id}
+                      name={row.name}
+                      photoPath={row.photoPath}
+                      className="size-9 text-xs"
+                    />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="text-ink truncate text-[15px] font-medium">
                         {row.name}
@@ -629,20 +636,28 @@ export default function Members({
                     className="hover:bg-canvas relative border-b border-border last:border-b-0"
                   >
                     <td className="px-5 py-3 align-middle">
-                      {/* The link stretches over the whole row, so the row is the target. */}
-                      <Link
-                        href={`/${lng}/dashboard/members/${row.id}`}
-                        className="text-ink rounded font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-green"
-                      >
-                        {row.name}
-                        <span className="text-ink-2 block text-xs font-normal">
-                          {row.federated
-                            ? t("dashboard.membersPage.federated")
-                            : t("dashboard.membersPage.notFederated")}
-                          {row.playedInstrumentTypes.length > 0 &&
-                            ` · ${row.playedInstrumentTypes.join(", ")}`}
-                        </span>
-                      </Link>
+                      <div className="flex items-center gap-3">
+                        <Avatar
+                          id={row.id}
+                          name={row.name}
+                          photoPath={row.photoPath}
+                          className="size-8 text-xs"
+                        />
+                        {/* The link stretches over the whole row, so the row is the target. */}
+                        <Link
+                          href={`/${lng}/dashboard/members/${row.id}`}
+                          className="text-ink rounded font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-green"
+                        >
+                          {row.name}
+                          <span className="text-ink-2 block text-xs font-normal">
+                            {row.federated
+                              ? t("dashboard.membersPage.federated")
+                              : t("dashboard.membersPage.notFederated")}
+                            {row.playedInstrumentTypes.length > 0 &&
+                              ` · ${row.playedInstrumentTypes.join(", ")}`}
+                          </span>
+                        </Link>
+                      </div>
                     </td>
                     <td className="text-ink-2 px-5 py-3 align-middle">
                       {row.group || "—"}

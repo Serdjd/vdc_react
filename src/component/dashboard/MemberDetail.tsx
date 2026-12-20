@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useId, useState } from "react";
+import { Avatar } from "@/component/ui/avatar";
 import { BackLink } from "@/component/ui/back-link";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
@@ -13,6 +14,7 @@ import { StatusLine } from "@/component/ui/status-line";
 import TagEditor from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
+import AttendanceCard from "./AttendanceCard";
 import { type MemberActionState, memberAction } from "./member-action";
 import {
   formatDate,
@@ -108,6 +110,7 @@ export default function MemberDetail({
   const nameId = useId();
   const groupId = useId();
   const phoneId = useId();
+  const statsId = useId();
 
   if (member === null) {
     return (
@@ -158,7 +161,15 @@ export default function MemberDetail({
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <h1 className="text-ink text-2xl font-semibold">{member.name}</h1>
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar
+            id={member.id}
+            name={member.name}
+            photoPath={member.photoPath}
+            className="size-12 text-base"
+          />
+          <h1 className="text-ink text-2xl font-semibold">{member.name}</h1>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {member.group && <Tag>{member.group}</Tag>}
           <StatusTag
@@ -339,6 +350,16 @@ export default function MemberDetail({
           </>
         )}
       </Card>
+
+      {member.attendance !== null && (
+        <section className="flex flex-col gap-3" aria-labelledby={statsId}>
+          <h2 id={statsId} className="text-ink text-base font-medium">
+            {t("dashboard.member.statsTitle")}
+          </h2>
+
+          <AttendanceCard attendance={member.attendance} />
+        </section>
+      )}
 
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-4 border-b border-border sm:px-5">
