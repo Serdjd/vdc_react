@@ -23,14 +23,14 @@ S2. Perfil editable (punto 18): el perfil muestra tus datos (nombre completo, te
 S3. Asistencia de un miembro (punto 17): el detalle de miembro pinta su tarjeta de asistencia a
     ensayos con `GET /members/{id}/profile`, reutilizando la tarjeta de estadísticas del perfil.
 
-S4. Cuentas (punto 17): Ajustes muestra una tarjeta «Cuentas» de solo lectura con `GET /users/`
-    (nombre, correo, rol y estado activo).
+S4. Cuentas (punto 17): Ajustes muestra a los ADMIN una tarjeta «Cuentas» de solo lectura con
+    `GET /users/` (nombre, correo, rol y estado activo); para el resto no se muestra.
 
-S5. Referente de sección (punto 17): en Ajustes, cada sección permite nombrar referente
-    (`PUT /groups/{id}/leader` con `{personId}`) y quitarlo (`DELETE /groups/{id}/leader`),
-    eligiendo entre los miembros elegibles de esa sección (con cuenta de usuario y rol músico),
-    con feedback de éxito y errores; los rechazos de regla de `GroupManagementService` responden
-    400 con detalle en lugar de 500.
+S5. Referente de sección (punto 17): en Ajustes, y solo para ADMIN (el backend exige ADMIN),
+    cada sección permite nombrar referente (`PUT /groups/{id}/leader` con `{personId}`) y quitarlo
+    (`DELETE /groups/{id}/leader`), eligiendo entre los miembros elegibles de esa sección (con
+    cuenta de usuario y rol músico), con feedback de éxito y errores; los rechazos de regla de
+    `GroupManagementService` responden 400 con detalle en lugar de 500.
 
 S6. Alcance: los locales de ensayo (`rehearsal-locations`) quedan fuera por decisión del owner.
 
@@ -43,7 +43,7 @@ S7. El comportamiento existente no cambia fuera de lo pedido: los tests actuales
 | --- | --- | --- | --- |
 | T1 | S1/S2/S5 (backend Banda) | worker | cded5ad (Banda) |
 | T2 | S1, S2 (front: multipart, foto, avatar, datos del perfil) | worker | 8bbb828 |
-| T3 | S3, S4, S5 (front: asistencia, cuentas, referente) | worker | |
+| T3 | S3, S4, S5 (front: asistencia, cuentas, referente) | worker | fcdd4b0 |
 
 ## Log
 
@@ -61,3 +61,5 @@ correo como `subject` y el refresh token se ata a `user_id`, así que rotar tras
 emite un token nuevo válido. El cliente del front es JSON-only: hace falta soportar `FormData`.
 
 L3 (evidence, 2026-12-20): T1 backend en Banda `cded5ad`: `photoPath` en `PersonResponseDto`, `email` en `MemberProfileResponse`, `PUT /members/me/profile` (validaciones antes de mutar, prueba de supervivencia de sesión vía refresh token) y rechazos de regla de `GroupManagementService` a 400; 22 tests nuevos, suite 464 en verde. T2 en vdc_react `8bbb828`: cliente con `FormData`, `updateOwnProfile`/`uploadOwnPhoto`/`memberProfile`, perfil con teléfono/correo y editor de datos personales, subida de foto con validación de tipo/tamaño y `StatusLine`, primitiva `Avatar` con fallback a iniciales en lista y detalle de miembro. Verificación: `biome check` 160 archivos, `tsc --noEmit` limpio, `vitest` 37 archivos / 398 tests, claves 582/582.
+
+L4 (evidence, 2026-12-20): durante T3 se cerró un hueco de contrato: `GET /users/` no traía `active`; se expuso `active: boolean` en `UserProfileResponse` (Banda `1a60368`, 465 tests; spec vendoreado + `schema.d.ts` regenerados). T3 entregado en `fcdd4b0`: `AttendanceCard` compartida entre Perfil y Detalle de miembro (asistencia vía `GET /members/{id}/profile` con degradación silenciosa si falla), tarjeta «Cuentas» solo ADMIN con `GET /users/` (nombre, correo, rol, activo/inactivo), y gestión de referente de sección solo ADMIN (`appointLeader`/`removeLeader` con candidatos músicos de la sección, feedback por fila y errores 400 con detalle). Verificación: `biome check` 162 archivos, `tsc --noEmit` limpio, `vitest` 38 archivos / 415 tests, claves i18n 597/597.
