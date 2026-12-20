@@ -227,7 +227,8 @@
       "heldTitle": "Artículos asignados",
       "heldCount_one": "{{count}} artículo",
       "heldCount_other": "{{count}} artículos",
-      "noHeld": "Este miembro no tiene artículos asignados."
+      "noHeld": "Este miembro no tiene artículos asignados.",
+      "statsTitle": "Estadísticas"
     },
     "profile": {
       "unavailable": "No pudimos cargar tu perfil ahora. Puede que tu cuenta todavía no tenga ficha de miembro.",
@@ -413,6 +414,23 @@
       "activeOnly": "El servidor solo devolvió los elementos activos: los desactivados no se pueden reactivar desde aquí.",
       "empty": "Todavía no hay elementos en este catálogo.",
       "leader": "Referente",
+      "leaderLabel": "Referente de la sección",
+      "leaderPlaceholder": "Elige un miembro",
+      "leaderRequired": "Elige un miembro de la sección.",
+      "appointLeader": "Nombrar referente",
+      "removeLeader": "Quitar referente",
+      "noLeaderCandidates": "No hay miembros elegibles en esta sección.",
+      "roles": {
+        "ADMIN": "Administrador",
+        "GROUP_LEADER": "Referente de sección",
+        "MUSICIAN": "Músico"
+      },
+      "accounts": {
+        "title": "Cuentas",
+        "description": "Las cuentas de usuario de la banda, con su rol y su estado.",
+        "unavailable": "No pudimos leer las cuentas ahora.",
+        "empty": "Todavía no hay cuentas."
+      },
       "working": "Guardando…",
       "types": {
         "INSTRUMENT": "Instrumento",
@@ -448,6 +466,7 @@
         "missingName": "Escribe un nombre.",
         "missingCode": "Escribe el código de la categoría.",
         "missingType": "Elige el tipo de la categoría.",
+        "missingPerson": "Elige un miembro de la sección.",
         "unknown": "No pudimos entender esa acción. Vuelve a intentarlo.",
         "backend": "El servidor rechazó el cambio.",
         "offline": "No pudimos comunicarnos con el servidor. Prueba de nuevo en un rato.",

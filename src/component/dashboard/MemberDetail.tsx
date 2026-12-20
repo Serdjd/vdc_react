@@ -14,6 +14,7 @@ import { StatusLine } from "@/component/ui/status-line";
 import TagEditor from "@/component/ui/TagEditor";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
+import AttendanceCard from "./AttendanceCard";
 import { type MemberActionState, memberAction } from "./member-action";
 import {
   formatDate,
@@ -109,6 +110,7 @@ export default function MemberDetail({
   const nameId = useId();
   const groupId = useId();
   const phoneId = useId();
+  const statsId = useId();
 
   if (member === null) {
     return (
@@ -348,6 +350,16 @@ export default function MemberDetail({
           </>
         )}
       </Card>
+
+      {member.attendance !== null && (
+        <section className="flex flex-col gap-3" aria-labelledby={statsId}>
+          <h2 id={statsId} className="text-ink text-base font-medium">
+            {t("dashboard.member.statsTitle")}
+          </h2>
+
+          <AttendanceCard attendance={member.attendance} />
+        </section>
+      )}
 
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-4 border-b border-border sm:px-5">

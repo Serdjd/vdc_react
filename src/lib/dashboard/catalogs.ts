@@ -3,22 +3,28 @@ import type {
   CatalogSectionView,
   CategoryView,
   GroupView,
+  LeaderCandidate,
   SettingsView,
+  UserAccountView,
 } from "@/component/dashboard/view";
 import {
   allCategories,
   allEntries,
   allGroups,
+  allUsers,
   type CatalogEntryResponse,
   type CategoryResponse,
   type GroupResponse,
   locations,
+  type PersonResponseDto,
+  people,
   playedInstrumentTypes,
   categories as readCategories,
   groups as readGroups,
   type SessionOptions,
   statuses,
   tags,
+  type UserProfileResponse,
 } from "@/lib/api";
 import { quietRead, RENDER_SAFE, renderRead } from "./reads";
 
@@ -60,15 +66,73 @@ const ENTRY_CATALOGS: EntryCatalog[] = [
   },
 ];
 
-/** Every catalog the settings page shows. */
+/** Every catalog the settings page shows, the admin accounts list and who can lead each section. */
 export async function settingsView(next: string): Promise<SettingsView> {
-  const [entryCatalogs, category, group] = await Promise.all([
+  const [entryCatalogs, category, group, directory] = await Promise.all([
     Promise.all(ENTRY_CATALOGS.map((catalog) => entrySection(catalog, next))),
     categorySection(next),
     groupSection(next),
+    directorySection(next),
   ]);
 
-  return { entryCatalogs, ...category, ...group };
+  return { entryCatalogs, ...category, ...group, ...directory };
+}
+
+/**
+ * The staff list and the members that can lead a section, from the two directory readers.
+ *
+ * The accounts list degrades to `null` so the card can say it could not read them, while the
+ * candidates fall back to an empty list: a backend that does not answer either reader leaves no
+ * group offering an appoint form nobody can fill instead of one that cannot be submitted.
+ *
+ * A leader candidate is an account of role MUSICIAN linked to a member; the member's section
+ * chooses which group's form offers them.
+ */
+async function directorySection(next: string): Promise<{
+  leaderCandidates: LeaderCandidate[];
+  users: UserAccountView[] | null;
+}> {
+  const [members, accounts] = await Promise.all([
+    quietRead(() => people(RENDER_SAFE), next),
+    quietRead(() => allUsers(RENDER_SAFE), next),
+  ]);
+
+  return {
+    leaderCandidates: leaderCandidatesOf(members ?? [], accounts ?? []),
+    users: accounts === null ? null : accounts.map(toUserAccount),
+  };
+}
+
+function toUserAccount(user: UserProfileResponse): UserAccountView {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    active: user.active,
+  };
+}
+
+/** Joins the members with their user accounts by person id; only a MUSICIAN can be appointed. */
+function leaderCandidatesOf(
+  members: PersonResponseDto[],
+  users: UserProfileResponse[],
+): LeaderCandidate[] {
+  const musicians = new Set<number>();
+
+  for (const user of users) {
+    if (user.role === "MUSICIAN" && user.personId != null) {
+      musicians.add(user.personId);
+    }
+  }
+
+  return members
+    .filter((member) => musicians.has(member.id))
+    .map((member) => ({
+      id: member.id,
+      label: member.fullName,
+      groupId: member.groupId,
+    }));
 }
 
 async function entrySection(
@@ -182,5 +246,6 @@ function toGroup(group: GroupResponse): GroupView {
     name: group.name,
     active: group.active,
     leader: group.leaderName ?? null,
+    leaderPersonId: group.leaderPersonId ?? null,
   };
 }

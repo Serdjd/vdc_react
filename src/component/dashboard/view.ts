@@ -96,9 +96,16 @@ export interface MemberRow {
   playedRefs: Reference[];
 }
 
-/** A member plus the items they hold today. */
+/** A member plus the items they hold today and their rehearsal attendance. */
 export interface MemberDetailView extends MemberRow {
   held: InventoryRow[];
+  /**
+   * One entry per year of rehearsal attendance, as the member profile reports it.
+   *
+   * `null` when the profile read failed: the detail then paints no statistics card, because an
+   * empty list would claim the member was never convoked.
+   */
+  attendance: ProfileAttendanceView[] | null;
 }
 
 /** One entry of an editable catalog. */
@@ -136,6 +143,27 @@ export interface GroupView {
   name: string;
   active: boolean;
   leader: string | null;
+  /** Person id of the group's leader, or `null` when it has none. */
+  leaderPersonId: number | null;
+}
+
+/**
+ * A member who can be appointed leader of their section: person, label and the section they belong
+ * to, so each group's form offers only its own candidates.
+ */
+export interface LeaderCandidate {
+  id: number;
+  label: string;
+  groupId: number;
+}
+
+/** One account as the admin-only accounts card paints it. */
+export interface UserAccountView {
+  id: number;
+  name: string;
+  email: string;
+  role: "ADMIN" | "GROUP_LEADER" | "MUSICIAN";
+  active: boolean;
 }
 
 /** Everything the settings page paints. */
@@ -147,6 +175,10 @@ export interface SettingsView {
   groups: GroupView[];
   groupsAvailable: boolean;
   groupsIncludeInactive: boolean;
+  /** Eligible leaders per group; empty when the reads did not answer. */
+  leaderCandidates: LeaderCandidate[];
+  /** Every account the backend lists, or `null` when the read did not answer. */
+  users: UserAccountView[] | null;
 }
 
 /** One choice of a form: the backend id plus the label the UI shows. */

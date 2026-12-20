@@ -227,7 +227,8 @@
       "heldTitle": "Assigned items",
       "heldCount_one": "{{count}} item",
       "heldCount_other": "{{count}} items",
-      "noHeld": "This member holds no items."
+      "noHeld": "This member holds no items.",
+      "statsTitle": "Statistics"
     },
     "profile": {
       "unavailable": "We could not load your profile right now. Your account may not have a member record yet.",
@@ -413,6 +414,23 @@
       "activeOnly": "The server only returned the active entries, so deactivated ones cannot be reactivated here.",
       "empty": "This catalog has no entries yet.",
       "leader": "Leader",
+      "leaderLabel": "Section leader",
+      "leaderPlaceholder": "Pick a member",
+      "leaderRequired": "Pick a member of the section.",
+      "appointLeader": "Appoint leader",
+      "removeLeader": "Remove leader",
+      "noLeaderCandidates": "No eligible members in this section.",
+      "roles": {
+        "ADMIN": "Admin",
+        "GROUP_LEADER": "Section leader",
+        "MUSICIAN": "Musician"
+      },
+      "accounts": {
+        "title": "Accounts",
+        "description": "The band's user accounts, with their role and state.",
+        "unavailable": "We could not read the accounts right now.",
+        "empty": "There are no accounts yet."
+      },
       "working": "Saving…",
       "types": {
         "INSTRUMENT": "Instrument",
@@ -448,6 +466,7 @@
         "missingName": "Write a name.",
         "missingCode": "Write the code of the category.",
         "missingType": "Pick the type of the category.",
+        "missingPerson": "Pick a member of the section.",
         "unknown": "We could not understand that action. Please try again.",
         "backend": "The server rejected the change.",
         "offline": "We could not reach the server. Try again in a moment.",

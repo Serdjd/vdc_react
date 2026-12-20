@@ -21,8 +21,10 @@ import {
   updateCategory,
 } from "@/lib/api/endpoints/categories";
 import {
+  appointLeader,
   createGroup,
   deactivateGroup,
+  removeLeader,
   updateGroup,
 } from "@/lib/api/endpoints/groups";
 import { type FailureCode, failureCodeFor, isApiError } from "@/lib/api/errors";
@@ -48,13 +50,20 @@ export interface CatalogActionState {
     | "missingName"
     | "missingCode"
     | "missingType"
+    | "missingPerson"
     | "unknown"
     | FailureCode
     | "offline";
   detail?: string;
 }
 
-type Operation = "create" | "rename" | "deactivate" | "reactivate";
+type Operation =
+  | "create"
+  | "rename"
+  | "deactivate"
+  | "reactivate"
+  | "appointLeader"
+  | "removeLeader";
 
 type CatalogId =
   | "locations"
@@ -73,6 +82,8 @@ const OPERATIONS: readonly Operation[] = [
   "rename",
   "deactivate",
   "reactivate",
+  "appointLeader",
+  "removeLeader",
 ];
 
 const CATALOGS: readonly CatalogId[] = [
@@ -131,6 +142,23 @@ export async function catalogAction(
 
   if (!isOperation(operation)) return reject("unknown");
   if (!isCatalog(catalog)) return reject("unknown");
+
+  // Appointing and removing a leader only exist for groups: the section marker is the catalog.
+  if (operation === "appointLeader" || operation === "removeLeader") {
+    if (catalog !== "groups") return reject("unknown");
+
+    const id = readId(formData);
+
+    if (id === null) return reject("unknown");
+    if (operation === "removeLeader")
+      return perform(() => removeLeader(id), formData, scope);
+
+    const personId = readPositiveId(formData, "personId");
+
+    if (personId === null) return reject("missingPerson");
+
+    return perform(() => appointLeader(id, { personId }), formData, scope);
+  }
 
   if (operation === "deactivate") {
     const id = readId(formData);
@@ -252,7 +280,12 @@ function readField(formData: FormData, name: string): string {
 
 /** A catalog id the form carries, or `null` when it is not a positive integer. */
 function readId(formData: FormData): number | null {
-  const value = Number(readField(formData, "id"));
+  return readPositiveId(formData, "id");
+}
+
+/** A positive integer field the form carries, or `null` when it is not one. */
+function readPositiveId(formData: FormData, name: string): number | null {
+  const value = Number(readField(formData, name));
 
   return Number.isInteger(value) && value > 0 ? value : null;
 }

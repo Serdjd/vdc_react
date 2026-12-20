@@ -4043,6 +4043,8 @@ components:
           - ADMIN
           - GROUP_LEADER
           - MUSICIAN
+        active:
+          type: boolean
         personId:
           type:
           - integer
@@ -4054,6 +4056,7 @@ components:
           - "null"
           format: int64
       required:
+      - active
       - email
       - id
       - name

@@ -12,7 +12,13 @@ import { StatusLine } from "@/component/ui/status-line";
 import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type CatalogActionState, catalogAction } from "./action";
-import type { CatalogSectionView, CategoryView, SettingsView } from "./view";
+import type {
+  CatalogSectionView,
+  CategoryView,
+  GroupView,
+  LeaderCandidate,
+  SettingsView,
+} from "./view";
 
 /**
  * Settings: the six catalogs the backend owns, each with create, rename, deactivate and reactivate.
@@ -29,12 +35,16 @@ const INITIAL_STATE: CatalogActionState = { status: "idle" };
 
 type FormAction = (formData: FormData) => void;
 
+type Operation =
+  | "create"
+  | "rename"
+  | "deactivate"
+  | "reactivate"
+  | "appointLeader"
+  | "removeLeader";
+
 /** Scope of one form: the action builds the same string from the posted fields. */
-function formScope(
-  operation: "create" | "rename" | "deactivate" | "reactivate",
-  catalog: string,
-  id?: number,
-): string {
+function formScope(operation: Operation, catalog: string, id?: number): string {
   return `${operation}:${catalog}:${id ?? "-"}`;
 }
 
@@ -81,7 +91,7 @@ function HiddenFields({
   name,
   code,
 }: {
-  operation: "create" | "rename" | "deactivate" | "reactivate";
+  operation: Operation;
   catalog: string;
   lng: string;
   id?: number;
@@ -100,7 +110,14 @@ function HiddenFields({
   );
 }
 
-export default function Settings({ view }: { view: SettingsView }) {
+export default function Settings({
+  view,
+  canAdmin,
+}: {
+  view: SettingsView;
+  /** Only an ADMIN sees the accounts list and manages the leader of each section. */
+  canAdmin: boolean;
+}) {
   const { t } = useT("app");
   const params = useParams<{ lng?: string }>();
   const lng = params?.lng ?? "es";
@@ -141,10 +158,12 @@ export default function Settings({ view }: { view: SettingsView }) {
         />
         <GroupsCard
           view={view}
+          canAdmin={canAdmin}
           state={feedbackState}
           formAction={formAction}
           lng={lng}
         />
+        {canAdmin && <AccountsCard users={view.users} />}
       </div>
     </div>
   );
@@ -234,14 +253,16 @@ function CategoriesCard({
   );
 }
 
-/** Groups: the four catalog operations plus the read-only leader of the group. */
+/** Groups: the four catalog operations plus the leader of the group. */
 function GroupsCard({
   view,
+  canAdmin,
   state,
   formAction,
   lng,
 }: {
   view: SettingsView;
+  canAdmin: boolean;
   state: CatalogActionState;
   formAction: FormAction;
   lng: string;
@@ -269,12 +290,170 @@ function GroupsCard({
           name={group.name}
           active={group.active}
           leader={group.leader}
+          leaderControls={
+            canAdmin ? (
+              <LeaderControls
+                group={group}
+                candidates={view.leaderCandidates}
+                formAction={formAction}
+                lng={lng}
+              />
+            ) : null
+          }
           state={state}
           formAction={formAction}
           lng={lng}
         />
       ))}
     </CatalogCard>
+  );
+}
+
+/**
+ * The admin-only accounts list: every login with its name, email, role and active state.
+ *
+ * Read-only on purpose: the page offers no write against an account. `null` means the read did not
+ * answer, and the card says so instead of claiming there are no accounts.
+ */
+function AccountsCard({ users }: { users: SettingsView["users"] }) {
+  const { t } = useT("app");
+
+  return (
+    <Card as="section" className="flex min-w-0 flex-col overflow-hidden">
+      <header className="px-4 py-4 border-b border-border sm:px-5">
+        <h2 className="text-ink text-base font-medium">
+          {t("dashboard.settings.accounts.title")}
+        </h2>
+        <p className="text-ink-2 text-sm mt-1">
+          {t("dashboard.settings.accounts.description")}
+        </p>
+      </header>
+
+      {users === null ? (
+        <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
+          {t("dashboard.settings.accounts.unavailable")}
+        </p>
+      ) : users.length === 0 ? (
+        <p className="px-4 py-8 text-center text-sm text-ink-2 sm:px-5">
+          {t("dashboard.settings.accounts.empty")}
+        </p>
+      ) : (
+        <ul className="divide-y divide-border/60">
+          {users.map((user) => (
+            <li
+              key={user.id}
+              className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-4 md:px-5"
+            >
+              <div className="flex min-w-0 flex-col gap-1">
+                <p className="truncate text-sm text-ink">{user.name}</p>
+                <p className="min-w-0 break-all text-ink-2 text-xs">
+                  {user.email}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Tag>{t(`dashboard.settings.roles.${user.role}`)}</Tag>
+                <StatusTag
+                  label={t(
+                    user.active
+                      ? "dashboard.settings.active"
+                      : "dashboard.settings.inactive",
+                  )}
+                  tone={user.active ? "ok" : "neutral"}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * The leader management of one section, shown to an ADMIN only.
+ *
+ * A section without a leader offers the members of that section who hold a MUSICIAN account; one
+ * with a leader offers to remove them. The result of the write is painted by the row, so the line
+ * survives the revalidated group flipping between the two forms.
+ */
+function LeaderControls({
+  group,
+  candidates,
+  formAction,
+  lng,
+}: {
+  group: GroupView;
+  candidates: LeaderCandidate[];
+  formAction: FormAction;
+  lng: string;
+}) {
+  const { t } = useT("app");
+  const pickerId = useId();
+  const hasLeader = group.leaderPersonId !== null || group.leader !== null;
+
+  if (hasLeader) {
+    return (
+      <form action={formAction} className="flex flex-wrap items-center gap-2">
+        <HiddenFields
+          operation="removeLeader"
+          catalog="groups"
+          lng={lng}
+          id={group.id}
+        />
+        <SubmitButton
+          label={t("dashboard.settings.removeLeader")}
+          pendingLabel={t("dashboard.settings.working")}
+        />
+      </form>
+    );
+  }
+
+  const options = candidates
+    .filter((candidate) => candidate.groupId === group.id)
+    .map((candidate) => ({
+      value: String(candidate.id),
+      label: candidate.label,
+    }));
+
+  if (options.length === 0) {
+    return (
+      <p className="text-ink-2 text-xs">
+        {t("dashboard.settings.noLeaderCandidates")}
+      </p>
+    );
+  }
+
+  return (
+    <form
+      action={formAction}
+      className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"
+    >
+      <HiddenFields
+        operation="appointLeader"
+        catalog="groups"
+        lng={lng}
+        id={group.id}
+      />
+      <label htmlFor={pickerId} className="sr-only">
+        {t("dashboard.settings.leaderLabel")}
+      </label>
+      <CustomSelect
+        id={pickerId}
+        name="personId"
+        label={t("dashboard.settings.leaderLabel")}
+        placeholder={t("dashboard.settings.leaderPlaceholder")}
+        required
+        requiredMessage={t("dashboard.settings.leaderRequired")}
+        noOptionsLabel={t("dashboard.settings.noLeaderCandidates")}
+        options={options}
+        className="sm:w-64"
+      />
+      <SubmitButton
+        label={t("dashboard.settings.appointLeader")}
+        pendingLabel={t("dashboard.settings.working")}
+        className="sm:shrink-0"
+      />
+    </form>
   );
 }
 
@@ -353,6 +532,7 @@ function EntryRow({
   active,
   protectedEntry = false,
   leader = null,
+  leaderControls = null,
   state,
   formAction,
   lng,
@@ -363,6 +543,7 @@ function EntryRow({
   active: boolean;
   protectedEntry?: boolean;
   leader?: string | null;
+  leaderControls?: React.ReactNode;
   state: CatalogActionState;
   formAction: FormAction;
   lng: string;
@@ -504,6 +685,20 @@ function EntryRow({
         state={state}
         scope={formScope("reactivate", catalog, id)}
       />
+
+      {leaderControls !== null && (
+        <>
+          {leaderControls}
+          <FormFeedback
+            state={state}
+            scope={formScope("appointLeader", catalog, id)}
+          />
+          <FormFeedback
+            state={state}
+            scope={formScope("removeLeader", catalog, id)}
+          />
+        </>
+      )}
 
       {active && editing && (
         <form

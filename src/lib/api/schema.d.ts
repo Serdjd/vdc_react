@@ -1217,6 +1217,7 @@ export interface components {
             email: string;
             /** @enum {string} */
             role: "ADMIN" | "GROUP_LEADER" | "MUSICIAN";
+            active: boolean;
             /** Format: int64 */
             personId?: number | null;
             /** Format: int64 */
