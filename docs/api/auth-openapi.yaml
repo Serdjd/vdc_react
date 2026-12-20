@@ -2827,6 +2827,48 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
+    put:
+      tags:
+      - member-profile-controller
+      operationId: updateOwnProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelfProfileRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MemberProfileResponse"
+        "400":
+          description: The request body or a parameter is invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: The access token is missing or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The token is valid but the role is not allowed to perform this
+            operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The requested resource does not exist
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
   /items:
     get:
       tags:
@@ -3369,6 +3411,10 @@ components:
           type:
           - string
           - "null"
+        photoPath:
+          type:
+          - string
+          - "null"
         federated:
           type: boolean
         groupId:
@@ -3415,6 +3461,19 @@ components:
           format: int64
       required:
       - playedInstrumentTypeIds
+    SelfProfileRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+      required:
+      - email
+      - fullName
+      - phone
     MemberAttendanceYearResponse:
       type: object
       properties:
@@ -3478,6 +3537,10 @@ components:
         fullName:
           type: string
         photoPath:
+          type:
+          - string
+          - "null"
+        email:
           type:
           - string
           - "null"

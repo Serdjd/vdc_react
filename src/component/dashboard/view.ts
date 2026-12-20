@@ -84,6 +84,8 @@ export interface MemberRow {
   id: number;
   name: string;
   phone: string | null;
+  /** Path the backend stores for the member photo, or `null` when there is none. */
+  photoPath: string | null;
   federated: boolean;
   group: string;
   tags: string[];
@@ -412,6 +414,10 @@ export interface ProfileView {
   fullName: string;
   /** Path the backend stores for the member photo, or `null` when there is none. */
   photoPath: string | null;
+  /** Phone of the member's person record, or `null` when there is none. */
+  phone: string | null;
+  /** Email of the member's account, or `null` when there is none. */
+  email: string | null;
   section: string;
   /** The instruments the member plays, with the primary one flagged. */
   instruments: ProfileInstrumentView[];

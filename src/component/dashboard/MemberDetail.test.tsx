@@ -25,6 +25,7 @@ const MEMBER: MemberDetailView = {
   id: 3,
   name: "Jorge Iván Peña",
   phone: "5512345682",
+  photoPath: "/photos/3.jpg",
   federated: true,
   group: "Metales",
   tags: ["Federado"],
@@ -132,6 +133,28 @@ describe("MemberDetail tags", () => {
       }),
     );
     expect(within(card).queryByRole("button", { name: /Quitar/ })).toBeNull();
+  });
+});
+
+describe("MemberDetail avatar", () => {
+  it("paints the member photo through the proxy when there is one", () => {
+    renderWithI18n(<MemberDetail member={MEMBER} options={OPTIONS} />);
+
+    expect(
+      screen.getByRole("img", { name: "Jorge Iván Peña" }),
+    ).toHaveAttribute("src", "/api/members/3/photo");
+  });
+
+  it("falls back to the initials when the member has no photo", () => {
+    renderWithI18n(
+      <MemberDetail
+        member={{ ...MEMBER, photoPath: null }}
+        options={OPTIONS}
+      />,
+    );
+
+    expect(screen.getByText("JI")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 });
 

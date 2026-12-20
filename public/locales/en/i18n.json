@@ -253,7 +253,12 @@
       "addInstrumentPlaceholder": "Pick an instrument",
       "noAddableInstruments": "There are no instruments left to add.",
       "removeInstrumentLabel": "Remove “{{name}}”",
-      "saveInstruments": "Save instruments"
+      "saveInstruments": "Save instruments",
+      "personalTitle": "Personal details",
+      "editPersonal": "Edit personal details",
+      "savePersonal": "Save personal details",
+      "changePhoto": "Change photo",
+      "uploadPhoto": "Upload photo"
     },
     "forms": {
       "working": "Saving…",
@@ -279,7 +284,12 @@
         "missingInstruments": "Pick at least one of the instruments you play.",
         "invalidInstrument": "One of the picked instruments is not valid.",
         "missingPrimary": "Pick which of your instruments is the primary one.",
-        "invalidPrimary": "The primary instrument must be one of the picked ones."
+        "invalidPrimary": "The primary instrument must be one of the picked ones.",
+        "missingPhone": "Write a phone number.",
+        "invalidPhone": "The phone number cannot be longer than 12 characters.",
+        "missingPhoto": "Choose a photo to upload.",
+        "invalidPhotoType": "The photo must be JPEG, PNG or WebP.",
+        "photoTooLarge": "The photo cannot be larger than 5 MB."
       },
       "item": {
         "new": "New item",

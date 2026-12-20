@@ -3,6 +3,7 @@ import {
   type CatalogEntryResponse,
   type MemberProfileResponse,
   ownProfile,
+  person,
   playedInstrumentTypes,
 } from "@/lib/api";
 import { quietRead, RENDER_SAFE, renderRead } from "./reads";
@@ -15,17 +16,19 @@ import { quietRead, RENDER_SAFE, renderRead } from "./reads";
  *
  * The instrument catalog is read beside the profile for the editor. It uses the active catalog
  * reader and degrades to an empty list, because the editor still has the instruments the member
- * already plays and can render without the rest of the catalog.
+ * already plays and can render without the rest of the catalog. The person record is read for the
+ * phone and degrades to `null` for the same reason: the profile still renders without it.
  */
 export async function profileView(next: string): Promise<ProfileView | null> {
   return renderRead(
     async () => {
-      const [profile, catalog] = await Promise.all([
-        ownProfile(RENDER_SAFE),
+      const profile = await ownProfile(RENDER_SAFE);
+      const [catalog, record] = await Promise.all([
         quietRead(() => playedInstrumentTypes(RENDER_SAFE), next),
+        quietRead(() => person(profile.id, RENDER_SAFE), next),
       ]);
 
-      return toProfileView(profile, catalog ?? []);
+      return toProfileView(profile, catalog ?? [], record ?? null);
     },
     next,
     "could not load the profile",
@@ -35,6 +38,7 @@ export async function profileView(next: string): Promise<ProfileView | null> {
 function toProfileView(
   profile: MemberProfileResponse,
   catalog: CatalogEntryResponse[],
+  record: { phone?: string | null } | null,
 ): ProfileView {
   const instruments = (profile.playedInstruments ?? []).map((instrument) => ({
     id: instrument.id,
@@ -46,6 +50,8 @@ function toProfileView(
     id: profile.id,
     fullName: profile.fullName,
     photoPath: profile.photoPath ?? null,
+    phone: record?.phone ?? null,
+    email: profile.email ?? null,
     section: profile.section,
     instruments,
     instrumentOptions: instrumentOptions(catalog, instruments),

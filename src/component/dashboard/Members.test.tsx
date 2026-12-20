@@ -33,6 +33,7 @@ const ROWS: MemberRow[] = [
     id: 3,
     name: "Jorge Iván Peña",
     phone: "5512345682",
+    photoPath: "/photos/3.jpg",
     federated: true,
     group: "Metales",
     tags: [],
@@ -45,6 +46,7 @@ const ROWS: MemberRow[] = [
     id: 7,
     name: "Valeria Núñez",
     phone: null,
+    photoPath: null,
     federated: false,
     group: "Color Guard",
     tags: [],
@@ -164,6 +166,23 @@ describe("Members list", () => {
     );
 
     expect(table().getByText("Jorge Iván Peña")).toBeInTheDocument();
+  });
+
+  it("paints each member avatar with the proxy photo when there is one and initials otherwise", () => {
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} />);
+
+    const table = within(screen.getByRole("table"));
+    expect(table.getByRole("img", { name: "Jorge Iván Peña" })).toHaveAttribute(
+      "src",
+      "/api/members/3/photo",
+    );
+    expect(table.getByText("VN")).toBeInTheDocument();
+    expect(table.queryByRole("img", { name: "Valeria Núñez" })).toBeNull();
+    // The mobile list carries the same avatars as the desktop table.
+    expect(
+      screen.getAllByRole("img", { name: "Jorge Iván Peña" }),
+    ).toHaveLength(2);
+    expect(screen.getAllByText("VN")).toHaveLength(2);
   });
 });
 

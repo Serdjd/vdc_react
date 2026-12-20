@@ -62,6 +62,10 @@ export type MemberProfileInstrument =
 export type MemberAttendanceYear = Schemas["MemberAttendanceYearResponse"];
 /** The signed-in member's own band profile (`GET /members/me/profile`). */
 export type MemberProfileResponse = Schemas["MemberProfileResponse"];
+/** The body of `PUT /members/me/profile`. */
+export type SelfProfileRequest = Schemas["SelfProfileRequest"];
+/** The answer of `PUT /members/me/photo`. */
+export type MemberPhotoResponse = Schemas["MemberPhotoResponse"];
 /** The body of `PUT /members/me/primary-instrument`. */
 export type PrimaryInstrumentRequest = Schemas["PrimaryInstrumentRequest"];
 /** The body of `PUT /members/me/played-instruments`. */

@@ -25,6 +25,11 @@ const rotation = vi.hoisted(() => ({ exchangeSession: vi.fn() }));
 vi.mock("@/lib/auth/rotation", () => rotation);
 
 import { apiRequest, apiRequestBytes } from "./client";
+import {
+  memberProfile,
+  updateOwnProfile,
+  uploadOwnPhoto,
+} from "./endpoints/members";
 
 const PREVIOUS_BACKEND_URL = process.env.BACKEND_URL;
 
@@ -116,6 +121,112 @@ describe("apiRequest", () => {
     expect(error.body).toEqual({ detail: "Access Denied" });
     expect(rotation.exchangeSession).not.toHaveBeenCalled();
   });
+
+  it("keeps sending JSON bodies with the JSON content type", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { id: 1 }));
+
+    await apiRequest("/people", {
+      method: "POST",
+      body: { fullName: "Sergio", phone: "600123456" },
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers).get("content-type")).toBe(
+      "application/json",
+    );
+    expect(init.body).toBe(
+      JSON.stringify({ fullName: "Sergio", phone: "600123456" }),
+    );
+  });
+
+  it("passes a FormData body through untouched without a JSON content type", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, {
+        photoPath: "/photos/1.jpg",
+        contentType: "image/jpeg",
+        size: 3,
+      }),
+    );
+    const body = new FormData();
+    body.set(
+      "image",
+      new File([new Uint8Array([1, 2, 3])], "avatar.jpg", {
+        type: "image/jpeg",
+      }),
+    );
+
+    await apiRequest("/members/me/photo", { method: "PUT", body });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://backend.test/members/me/photo");
+    expect(init.method).toBe("PUT");
+    expect(init.body).toBe(body);
+    const headers = new Headers(init.headers);
+    expect(headers.get("content-type")).toBeNull();
+    expect(headers.get("authorization")).toBe("Bearer access");
+  });
+
+  it("throws ApiError with the decoded detail when a FormData upload is rejected", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(400, { detail: "La imagen no es válida" }),
+    );
+    const body = new FormData();
+    body.set("image", new File(["abc"], "avatar.jpg", { type: "image/jpeg" }));
+
+    const error = await apiRequest("/members/me/photo", {
+      method: "PUT",
+      body,
+    }).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    if (!(error instanceof ApiError)) throw new Error("expected an ApiError");
+    expect(error.status).toBe(400);
+    expect(error.message).toBe("La imagen no es válida");
+    expect(error.body).toEqual({ detail: "La imagen no es válida" });
+  });
+
+  it("replays a FormData body after rotating the session on an unauthenticated answer", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(401, { detail: "Unauthorized" }))
+      .mockResolvedValueOnce(
+        jsonResponse(200, {
+          photoPath: "/photos/1.jpg",
+          contentType: "image/png",
+          size: 1,
+        }),
+      );
+    rotation.exchangeSession.mockResolvedValueOnce({
+      status: "rotated",
+      session: {
+        accessToken: "rotated",
+        refreshToken: "refresh-2",
+        expiresAt: Date.now() + 3_600_000,
+      },
+    });
+    const body = new FormData();
+    body.set("image", new File(["x"], "a.png", { type: "image/png" }));
+
+    const answer = await apiRequest("/members/me/photo", {
+      method: "PUT",
+      body,
+    });
+
+    expect(answer).toEqual({
+      photoPath: "/photos/1.jpg",
+      contentType: "image/png",
+      size: 1,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls as [string, RequestInit][]) {
+      expect(init.body).toBe(body);
+      expect(new Headers(init.headers).get("content-type")).toBeNull();
+    }
+    expect(
+      new Headers(
+        (fetchMock.mock.calls[1] as [string, RequestInit])[1].headers,
+      ).get("authorization"),
+    ).toBe("Bearer rotated");
+  });
 });
 
 describe("apiRequestBytes", () => {
@@ -146,5 +257,58 @@ describe("apiRequestBytes", () => {
     if (!(error instanceof ApiError)) throw new Error("expected an ApiError");
     expect(error.status).toBe(404);
     expect(error.message).toBe("Not Found");
+  });
+});
+
+describe("member profile endpoints", () => {
+  it("updates the own profile over PUT /members/me/profile with a JSON body", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { id: 1 }));
+    const body = {
+      fullName: "Sergio Doblado Muñoz",
+      phone: "600123456",
+      email: "sergio@ejemplo.com",
+    };
+
+    await updateOwnProfile(body);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://backend.test/members/me/profile");
+    expect(init.method).toBe("PUT");
+    expect(init.body).toBe(JSON.stringify(body));
+    expect(new Headers(init.headers).get("content-type")).toBe(
+      "application/json",
+    );
+  });
+
+  it("uploads the own photo over PUT /members/me/photo with multipart FormData", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, {
+        photoPath: "/photos/1.jpg",
+        contentType: "image/jpeg",
+        size: 3,
+      }),
+    );
+    const body = new FormData();
+    body.set("image", new File(["abc"], "avatar.jpg", { type: "image/jpeg" }));
+
+    await uploadOwnPhoto(body);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://backend.test/members/me/photo");
+    expect(init.method).toBe("PUT");
+    expect(init.body).toBe(body);
+    expect(new Headers(init.headers).get("content-type")).toBeNull();
+  });
+
+  it("reads one member profile over GET /members/{id}/profile with the session options", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { id: 3 }));
+    const options = { mayRotateSession: false, timeoutMs: 2_000 };
+
+    await memberProfile(3, options);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://backend.test/members/3/profile");
+    expect(init.method).toBe("GET");
+    expect(init.signal).toBeDefined();
   });
 });

@@ -253,7 +253,12 @@
       "addInstrumentPlaceholder": "Elige un instrumento",
       "noAddableInstruments": "No quedan instrumentos por añadir.",
       "removeInstrumentLabel": "Quitar «{{name}}»",
-      "saveInstruments": "Guardar instrumentos"
+      "saveInstruments": "Guardar instrumentos",
+      "personalTitle": "Datos personales",
+      "editPersonal": "Editar datos personales",
+      "savePersonal": "Guardar datos personales",
+      "changePhoto": "Cambiar foto",
+      "uploadPhoto": "Subir foto"
     },
     "forms": {
       "working": "Guardando…",
@@ -279,7 +284,12 @@
         "missingInstruments": "Elige al menos un instrumento de los que tocas.",
         "invalidInstrument": "Alguno de los instrumentos elegidos no es válido.",
         "missingPrimary": "Elige cuál de tus instrumentos es el principal.",
-        "invalidPrimary": "El instrumento principal debe ser uno de los que has elegido."
+        "invalidPrimary": "El instrumento principal debe ser uno de los que has elegido.",
+        "missingPhone": "Escribe un número de teléfono.",
+        "invalidPhone": "El teléfono no puede tener más de 12 caracteres.",
+        "missingPhoto": "Elige una foto para subir.",
+        "invalidPhotoType": "La foto debe ser JPEG, PNG o WebP.",
+        "photoTooLarge": "La foto no puede superar los 5 MB."
       },
       "item": {
         "new": "Nuevo artículo",

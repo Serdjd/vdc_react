@@ -32,7 +32,7 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
 
 export interface ApiRequestOptions {
   method?: HttpMethod;
-  /** Serialized as JSON. Omitted for body-less requests. */
+  /** Serialized as JSON unless it is a `FormData` multipart body. Omitted for body-less requests. */
   body?: unknown;
   /** Appended as query string; `undefined` and `null` values are skipped. */
   query?: Record<string, unknown>;
@@ -211,8 +211,9 @@ async function send(
   accept: string,
 ): Promise<Response> {
   const requestHeaders = new Headers({ Accept: accept });
+  const multipart = isFormData(options.body);
 
-  if (options.body !== undefined) {
+  if (options.body !== undefined && !multipart) {
     requestHeaders.set("Content-Type", "application/json");
   }
   if (session?.accessToken) {
@@ -222,10 +223,20 @@ async function send(
   return fetch(apiUrl(path, options.query), {
     method: options.method ?? "GET",
     headers: requestHeaders,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body:
+      options.body === undefined
+        ? undefined
+        : multipart
+          ? (options.body as FormData)
+          : JSON.stringify(options.body),
     cache: "no-store",
     signal: requestSignal(options),
   });
+}
+
+/** True when the body is a multipart `FormData` the runtime must encode itself. */
+function isFormData(body: unknown): body is FormData {
+  return typeof FormData !== "undefined" && body instanceof FormData;
 }
 
 /**

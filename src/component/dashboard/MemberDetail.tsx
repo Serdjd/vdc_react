@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useId, useState } from "react";
+import { Avatar } from "@/component/ui/avatar";
 import { BackLink } from "@/component/ui/back-link";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
@@ -158,7 +159,15 @@ export default function MemberDetail({
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <h1 className="text-ink text-2xl font-semibold">{member.name}</h1>
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar
+            id={member.id}
+            name={member.name}
+            photoPath={member.photoPath}
+            className="size-12 text-base"
+          />
+          <h1 className="text-ink text-2xl font-semibold">{member.name}</h1>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {member.group && <Tag>{member.group}</Tag>}
           <StatusTag

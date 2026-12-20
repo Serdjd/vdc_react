@@ -94,6 +94,7 @@ function toMemberRow(
     id: member.id,
     name: member.fullName,
     phone: member.phone ?? null,
+    photoPath: member.photoPath ?? null,
     federated: member.federated,
     group: member.groupName,
     tags: (member.tags ?? []).map((tag) => tag.name),

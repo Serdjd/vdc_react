@@ -61,9 +61,12 @@ export {
   updateItem,
 } from "./endpoints/items";
 export {
+  memberProfile,
   membersApi,
   ownProfile,
   setOwnPlayedInstruments,
+  updateOwnProfile,
+  uploadOwnPhoto,
 } from "./endpoints/members";
 export {
   createPerson,

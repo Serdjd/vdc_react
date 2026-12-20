@@ -724,7 +724,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ownProfile"];
-        put?: never;
+        put: operations["updateOwnProfile"];
         post?: never;
         delete?: never;
         options?: never;
@@ -959,6 +959,7 @@ export interface components {
             id: number;
             fullName: string;
             phone?: string | null;
+            photoPath?: string | null;
             federated: boolean;
             /** Format: int64 */
             groupId: number;
@@ -974,6 +975,11 @@ export interface components {
             playedInstrumentTypeIds: number[];
             /** Format: int64 */
             primaryPlayedInstrumentTypeId?: number | null;
+        };
+        SelfProfileRequest: {
+            fullName: string;
+            phone: string;
+            email: string;
         };
         MemberAttendanceYearResponse: {
             /** Format: int32 */
@@ -1006,6 +1012,7 @@ export interface components {
             id: number;
             fullName: string;
             photoPath?: string | null;
+            email?: string | null;
             section: string;
             playedInstruments: components["schemas"]["MemberProfileInstrumentResponse"][];
             attendance: components["schemas"]["MemberAttendanceYearResponse"][];
@@ -4976,6 +4983,66 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberProfileResponse"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    updateOwnProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelfProfileRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
