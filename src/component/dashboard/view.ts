@@ -175,9 +175,9 @@ export interface SettingsView {
   groups: GroupView[];
   groupsAvailable: boolean;
   groupsIncludeInactive: boolean;
-  /** Eligible leaders per group; empty when the reads did not answer. */
-  leaderCandidates: LeaderCandidate[];
-  /** Every account the backend lists, or `null` when the read did not answer. */
+  /** Eligible leaders per group; `null` when the directory could not be read or was not requested. */
+  leaderCandidates: LeaderCandidate[] | null;
+  /** Every account the backend lists, or `null` when the read did not answer or was not requested. */
   users: UserAccountView[] | null;
 }
 

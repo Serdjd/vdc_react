@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { authenticatedUser } from "@/lib/api/endpoints/auth";
 import { updateOwnProfile } from "@/lib/api/endpoints/members";
 import type { FailureCode } from "@/lib/api/errors";
 import { languages } from "@/lib/i18n/setting";
@@ -51,6 +52,17 @@ export async function profileDetailsAction(
     return failureFromError(
       error,
       "[dashboard] the backend did not answer the profile details change",
+    );
+  }
+
+  // The JWT subject is the email, so the token still in the cookies names the old account. Rotate
+  // inside the action, where cookie writes are allowed, before the next render reads the profile.
+  try {
+    await authenticatedUser();
+  } catch (error) {
+    console.error(
+      "[dashboard] could not rotate the session after changing the profile",
+      error,
     );
   }
 

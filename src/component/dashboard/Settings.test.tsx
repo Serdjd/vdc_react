@@ -604,6 +604,23 @@ describe("Settings section leaders", () => {
     ).toBeNull();
   });
 
+  it("says the candidates could not be read instead of claiming the section has none", () => {
+    renderWithI18n(
+      <Settings view={{ ...ADMIN_VIEW, leaderCandidates: null }} canAdmin />,
+    );
+    const row = rowOf("Percusión");
+
+    expect(
+      within(row).getByText(
+        i18n.t("dashboard.settings.noLeaderCandidatesUnavailable"),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(row).queryByText(i18n.t("dashboard.settings.noLeaderCandidates")),
+    ).toBeNull();
+    expect(within(row).queryByRole("combobox")).toBeNull();
+  });
+
   it("keeps the leader read-only and offers no leader controls to non-admins", () => {
     renderWithI18n(<Settings view={ADMIN_VIEW} canAdmin={false} />);
 

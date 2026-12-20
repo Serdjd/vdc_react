@@ -7,6 +7,12 @@ const endpoints = vi.hoisted(() => ({
 
 vi.mock("@/lib/api/endpoints/members", () => endpoints);
 
+const auth = vi.hoisted(() => ({
+  authenticatedUser: vi.fn(),
+}));
+
+vi.mock("@/lib/api/endpoints/auth", () => auth);
+
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 
 vi.mock("next/cache", () => cache);
@@ -43,6 +49,7 @@ function detailsForm(
 beforeEach(() => {
   vi.clearAllMocks();
   endpoints.updateOwnProfile.mockResolvedValue(SAVED_PROFILE);
+  auth.authenticatedUser.mockResolvedValue(undefined);
 });
 
 describe("profileDetailsAction", () => {
@@ -148,6 +155,64 @@ describe("profileDetailsAction", () => {
       code: "invalid",
       detail: "El correo ya está en uso",
     });
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("rotates the session after saving and before revalidating the profile page", async () => {
+    const order: string[] = [];
+    endpoints.updateOwnProfile.mockImplementation(async () => {
+      order.push("update");
+      return SAVED_PROFILE;
+    });
+    auth.authenticatedUser.mockImplementation(async () => {
+      order.push("rotate");
+    });
+    cache.revalidatePath.mockImplementation(() => {
+      order.push("revalidate");
+    });
+
+    const state = await profileDetailsAction(
+      INITIAL,
+      detailsForm("Sergio Doblado Muñoz", "600123456", "nuevo@ejemplo.com"),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(auth.authenticatedUser).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(["update", "rotate", "revalidate"]);
+  });
+
+  it("keeps the save successful when the session cannot be rotated", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    auth.authenticatedUser.mockRejectedValue(new Error("refresh refused"));
+
+    const state = await profileDetailsAction(
+      INITIAL,
+      detailsForm("Sergio Doblado Muñoz", "600123456", "nuevo@ejemplo.com"),
+    );
+
+    expect(state).toEqual({ status: "success" });
+    expect(cache.revalidatePath).toHaveBeenCalledWith("/es/dashboard/profile");
+    expect(log).toHaveBeenCalled();
+  });
+
+  it("does not rotate the session when the profile write is rejected", async () => {
+    endpoints.updateOwnProfile.mockRejectedValue(
+      new ApiError("El correo ya está en uso", 400, {
+        detail: "El correo ya está en uso",
+      }),
+    );
+
+    const state = await profileDetailsAction(
+      INITIAL,
+      detailsForm("Sergio Doblado Muñoz", "600123456", "otro@ejemplo.com"),
+    );
+
+    expect(state).toEqual({
+      status: "error",
+      code: "invalid",
+      detail: "El correo ya está en uso",
+    });
+    expect(auth.authenticatedUser).not.toHaveBeenCalled();
     expect(cache.revalidatePath).not.toHaveBeenCalled();
   });
 

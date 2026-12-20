@@ -11,7 +11,9 @@ export default async function SettingsPage({
 }) {
   const { lng } = await params;
   const next = `/${lng}/dashboard/settings`;
-  const [view, canAdmin] = await Promise.all([settingsView(next), isAdmin()]);
+  // The role decides whether the directory is read at all: non-admins must receive no accounts.
+  const canAdmin = await isAdmin();
+  const view = await settingsView(next, { includeDirectory: canAdmin });
 
   return <Settings view={view} canAdmin={canAdmin} />;
 }

@@ -420,6 +420,7 @@
       "appointLeader": "Appoint leader",
       "removeLeader": "Remove leader",
       "noLeaderCandidates": "No eligible members in this section.",
+      "noLeaderCandidatesUnavailable": "We could not read the eligible members right now.",
       "roles": {
         "ADMIN": "Admin",
         "GROUP_LEADER": "Section leader",

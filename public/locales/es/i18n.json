@@ -420,6 +420,7 @@
       "appointLeader": "Nombrar referente",
       "removeLeader": "Quitar referente",
       "noLeaderCandidates": "No hay miembros elegibles en esta sección.",
+      "noLeaderCandidatesUnavailable": "No pudimos leer los miembros elegibles ahora.",
       "roles": {
         "ADMIN": "Administrador",
         "GROUP_LEADER": "Referente de sección",

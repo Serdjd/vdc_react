@@ -383,7 +383,7 @@ function LeaderControls({
   lng,
 }: {
   group: GroupView;
-  candidates: LeaderCandidate[];
+  candidates: LeaderCandidate[] | null;
   formAction: FormAction;
   lng: string;
 }) {
@@ -405,6 +405,14 @@ function LeaderControls({
           pendingLabel={t("dashboard.settings.working")}
         />
       </form>
+    );
+  }
+
+  if (candidates === null) {
+    return (
+      <p className="text-ink-2 text-xs">
+        {t("dashboard.settings.noLeaderCandidatesUnavailable")}
+      </p>
     );
   }
 

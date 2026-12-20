@@ -66,13 +66,18 @@ const ENTRY_CATALOGS: EntryCatalog[] = [
   },
 ];
 
-/** Every catalog the settings page shows, the admin accounts list and who can lead each section. */
-export async function settingsView(next: string): Promise<SettingsView> {
+/** Every catalog the settings page shows, plus the admin-only directory when requested. */
+export async function settingsView(
+  next: string,
+  { includeDirectory }: { includeDirectory: boolean },
+): Promise<SettingsView> {
   const [entryCatalogs, category, group, directory] = await Promise.all([
     Promise.all(ENTRY_CATALOGS.map((catalog) => entrySection(catalog, next))),
     categorySection(next),
     groupSection(next),
-    directorySection(next),
+    includeDirectory
+      ? directorySection(next)
+      : Promise.resolve({ leaderCandidates: null, users: null }),
   ]);
 
   return { entryCatalogs, ...category, ...group, ...directory };
@@ -81,15 +86,16 @@ export async function settingsView(next: string): Promise<SettingsView> {
 /**
  * The staff list and the members that can lead a section, from the two directory readers.
  *
- * The accounts list degrades to `null` so the card can say it could not read them, while the
- * candidates fall back to an empty list: a backend that does not answer either reader leaves no
- * group offering an appoint form nobody can fill instead of one that cannot be submitted.
+ * Only an admin asks for this section, and the page skips the read entirely for everyone else so
+ * neither account names nor emails reach a non-admin render.
  *
- * A leader candidate is an account of role MUSICIAN linked to a member; the member's section
- * chooses which group's form offers them.
+ * The accounts list and the candidates both degrade to `null` when their read did not answer, so
+ * the cards can say they could not read the directory instead of claiming it is empty. A leader
+ * candidate is an account of role MUSICIAN linked to a member; the member's section chooses which
+ * group's form offers them.
  */
 async function directorySection(next: string): Promise<{
-  leaderCandidates: LeaderCandidate[];
+  leaderCandidates: LeaderCandidate[] | null;
   users: UserAccountView[] | null;
 }> {
   const [members, accounts] = await Promise.all([
@@ -98,7 +104,10 @@ async function directorySection(next: string): Promise<{
   ]);
 
   return {
-    leaderCandidates: leaderCandidatesOf(members ?? [], accounts ?? []),
+    leaderCandidates:
+      members === null || accounts === null
+        ? null
+        : leaderCandidatesOf(members, accounts),
     users: accounts === null ? null : accounts.map(toUserAccount),
   };
 }
