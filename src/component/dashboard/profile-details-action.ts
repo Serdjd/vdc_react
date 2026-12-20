@@ -57,8 +57,10 @@ export async function profileDetailsAction(
 
   // The JWT subject is the email, so the token still in the cookies names the old account. Rotate
   // inside the action, where cookie writes are allowed, before the next render reads the profile.
+  let rotated = false;
   try {
     await authenticatedUser();
+    rotated = true;
   } catch (error) {
     console.error(
       "[dashboard] could not rotate the session after changing the profile",
@@ -66,7 +68,8 @@ export async function profileDetailsAction(
     );
   }
 
-  revalidatePath(`/${localeFrom(formData)}/dashboard/profile`);
+  // A stale token still names the old email: revalidating would render the profile unavailable.
+  if (rotated) revalidatePath(`/${localeFrom(formData)}/dashboard/profile`);
 
   return { status: "success" };
 }

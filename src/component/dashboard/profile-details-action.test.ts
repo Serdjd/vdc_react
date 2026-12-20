@@ -191,7 +191,7 @@ describe("profileDetailsAction", () => {
     );
 
     expect(state).toEqual({ status: "success" });
-    expect(cache.revalidatePath).toHaveBeenCalledWith("/es/dashboard/profile");
+    expect(cache.revalidatePath).not.toHaveBeenCalled();
     expect(log).toHaveBeenCalled();
   });
 
