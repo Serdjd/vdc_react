@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
@@ -23,7 +23,12 @@ const memberAction = vi.hoisted(() =>
 vi.mock("./member-action", () => ({ memberAction }));
 
 const inviteAction = vi.hoisted(() =>
-  vi.fn(async (): Promise<InviteActionState> => ({ status: "idle" })),
+  vi.fn(
+    async (
+      _state: InviteActionState,
+      _formData: FormData,
+    ): Promise<InviteActionState> => ({ status: "idle" }),
+  ),
 );
 
 vi.mock("./invite-action", () => ({ inviteAction }));
@@ -113,6 +118,8 @@ beforeAll(async () => {
 beforeEach(() => {
   memberAction.mockClear();
   memberAction.mockImplementation(async () => ({ status: "idle" }));
+  inviteAction.mockClear();
+  inviteAction.mockImplementation(async () => ({ status: "idle" }));
 });
 
 describe("Members list", () => {
@@ -343,12 +350,6 @@ async function submitInvite(
     "nuevo@ejemplo.com",
   );
   await user.click(
-    within(panel).getByRole("combobox", {
-      name: i18n.t("dashboard.forms.member.group"),
-    }),
-  );
-  await user.click(await screen.findByRole("option", { name: "Maderas" }));
-  await user.click(
     within(panel).getByRole("button", {
       name: i18n.t("dashboard.forms.invite.submit"),
     }),
@@ -374,6 +375,39 @@ describe("Members invite panel", () => {
         name: i18n.t("dashboard.forms.invite.button"),
       }),
     ).toBeNull();
+  });
+
+  it("submits only the email and offers no section control", async () => {
+    const user = userEvent.setup();
+    inviteAction.mockResolvedValue({
+      status: "success",
+      inviteeMail: "nuevo@ejemplo.com",
+      token: "tok-email-only",
+    });
+    renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
+    const panel = await openInvitePanel();
+
+    expect(
+      within(panel).queryByRole("combobox", {
+        name: i18n.t("dashboard.forms.member.group"),
+      }),
+    ).toBeNull();
+
+    await user.type(
+      within(panel).getByLabelText(i18n.t("dashboard.forms.invite.email")),
+      "nuevo@ejemplo.com",
+    );
+    await user.click(
+      within(panel).getByRole("button", {
+        name: i18n.t("dashboard.forms.invite.submit"),
+      }),
+    );
+    await waitFor(() => expect(inviteAction).toHaveBeenCalledTimes(1));
+
+    const formData = inviteAction.mock.calls[0][1];
+    expect([...formData.keys()]).toEqual(["email"]);
+    expect(formData.get("email")).toBe("nuevo@ejemplo.com");
+    expect(formData.get("groupId")).toBeNull();
   });
 
   it("shows the registration link of the invitation that was created", async () => {
@@ -422,7 +456,7 @@ describe("Members invite panel", () => {
     expect(within(reopened).queryByRole("link")).toBeNull();
   });
 
-  it("shows the offline hint under the error so the admin can resend the same email and section", async () => {
+  it("shows the offline hint under the error so the admin can resend the same email", async () => {
     const user = userEvent.setup();
     inviteAction.mockResolvedValue({ status: "error", code: "offline" });
     renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);

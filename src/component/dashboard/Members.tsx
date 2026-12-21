@@ -20,7 +20,7 @@ import { StatusTag, Tag } from "@/component/ui/tag";
 import { useT } from "@/lib/i18n/useT";
 import { type InviteActionState, inviteAction } from "./invite-action";
 import { type MemberActionState, memberAction } from "./member-action";
-import type { MemberFormOptions, MemberRow, Option } from "./view";
+import type { MemberFormOptions, MemberRow } from "./view";
 
 const ALL = "all";
 
@@ -78,19 +78,16 @@ function Chevron() {
 /** The form of the invite panel: it shows the issued link or a fresh invite form. */
 function InviteForm({
   lng,
-  groups,
   onInviteAnother,
   onPendingChange,
 }: {
   lng: string;
-  groups: Option[];
   onInviteAnother: () => void;
   /** Tells the panel whether the invitation is in flight, so Escape cannot close it mid-action. */
   onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useT("app");
   const emailId = useId();
-  const groupId = useId();
   const [state, formAction, isPending] = useActionState(
     inviteAction,
     INVITE_INITIAL_STATE,
@@ -115,8 +112,8 @@ function InviteForm({
         detail={state.detail}
       />
 
-      {/* The backend re-issues the same pending invitation for the same email and section, so a
-          lost answer is recoverable by sending it again instead of losing the link. */}
+      {/* The backend re-issues the same pending invitation for the same email, so a lost answer
+          is recoverable by sending it again instead of losing the link. */}
       {state.status === "error" && state.code === "offline" && (
         <p className="text-ink-2 text-sm">
           {t("dashboard.forms.invite.offlineHint")}
@@ -151,36 +148,16 @@ function InviteForm({
         </div>
       ) : (
         <form action={formAction} className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id={emailId} label={t("dashboard.forms.invite.email")}>
-              <TextInput
-                id={emailId}
-                name="email"
-                type="email"
-                required
-                maxLength={254}
-                placeholder={t("dashboard.forms.invite.emailPlaceholder")}
-              />
-            </Field>
-
-            <Field id={groupId} label={t("dashboard.forms.member.group")}>
-              <CustomSelect
-                id={groupId}
-                name="groupId"
-                label={t("dashboard.forms.member.group")}
-                placeholder={t("dashboard.forms.member.groupPlaceholder")}
-                noOptionsLabel={t("dashboard.forms.member.noGroups")}
-                required
-                requiredMessage={t("dashboard.forms.member.groupPlaceholder")}
-                defaultValue=""
-                disabled={groups.length === 0}
-                options={groups.map((option) => ({
-                  value: String(option.id),
-                  label: option.label,
-                }))}
-              />
-            </Field>
-          </div>
+          <Field id={emailId} label={t("dashboard.forms.invite.email")}>
+            <TextInput
+              id={emailId}
+              name="email"
+              type="email"
+              required
+              maxLength={254}
+              placeholder={t("dashboard.forms.invite.emailPlaceholder")}
+            />
+          </Field>
 
           <div>
             <SubmitButton
@@ -204,12 +181,10 @@ function InviteForm({
 function InvitePanel({
   id,
   lng,
-  groups,
   onPendingChange,
 }: {
   id: string;
   lng: string;
-  groups: Option[];
   onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useT("app");
@@ -230,7 +205,6 @@ function InvitePanel({
       <InviteForm
         key={attempt}
         lng={lng}
-        groups={groups}
         onInviteAnother={() => setAttempt((count) => count + 1)}
         onPendingChange={onPendingChange}
       />
@@ -297,7 +271,6 @@ export default function Members({
   }, [openPanel, invitePending]);
 
   const available = rows ?? [];
-  const activeGroups = options.groups.filter((option) => !option.inactive);
   const groupOptions = [
     { value: ALL, label: t("dashboard.membersPage.filters.allGroups") },
     ...distinct(available.map((row) => row.group)).map((value) => ({
@@ -383,7 +356,6 @@ export default function Members({
         <InvitePanel
           id={invitePanelId}
           lng={lng}
-          groups={activeGroups}
           onPendingChange={setInvitePending}
         />
       )}

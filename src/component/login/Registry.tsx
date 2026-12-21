@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import CustomSelect from "@/component/ui/CustomSelect";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import { Field, LABEL_TEXT, TextInput } from "@/component/ui/field";
 import { registrySubmit } from "@/lib/auth/actions";
@@ -21,6 +22,12 @@ import { WizardFooter } from "./WizardFooter";
 
 /** One option of the played instrument types, as the signup page reads them from the backend. */
 export interface InstrumentTypeOption {
+  id: number;
+  label: string;
+}
+
+/** One option of the active sections, as the signup page reads them from the backend. */
+export interface SectionOption {
   id: number;
   label: string;
 }
@@ -41,6 +48,7 @@ interface Draft {
   username: string;
   surnames: string;
   phone: string;
+  sectionId: string;
   email: string;
   password: string;
   playedInstrumentTypeIds: number[];
@@ -51,6 +59,7 @@ const EMPTY_DRAFT: Draft = {
   username: "",
   surnames: "",
   phone: "",
+  sectionId: "",
   email: "",
   password: "",
   playedInstrumentTypeIds: [],
@@ -78,6 +87,12 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 const INVITATION_REJECTION = /invit/i;
 
+/**
+ * The backend answers `400` when the person is new, the invitation carries no group and the signup
+ * chose no section. Returning to the person step puts the selector back in front of the visitor.
+ */
+const SECTION_REJECTION = /section/i;
+
 const CHIP_CLASS = [
   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5",
   "border-border-strong bg-surface text-ink-2 text-sm font-medium transition-colors",
@@ -88,19 +103,23 @@ const CHIP_CLASS = [
 /**
  * The 3-step signup of `/[lng]/registry` (S5).
  *
- * The seven fields the backend requires are the seven `FormData` names `registrySubmit` reads, so
- * the wizard invents no field and no endpoint: it accumulates a draft and submits it once, on the
- * last step, through the existing server action. Steps 1 and 2 only validate locally, because only
- * the backend can really check an invitation — its answer is mapped back to step 1 without losing
- * what was typed. A completed step collapses into an editable recap instead of repeating its fields.
+ * The seven required fields the backend asks for are the `FormData` names `registrySubmit` reads,
+ * plus the optional `groupId` of the section chosen in the person step, so the wizard invents no
+ * field and no endpoint: it accumulates a draft and submits it once, on the last step, through the
+ * existing server action. Steps 1 and 2 only validate locally, because only the backend can really
+ * check an invitation — its answer is mapped back to step 1 without losing what was typed. A
+ * completed step collapses into an editable recap instead of repeating its fields.
  */
 export default function Registry({
   lng,
   instrumentTypes,
+  sections,
   initialToken,
 }: {
   lng: string;
   instrumentTypes: InstrumentTypeOption[];
+  /** Active sections offered as an optional choice; the backend keeps an existing member's one. */
+  sections: SectionOption[];
   /** Invitation token carried by the link that opened the page, if any. */
   initialToken?: string;
 }) {
@@ -109,6 +128,7 @@ export default function Registry({
   const usernameId = useId();
   const surnamesId = useId();
   const phoneId = useId();
+  const sectionFieldId = useId();
   const emailId = useId();
   const passwordId = useId();
 
@@ -176,6 +196,13 @@ export default function Registry({
     if (state.code === "duplicateAccount") {
       setErrors({ email: t("dashboard.register.errors.emailTaken") });
       focusTarget.current = "email";
+      return;
+    }
+
+    if (state.code === "unknown" && SECTION_REJECTION.test(detail ?? "")) {
+      setStep(PERSON_STEP);
+      setErrors({});
+      setBanner(withDetail(t("dashboard.register.errors.backend")));
       return;
     }
 
@@ -313,6 +340,9 @@ export default function Registry({
               <input type="hidden" name="username" value={draft.username} />
               <input type="hidden" name="surnames" value={draft.surnames} />
               <input type="hidden" name="phone" value={draft.phone} />
+              {draft.sectionId && (
+                <input type="hidden" name="groupId" value={draft.sectionId} />
+              )}
             </>
           )}
 
@@ -441,6 +471,27 @@ export default function Registry({
                   aria-describedby={
                     errors.phone ? `${phoneId}-error` : `${phoneId}-hint`
                   }
+                />
+              </Field>
+
+              <Field
+                id={sectionFieldId}
+                label={t("registry.section")}
+                hint={t("registry.sectionHint")}
+              >
+                <CustomSelect
+                  id={sectionFieldId}
+                  name="groupId"
+                  label={t("registry.section")}
+                  placeholder={t("registry.sectionPlaceholder")}
+                  noOptionsLabel={t("registry.sectionNoOptions")}
+                  value={draft.sectionId}
+                  onChange={(value) => update("sectionId", value)}
+                  disabled={sections.length === 0}
+                  options={sections.map((option) => ({
+                    value: String(option.id),
+                    label: option.label,
+                  }))}
                 />
               </Field>
             </section>

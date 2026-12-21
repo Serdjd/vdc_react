@@ -2367,31 +2367,7 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/GroupResponse"
-        "400":
-          description: The request body or a parameter is invalid
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-        "401":
-          description: The access token is missing or invalid
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-        "403":
-          description: The token is valid but the role is not allowed to perform this
-            operation
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-        "404":
-          description: The requested resource does not exist
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
+      security: []
     post:
       tags:
       - group-controller
@@ -3898,10 +3874,11 @@ components:
         inviteeMail:
           type: string
         groupId:
-          type: integer
+          type:
+          - integer
+          - "null"
           format: int64
       required:
-      - groupId
       - inviteeMail
     InvitationResponse:
       type: object
@@ -3912,7 +3889,9 @@ components:
         inviteeMail:
           type: string
         groupId:
-          type: integer
+          type:
+          - integer
+          - "null"
           format: int64
         createdBy:
           type: string
@@ -3970,6 +3949,11 @@ components:
           type: string
         phone:
           type: string
+        groupId:
+          type:
+          - integer
+          - "null"
+          format: int64
         playedInstrumentTypeIds:
           type: array
           items:

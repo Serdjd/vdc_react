@@ -14,13 +14,7 @@ import { failure, failureFromError, readField } from "./form-action";
 
 export interface InviteActionState {
   status: "idle" | "error" | "success";
-  code?:
-    | "missingEmail"
-    | "invalidEmail"
-    | "missingGroup"
-    | "unknown"
-    | FailureCode
-    | "offline";
+  code?: "missingEmail" | "invalidEmail" | "unknown" | FailureCode | "offline";
   detail?: string;
   inviteeMail?: string;
   token?: string;
@@ -37,14 +31,8 @@ export async function inviteAction(
   if (!email) return failure("missingEmail");
   if (!EMAIL_PATTERN.test(email)) return failure("invalidEmail");
 
-  const groupId = Number(readField(formData, "groupId"));
-
-  if (!Number.isInteger(groupId) || groupId <= 0) {
-    return failure("missingGroup");
-  }
-
   try {
-    const created = await invite({ inviteeMail: email, groupId });
+    const created = await invite({ inviteeMail: email });
 
     return {
       status: "success",

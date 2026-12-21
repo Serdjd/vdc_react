@@ -9,10 +9,9 @@ import { inviteAction } from "./invite-action";
 
 const INITIAL = { status: "idle" as const };
 
-function inviteForm(email: string, groupId = "4"): FormData {
+function inviteForm(email: string): FormData {
   const form = new FormData();
   form.set("email", email);
-  form.set("groupId", groupId);
   return form;
 }
 
@@ -22,27 +21,37 @@ describe("inviteAction", () => {
     endpoints.invite.mockResolvedValue({
       token: "3f6c2b1a-9d4e-4c7a-9f10-1c2d3e4f5a6b",
       inviteeMail: "nuevo@ejemplo.com",
-      groupId: 4,
+      groupId: null,
       createdBy: "Sergio",
       createdAt: "2026-12-16T10:00:00Z",
       expiresAt: "2026-12-17T10:00:00Z",
     });
   });
 
-  it("sends the trimmed email and the section, and answers the issued invitation", async () => {
+  it("sends only the trimmed email and answers the issued invitation", async () => {
     const state = await inviteAction(
       INITIAL,
-      inviteForm("  nuevo@ejemplo.com  ", "4"),
+      inviteForm("  nuevo@ejemplo.com  "),
     );
 
     expect(endpoints.invite).toHaveBeenCalledWith({
       inviteeMail: "nuevo@ejemplo.com",
-      groupId: 4,
     });
     expect(state).toEqual({
       status: "success",
       inviteeMail: "nuevo@ejemplo.com",
       token: "3f6c2b1a-9d4e-4c7a-9f10-1c2d3e4f5a6b",
+    });
+  });
+
+  it("ignores a section sent by an old form", async () => {
+    const form = inviteForm("nuevo@ejemplo.com");
+    form.set("groupId", "4");
+
+    await inviteAction(INITIAL, form);
+
+    expect(endpoints.invite).toHaveBeenCalledWith({
+      inviteeMail: "nuevo@ejemplo.com",
     });
   });
 
@@ -57,16 +66,6 @@ describe("inviteAction", () => {
     const state = await inviteAction(INITIAL, inviteForm("nuevo@ejemplo"));
 
     expect(state.code).toBe("invalidEmail");
-    expect(endpoints.invite).not.toHaveBeenCalled();
-  });
-
-  it("refuses a missing section without calling the backend", async () => {
-    const state = await inviteAction(
-      INITIAL,
-      inviteForm("nuevo@ejemplo.com", ""),
-    );
-
-    expect(state.code).toBe("missingGroup");
     expect(endpoints.invite).not.toHaveBeenCalled();
   });
 
