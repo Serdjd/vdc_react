@@ -70,6 +70,7 @@ export async function registrySubmit(
   const surnames = readField(formData, "surnames");
   const invitationToken = readField(formData, "invitationToken");
   const phone = readField(formData, "phone");
+  const sectionId = Number(readField(formData, "groupId"));
 
   if (
     !email ||
@@ -96,6 +97,12 @@ export async function registrySubmit(
       "playedInstrumentTypeIds",
     ),
   };
+
+  // The section is optional: the backend keeps an existing member's section and otherwise uses
+  // the invitation's group first, so only a positive id the form actually chose travels.
+  if (Number.isInteger(sectionId) && sectionId > 0) {
+    payload.groupId = sectionId;
+  }
 
   try {
     const auth = await register(payload);

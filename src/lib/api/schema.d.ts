@@ -1154,14 +1154,14 @@ export interface components {
         InvitationRequest: {
             inviteeMail: string;
             /** Format: int64 */
-            groupId: number;
+            groupId?: number | null;
         };
         InvitationResponse: {
             /** Format: uuid */
             token: string;
             inviteeMail: string;
             /** Format: int64 */
-            groupId: number;
+            groupId: number | null;
             createdBy: string;
             /**
              * Format: date-time
@@ -1189,6 +1189,8 @@ export interface components {
             surnames: string;
             invitationToken: string;
             phone: string;
+            /** Format: int64 */
+            groupId?: number | null;
             playedInstrumentTypeIds: number[];
         };
         AuthResponse: {
@@ -4400,42 +4402,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GroupResponse"][];
-                };
-            };
-            /** @description The request body or a parameter is invalid */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The access token is missing or invalid */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The token is valid but the role is not allowed to perform this operation */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The requested resource does not exist */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
         };

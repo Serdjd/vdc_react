@@ -7,8 +7,10 @@ import type { GroupLeaderRequest, GroupRequest, GroupResponse } from "../types";
  * The exported names are the `operationId` values of `auth-openapi.yaml`.
  */
 
-/** `GET /groups` (`groups`) — active groups. */
-export function groups(options: SessionOptions = {}): Promise<GroupResponse[]> {
+/** `GET /groups` (`groups`) — active groups; public so the signup can read them without a session. */
+export function groups(
+  options: SessionOptions & { authenticated?: boolean } = {},
+): Promise<GroupResponse[]> {
   return apiRequest("/groups", options);
 }
 

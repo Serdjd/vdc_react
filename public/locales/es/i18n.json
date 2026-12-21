@@ -20,6 +20,10 @@
     "surnames": "Apellidos",
     "invitationToken": "Código de invitación",
     "phone": "Teléfono",
+    "section": "Sección",
+    "sectionPlaceholder": "Elige una sección",
+    "sectionHint": "Solo se usa si todavía no tienes ficha de miembro; si ya la tienes, se conserva tu sección.",
+    "sectionNoOptions": "El servidor no devolvió secciones. Puedes crear la cuenta sin elegirla.",
     "playedInstrumentTypes": "¿Qué instrumentos tocas?",
     "playedInstrumentTypesHint": "Puedes elegir más de uno.",
     "button": {
@@ -377,7 +381,7 @@
         "sent": "Invitación creada para {{email}}",
         "linkLabel": "Enlace de registro",
         "linkHint": "Si el correo no llega, comparte este enlace con la persona invitada.",
-        "offlineHint": "Si la invitación ya se creó, vuelve a enviar el mismo correo y sección: recibirás el mismo enlace."
+        "offlineHint": "Si la invitación ya se creó, vuelve a enviar el mismo correo: recibirás el mismo enlace."
       }
     },
     "settings": {

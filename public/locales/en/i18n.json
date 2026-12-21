@@ -20,6 +20,10 @@
     "surnames": "Surnames",
     "invitationToken": "Invitation code",
     "phone": "Phone number",
+    "section": "Section",
+    "sectionPlaceholder": "Pick a section",
+    "sectionHint": "Only used when you do not have a member record yet; if you already have one, your section is kept.",
+    "sectionNoOptions": "The server returned no sections. You can create the account without picking one.",
     "playedInstrumentTypes": "What do you play?",
     "playedInstrumentTypesHint": "You can pick more than one.",
     "button": {
@@ -377,7 +381,7 @@
         "sent": "Invitation created for {{email}}",
         "linkLabel": "Registration link",
         "linkHint": "If the email does not arrive, share this link with the invited person.",
-        "offlineHint": "If the invitation was already created, send the same email and section again: you will receive the same link."
+        "offlineHint": "If the invitation was already created, send the same email again: you will receive the same link."
       }
     },
     "settings": {
