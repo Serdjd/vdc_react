@@ -29,7 +29,6 @@ const ACCEPTED_AT = "2026-12-10T12:00:00Z";
 const PENDING: TestRow = {
   id: 7,
   email: "nuevo@ejemplo.com",
-  section: "Metales",
   status: "PENDING",
   token: "tok-pending",
   createdAt: "2026-12-16T10:00:00Z",
@@ -42,7 +41,6 @@ const PENDING: TestRow = {
 const ACCEPTED: TestRow = {
   id: 8,
   email: "aceptada@ejemplo.com",
-  section: "Maderas",
   status: "ACCEPTED",
   token: "tok-accepted",
   createdAt: "2026-12-09T10:00:00Z",
@@ -55,7 +53,6 @@ const ACCEPTED: TestRow = {
 const EXPIRED: TestRow = {
   id: 9,
   email: "caducada@ejemplo.com",
-  section: null,
   status: "EXPIRED",
   token: "tok-expired",
   createdAt: "2026-12-01T10:00:00Z",
@@ -68,7 +65,6 @@ const EXPIRED: TestRow = {
 const REVOKED: TestRow = {
   id: 10,
   email: "revocada@ejemplo.com",
-  section: "Percusión",
   status: "REVOKED",
   token: "tok-revoked",
   createdAt: "2026-12-03T10:00:00Z",
@@ -113,6 +109,22 @@ describe("Invitations list", () => {
 
     expect(screen.getByRole("list")).toHaveClass("md:hidden");
     expect(table()).toHaveClass("hidden", "md:table");
+    expect(
+      within(table())
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      t("dashboard.invitationsPage.columns.email"),
+      t("dashboard.invitationsPage.columns.status"),
+      t("dashboard.invitationsPage.columns.created"),
+      t("dashboard.invitationsPage.columns.expires"),
+      t("dashboard.invitationsPage.columns.actions"),
+    ]);
+    expect(
+      within(table()).queryByRole("columnheader", {
+        name: t("dashboard.invitationsPage.columns.section"),
+      }),
+    ).toBeNull();
 
     const chips = {
       pending: within(rowOf(PENDING.email)).getByText(
@@ -156,8 +168,6 @@ describe("Invitations list", () => {
         }),
       ).toBeNull();
     }
-
-    expect(within(rowOf(EXPIRED.email)).getByText("—")).toBeInTheDocument();
   });
 
   it("shows the creation date, the expiry date or the accepted date on each row", () => {

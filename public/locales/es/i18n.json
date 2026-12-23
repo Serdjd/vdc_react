@@ -225,7 +225,6 @@
       "subtitle": "Las invitaciones enviadas, su estado y el enlace de registro de las pendientes.",
       "columns": {
         "email": "CORREO",
-        "section": "SECCIÓN",
         "status": "ESTADO",
         "created": "CREADA",
         "expires": "CADUCA / ACEPTADA",
@@ -237,7 +236,6 @@
         "expired": "Caducada",
         "revoked": "Revocada"
       },
-      "noSection": "Sin sección",
       "revoke": "Deshacer",
       "confirm": {
         "title": "¿Deshacer la invitación de {{email}}?",

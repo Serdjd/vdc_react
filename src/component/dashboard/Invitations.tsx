@@ -127,7 +127,7 @@ export default function Invitations({
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          {/* Below md each invitation becomes one row with its email, section, status and dates. */}
+          {/* Below md each invitation becomes one row with its email, status and dates. */}
           <ul className="divide-y divide-border md:hidden">
             {rows.map((row) => (
               <li key={row.id} className="flex flex-col gap-2 px-4 py-3">
@@ -137,15 +137,6 @@ export default function Invitations({
                       {row.email ?? "—"}
                     </span>
                     <span className="text-ink-2 text-xs">
-                      <span
-                        title={
-                          row.section ??
-                          t("dashboard.invitationsPage.noSection")
-                        }
-                      >
-                        {row.section ?? "—"}
-                      </span>
-                      {" · "}
                       <span>{formatDate(row.createdAt, lng)}</span>
                       {" · "}
                       <span>{whenDate(row, lng)}</span>
@@ -191,9 +182,6 @@ export default function Invitations({
                   {t("dashboard.invitationsPage.columns.email")}
                 </th>
                 <th scope="col" className={TH}>
-                  {t("dashboard.invitationsPage.columns.section")}
-                </th>
-                <th scope="col" className={TH}>
                   {t("dashboard.invitationsPage.columns.status")}
                 </th>
                 <th scope="col" className={TH}>
@@ -221,15 +209,6 @@ export default function Invitations({
                       state={feedback}
                       scope={`revoke:${row.id}`}
                     />
-                  </td>
-                  <td className="text-ink-2 px-5 py-3 align-middle">
-                    <span
-                      title={
-                        row.section ?? t("dashboard.invitationsPage.noSection")
-                      }
-                    >
-                      {row.section ?? "—"}
-                    </span>
                   </td>
                   <td className="px-5 py-3 align-middle">
                     <StatusTag

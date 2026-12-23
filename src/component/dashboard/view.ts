@@ -125,8 +125,6 @@ export interface InvitationRow {
   id: number;
   /** Email the invitation was sent to, or `null` when the backend does not report it. */
   email: string | null;
-  /** Name of the invited section, or `null` when the invitation names no section. */
-  section: string | null;
   status: InvitationRowStatus;
   /** Registration token the pending link carries. */
   token: string;
