@@ -238,7 +238,6 @@
         "revoked": "Revoked"
       },
       "noSection": "No section",
-      "registrationLink": "Registration link",
       "revoke": "Undo",
       "confirm": {
         "title": "Undo the invitation for {{email}}?",
@@ -413,7 +412,9 @@
         "linkLabel": "Registration link",
         "linkHint": "If the email does not arrive, share this link with the invited person.",
         "offlineHint": "If the invitation was already created, send the same email again: you will receive the same link."
-      }
+      },
+      "copyLink": "Copy link",
+      "copied": "Copied"
     },
     "settings": {
       "title": "Settings",

@@ -107,7 +107,8 @@ beforeEach(() => {
 });
 
 describe("Invitations list", () => {
-  it("paints each status with its own chip and shows the pending registration link", () => {
+  it("paints each status with its own chip and shows the pending registration link", async () => {
+    const user = userEvent.setup();
     renderWithI18n(<Invitations rows={ROWS} canManage />);
 
     expect(screen.getByRole("list")).toHaveClass("md:hidden");
@@ -136,15 +137,22 @@ describe("Invitations list", () => {
       new Set(Object.values(chips).map((chip) => chip.className)).size,
     ).toBe(4);
 
-    expect(
-      within(rowOf(PENDING.email)).getByRole("link", {
-        name: t("dashboard.invitationsPage.registrationLink"),
-      }),
-    ).toHaveAttribute("href", `/es/registry?token=${PENDING.token}`);
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const copy = within(rowOf(PENDING.email)).getByRole("button", {
+      name: t("dashboard.forms.copyLink"),
+    });
+    await user.click(copy);
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/es/registry?token=${PENDING.token}`,
+    );
     for (const row of [ACCEPTED, EXPIRED, REVOKED]) {
       expect(
-        within(rowOf(row.email)).queryByRole("link", {
-          name: t("dashboard.invitationsPage.registrationLink"),
+        within(rowOf(row.email)).queryByRole("button", {
+          name: t("dashboard.forms.copyLink"),
         }),
       ).toBeNull();
     }
