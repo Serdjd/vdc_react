@@ -225,7 +225,6 @@
       "subtitle": "Every sent invitation, its state and the registration link of the pending ones.",
       "columns": {
         "email": "EMAIL",
-        "section": "SECTION",
         "status": "STATUS",
         "created": "CREATED",
         "expires": "EXPIRES / ACCEPTED",
@@ -237,7 +236,6 @@
         "expired": "Expired",
         "revoked": "Revoked"
       },
-      "noSection": "No section",
       "revoke": "Undo",
       "confirm": {
         "title": "Undo the invitation for {{email}}?",

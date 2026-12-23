@@ -20,7 +20,6 @@ export async function invitationRows(
         (invitation: InvitationSummary): InvitationRow => ({
           id: invitation.id,
           email: invitation.inviteeMail,
-          section: invitation.groupName,
           status: invitation.status,
           token: invitation.token,
           createdAt: invitation.createdAt,
