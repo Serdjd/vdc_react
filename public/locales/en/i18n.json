@@ -70,6 +70,7 @@
       "inventory": "Inventory",
       "rehearsals": "Rehearsals",
       "members": "Members",
+      "invitations": "Invitations",
       "settings": "Settings"
     },
     "account": {
@@ -218,6 +219,36 @@
       "empty": "No member matches the filter.",
       "emptyAll": "There are no members yet.",
       "unavailable": "We could not load the members right now."
+    },
+    "invitationsPage": {
+      "title": "Invitations",
+      "subtitle": "Every sent invitation, its state and the registration link of the pending ones.",
+      "columns": {
+        "email": "EMAIL",
+        "section": "SECTION",
+        "status": "STATUS",
+        "created": "CREATED",
+        "expires": "EXPIRES / ACCEPTED",
+        "actions": "ACTIONS"
+      },
+      "statuses": {
+        "pending": "Pending",
+        "accepted": "Accepted",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "noSection": "No section",
+      "registrationLink": "Registration link",
+      "revoke": "Undo",
+      "confirm": {
+        "title": "Undo the invitation for {{email}}?",
+        "body": "The registration link will stop working. You can invite {{email}} again whenever you want.",
+        "action": "Yes, undo"
+      },
+      "revoked": "Invitation undone.",
+      "empty": "No invitations have been sent yet.",
+      "unavailable": "We could not load the invitations right now.",
+      "noPermission": "Only an admin or a section leader can see invitations."
     },
     "member": {
       "back": "Back to members",

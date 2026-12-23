@@ -3,6 +3,7 @@ import type {
   AuthResponse,
   InvitationRequest,
   InvitationResponse,
+  InvitationSummaryResponse,
   LoginUserRequest,
   RegisterUserRequest,
   UserProfileResponse,
@@ -22,6 +23,30 @@ import type {
  */
 export function invite(body: InvitationRequest): Promise<InvitationResponse> {
   return apiRequest("/invite", { method: "POST", body });
+}
+
+/**
+ * `GET /invites` (`listInvitations`) — every invitation with its derived status, newest first.
+ *
+ * ADMIN and GROUP_LEADER only. It accepts the session options of a render: the invitations page
+ * reads it while rendering and must not rotate the session.
+ */
+export function listInvitations(
+  options: SessionOptions = {},
+): Promise<InvitationSummaryResponse[]> {
+  return apiRequest("/invites", options);
+}
+
+/**
+ * `DELETE /invites/{id}` (`revokeInvitation`) — undoes an invitation that was not accepted.
+ *
+ * The backend answers the revoked summary; an accepted or already revoked invitation is rejected
+ * with 400, an unknown one with 404 and a musician with 403.
+ */
+export function revokeInvitation(
+  id: number,
+): Promise<InvitationSummaryResponse> {
+  return apiRequest(`/invites/${id}`, { method: "DELETE" });
 }
 
 /** `POST /auth/signup` (`register`) — creates the invited account and returns its session. */
@@ -79,6 +104,8 @@ export function allUsers(
 /** Every auth operation keyed by its `operationId`. */
 export const authApi = {
   invite,
+  listInvitations,
+  revokeInvitation,
   register,
   authenticate,
   authenticatedUser,

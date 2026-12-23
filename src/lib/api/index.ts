@@ -19,7 +19,9 @@ export {
   authenticate,
   authenticatedUser,
   invite,
+  listInvitations,
   register,
+  revokeInvitation,
 } from "./endpoints/auth";
 export {
   allEntries,

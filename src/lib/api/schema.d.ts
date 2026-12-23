@@ -556,6 +556,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every invitation with its derived status
+         * @description ADMIN and GROUP_LEADER only. Newest first. `status` is derived from `used_at`, `revoked_at` and `expired_at`: PENDING until it is used or expires, ACCEPTED when it is used, EXPIRED when it lapses unused and REVOKED when it is undone.
+         */
+        get: operations["listInvitations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invites/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Undo an invitation
+         * @description ADMIN and GROUP_LEADER only. Marks `revoked_at` on an invitation that was not accepted and answers its summary as REVOKED. An accepted or already revoked invitation is rejected with 400; an unknown one with 404.
+         */
+        delete: operations["revokeInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/groups": {
         parameters: {
             query?: never;
@@ -1175,6 +1215,43 @@ export interface components {
              * @example 2026-12-08T20:00:00Z
              */
             expiresAt: string;
+        };
+        InvitationSummaryResponse: {
+            /** Format: int64 */
+            id: number;
+            /** Format: uuid */
+            token: string;
+            inviteeMail: string | null;
+            /** Format: int64 */
+            groupId: number | null;
+            groupName: string | null;
+            createdBy: string;
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            expiresAt: string;
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            acceptedAt: string | null;
+            /**
+             * Format: date-time
+             * @description ISO-8601 instant in UTC, with a trailing `Z`. Example: `2026-12-08T20:00:00Z`. An offset form such as `2026-12-08T21:00:00+01:00` is also accepted and stored as the same instant. A numeric epoch is accepted as epoch seconds too.
+             * @example 2026-12-08T20:00:00Z
+             */
+            revokedAt: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
         };
         CategoryCreateRequest: {
             code: string;
@@ -4346,6 +4423,120 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InvitationResponse"];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvitationSummaryResponse"][];
+                };
+            };
+            /** @description The request body or a parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The access token is missing or invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The token is valid but the role is not allowed to perform this operation */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The requested resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    revokeInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvitationSummaryResponse"];
                 };
             };
             /** @description The request body or a parameter is invalid */
