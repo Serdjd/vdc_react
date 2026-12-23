@@ -1,18 +1,24 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n, i18nReady, renderWithI18n } from "@/test/render";
 import DashboardShell from "./DashboardShell";
 
+const nav = vi.hoisted(() => ({ pathname: "/es/dashboard" }));
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({ lng: "es" }),
-  usePathname: () => "/es/dashboard",
+  usePathname: () => nav.pathname,
 }));
 
 vi.mock("@/lib/auth/actions", () => ({ logoutSubmit: vi.fn() }));
 
 beforeAll(async () => {
   await i18nReady;
+});
+
+beforeEach(() => {
+  nav.pathname = "/es/dashboard";
 });
 
 /** The circular avatar button of the header, named by the copy that opens the menu. */
@@ -22,9 +28,12 @@ function avatarButton(): HTMLElement {
   });
 }
 
-function renderShell() {
+function renderShell(canManageInvitations = false) {
   return renderWithI18n(
-    <DashboardShell userName="Sergio Doblado Muñoz">
+    <DashboardShell
+      userName="Sergio Doblado Muñoz"
+      canManageInvitations={canManageInvitations}
+    >
       <p>contenido</p>
     </DashboardShell>,
   );
@@ -104,5 +113,45 @@ describe("DashboardShell frame", () => {
       screen.getAllByText(i18n.t("dashboard.nav.brand")).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText("contenido")).toBeInTheDocument();
+  });
+});
+
+describe("DashboardShell navigation gating", () => {
+  it("hides the invitations destination from the rail and the pills unless the role allows it", () => {
+    renderShell();
+
+    expect(
+      screen.queryByRole("link", {
+        name: i18n.t("dashboard.nav.invitations"),
+      }),
+    ).toBeNull();
+  });
+
+  it("shows invitations in the rail and the pills and marks it active on its route", () => {
+    nav.pathname = "/es/dashboard/invitations";
+    renderShell(true);
+
+    const links = screen.getAllByRole("link", {
+      name: i18n.t("dashboard.nav.invitations"),
+    });
+
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", "/es/dashboard/invitations");
+      expect(link).toHaveAttribute("aria-current", "page");
+    }
+  });
+
+  it("shows invitations when allowed without marking it active on another section", () => {
+    renderShell(true);
+
+    const links = screen.getAllByRole("link", {
+      name: i18n.t("dashboard.nav.invitations"),
+    });
+
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).not.toHaveAttribute("aria-current");
+    }
   });
 });

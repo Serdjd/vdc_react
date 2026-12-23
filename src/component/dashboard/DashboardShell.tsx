@@ -21,9 +21,12 @@ import { initials } from "./view";
  */
 export default function DashboardShell({
   userName,
+  canManageInvitations = false,
   children,
 }: {
   userName?: string;
+  /** Only ADMIN and GROUP_LEADER see the invitations destination. */
+  canManageInvitations?: boolean;
   children: React.ReactNode;
 }) {
   const { t } = useT("app");
@@ -63,7 +66,7 @@ export default function DashboardShell({
 
   return (
     <div className="min-h-screen bg-canvas text-ink md:grid md:grid-cols-[248px_1fr]">
-      <Sidebar />
+      <Sidebar canManageInvitations={canManageInvitations} />
 
       <div className="min-w-0">
         <header className="sticky top-0 z-20 border-b border-border bg-surface text-ink">
@@ -118,7 +121,7 @@ export default function DashboardShell({
           </div>
         </header>
 
-        <SectionPills />
+        <SectionPills canManageInvitations={canManageInvitations} />
 
         <main className="px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>

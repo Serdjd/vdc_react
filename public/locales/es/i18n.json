@@ -70,6 +70,7 @@
       "inventory": "Inventario",
       "rehearsals": "Ensayos",
       "members": "Miembros",
+      "invitations": "Invitaciones",
       "settings": "Ajustes"
     },
     "account": {
@@ -218,6 +219,36 @@
       "empty": "Ningún miembro coincide con el filtro.",
       "emptyAll": "Todavía no hay miembros.",
       "unavailable": "No pudimos cargar los miembros ahora."
+    },
+    "invitationsPage": {
+      "title": "Invitaciones",
+      "subtitle": "Las invitaciones enviadas, su estado y el enlace de registro de las pendientes.",
+      "columns": {
+        "email": "CORREO",
+        "section": "SECCIÓN",
+        "status": "ESTADO",
+        "created": "CREADA",
+        "expires": "CADUCA / ACEPTADA",
+        "actions": "ACCIONES"
+      },
+      "statuses": {
+        "pending": "Pendiente",
+        "accepted": "Aceptada",
+        "expired": "Caducada",
+        "revoked": "Revocada"
+      },
+      "noSection": "Sin sección",
+      "registrationLink": "Enlace de registro",
+      "revoke": "Deshacer",
+      "confirm": {
+        "title": "¿Deshacer la invitación de {{email}}?",
+        "body": "El enlace de registro dejará de funcionar. Podrás volver a invitar a {{email}} cuando quieras.",
+        "action": "Sí, deshacer"
+      },
+      "revoked": "Invitación deshecha.",
+      "empty": "Todavía no hay invitaciones enviadas.",
+      "unavailable": "No pudimos cargar las invitaciones ahora.",
+      "noPermission": "Solo un administrador o un líder de sección puede ver las invitaciones."
     },
     "member": {
       "back": "Volver a miembros",

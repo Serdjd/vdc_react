@@ -108,6 +108,35 @@ export interface MemberDetailView extends MemberRow {
   attendance: ProfileAttendanceView[] | null;
 }
 
+/** The four states an invitation can be in, as the backend derives them. */
+export type InvitationRowStatus =
+  | "PENDING"
+  | "ACCEPTED"
+  | "EXPIRED"
+  | "REVOKED";
+
+/**
+ * One sent invitation as the invitations view paints it.
+ *
+ * The instants travel as the raw ISO strings the backend sends and are formatted by the component,
+ * so a render never re-encodes what the contract already fixed.
+ */
+export interface InvitationRow {
+  id: number;
+  /** Email the invitation was sent to, or `null` when the backend does not report it. */
+  email: string | null;
+  /** Name of the invited section, or `null` when the invitation names no section. */
+  section: string | null;
+  status: InvitationRowStatus;
+  /** Registration token the pending link carries. */
+  token: string;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+  createdBy: string;
+}
+
 /** One entry of an editable catalog. */
 export interface CatalogEntryView {
   id: number;

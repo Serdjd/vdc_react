@@ -10,6 +10,8 @@ interface Section {
   segment: string;
   labelKey: string;
   icon: React.ReactNode;
+  /** The destination is shown only to ADMIN and GROUP_LEADER. */
+  managerOnly?: boolean;
 }
 
 function Icon({ path }: { path: string }) {
@@ -33,10 +35,11 @@ function Icon({ path }: { path: string }) {
 }
 
 /**
- * The five entries of the dashboard.
+ * The six entries of the dashboard.
  *
  * The overview is an exact match because every other section lives under it; the rest also match
- * their detail pages, so `/dashboard/inventory/12` keeps `Inventario` selected.
+ * their detail pages, so `/dashboard/inventory/12` keeps `Inventario` selected. Invitations is
+ * filtered out unless the session may manage them (ADMIN or GROUP_LEADER).
  */
 const SECTIONS: Section[] = [
   {
@@ -64,6 +67,12 @@ const SECTIONS: Section[] = [
     ),
   },
   {
+    segment: "dashboard/invitations",
+    labelKey: "dashboard.nav.invitations",
+    icon: <Icon path="M4 6h16v12H4zM4 6l8 7 8-7" />,
+    managerOnly: true,
+  },
+  {
     segment: "dashboard/settings",
     labelKey: "dashboard.nav.settings",
     icon: (
@@ -84,12 +93,14 @@ const PILL_ITEM = `flex min-h-11 items-center whitespace-nowrap rounded-full px-
  * Locale, current path and the resolved state of every destination, so the rail and the mobile
  * row cannot drift apart and both mark the active location the same way.
  */
-function useDestinations() {
+function useDestinations(canManageInvitations = false) {
   const params = useParams<{ lng?: string }>();
   const pathname = usePathname();
   const lng = params?.lng ?? "es";
 
-  return SECTIONS.map((section) => {
+  return SECTIONS.filter(
+    (section) => !section.managerOnly || canManageInvitations,
+  ).map((section) => {
     const href = `/${lng}/${section.segment}`;
     const active =
       pathname === href ||
@@ -104,9 +115,13 @@ function useDestinations() {
  * closes navigation. The rail paints the same paper as the content and stretches the whole grid
  * column while its own frame stays put, which keeps the sections reachable on a long page.
  */
-export default function Sidebar() {
+export default function Sidebar({
+  canManageInvitations = false,
+}: {
+  canManageInvitations?: boolean;
+}) {
   const { t } = useT("app");
-  const destinations = useDestinations();
+  const destinations = useDestinations(canManageInvitations);
 
   return (
     <aside className="hidden border-r border-border bg-surface md:block">
@@ -151,9 +166,13 @@ export default function Sidebar() {
  * The same destinations as a horizontally scrollable row of labelled pills for the phone, right
  * under the header: the active location is on screen, nothing has to be opened (S2).
  */
-export function SectionPills() {
+export function SectionPills({
+  canManageInvitations = false,
+}: {
+  canManageInvitations?: boolean;
+}) {
   const { t } = useT("app");
-  const destinations = useDestinations();
+  const destinations = useDestinations(canManageInvitations);
 
   return (
     <nav
