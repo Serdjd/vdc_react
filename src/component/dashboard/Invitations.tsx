@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useActionState, useState } from "react";
 import { Button, SubmitButton } from "@/component/ui/button";
 import { Card } from "@/component/ui/card";
 import ConfirmDialog from "@/component/ui/confirm-dialog";
+import { CopyLinkButton } from "@/component/ui/copy-link-button";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import { StatusLine } from "@/component/ui/status-line";
 import { StatusTag, type TagTone } from "@/component/ui/tag";
@@ -159,12 +159,11 @@ export default function Invitations({
 
                 <div className="flex flex-wrap items-center gap-3">
                   {row.status === "PENDING" && (
-                    <Link
-                      href={`/${lng}/registry?token=${row.token}`}
-                      className="text-green rounded text-sm underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
-                    >
-                      {t("dashboard.invitationsPage.registrationLink")}
-                    </Link>
+                    <CopyLinkButton
+                      path={`/${lng}/registry?token=${row.token}`}
+                      label={t("dashboard.forms.copyLink")}
+                      copiedLabel={t("dashboard.forms.copied")}
+                    />
                   )}
                   {canRevoke(row) && (
                     <Button
@@ -247,12 +246,11 @@ export default function Invitations({
                   <td className="px-5 py-3 align-middle">
                     <div className="flex flex-wrap items-center gap-2">
                       {row.status === "PENDING" && (
-                        <Link
-                          href={`/${lng}/registry?token=${row.token}`}
-                          className="text-green rounded text-sm underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
-                        >
-                          {t("dashboard.invitationsPage.registrationLink")}
-                        </Link>
+                        <CopyLinkButton
+                          path={`/${lng}/registry?token=${row.token}`}
+                          label={t("dashboard.forms.copyLink")}
+                          copiedLabel={t("dashboard.forms.copied")}
+                        />
                       )}
                       {canRevoke(row) && (
                         <Button

@@ -238,7 +238,6 @@
         "revoked": "Revocada"
       },
       "noSection": "Sin sección",
-      "registrationLink": "Enlace de registro",
       "revoke": "Deshacer",
       "confirm": {
         "title": "¿Deshacer la invitación de {{email}}?",
@@ -413,7 +412,9 @@
         "linkLabel": "Enlace de registro",
         "linkHint": "Si el correo no llega, comparte este enlace con la persona invitada.",
         "offlineHint": "Si la invitación ya se creó, vuelve a enviar el mismo correo: recibirás el mismo enlace."
-      }
+      },
+      "copyLink": "Copiar enlace",
+      "copied": "Copiado"
     },
     "settings": {
       "title": "Ajustes",

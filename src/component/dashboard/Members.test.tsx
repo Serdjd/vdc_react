@@ -410,7 +410,7 @@ describe("Members invite panel", () => {
     expect(formData.get("groupId")).toBeNull();
   });
 
-  it("shows the registration link of the invitation that was created", async () => {
+  it("copies the registration link of the invitation that was created", async () => {
     const user = userEvent.setup();
     const token = "3f6c2b1a-9d4e-4c7a-9f10-1c2d3e4f5a6b";
     inviteAction.mockResolvedValue({
@@ -422,10 +422,20 @@ describe("Members invite panel", () => {
     const panel = await openInvitePanel();
     await submitInvite(panel, user);
 
-    const link = await within(panel).findByRole("link", {
-      name: `/es/registry?token=${token}`,
+    // The helpers above call userEvent.setup(), which re-stubs the clipboard: spy after them.
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
     });
-    expect(link).toHaveAttribute("href", `/es/registry?token=${token}`);
+    await user.click(
+      await within(panel).findByRole("button", {
+        name: i18n.t("dashboard.forms.copyLink"),
+      }),
+    );
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/es/registry?token=${token}`,
+    );
   });
 
   it("shows a fresh form again after closing and reopening a successful invite", async () => {
@@ -438,8 +448,8 @@ describe("Members invite panel", () => {
     renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
     const panel = await openInvitePanel();
     await submitInvite(panel, user);
-    await within(panel).findByRole("link", {
-      name: "/es/registry?token=tok-1",
+    await within(panel).findByRole("button", {
+      name: i18n.t("dashboard.forms.copyLink"),
     });
 
     // Close the panel with the button that opened it and open it again.
@@ -559,8 +569,8 @@ describe("Members invite panel", () => {
       });
     });
     expect(
-      await within(panel).findByRole("link", {
-        name: "/es/registry?token=tok-3",
+      await within(panel).findByRole("button", {
+        name: i18n.t("dashboard.forms.copyLink"),
       }),
     ).toBeInTheDocument();
   });
@@ -575,8 +585,8 @@ describe("Members invite panel", () => {
     renderWithI18n(<Members rows={ROWS} options={OPTIONS} canInvite />);
     const panel = await openInvitePanel();
     await submitInvite(panel, user);
-    await within(panel).findByRole("link", {
-      name: "/es/registry?token=tok-2",
+    await within(panel).findByRole("button", {
+      name: i18n.t("dashboard.forms.copyLink"),
     });
 
     await user.click(

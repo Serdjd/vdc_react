@@ -7,6 +7,7 @@ import { Avatar } from "@/component/ui/avatar";
 import { Button, SubmitButton } from "@/component/ui/button";
 import CustomSelect from "@/component/ui/CustomSelect";
 import { Card } from "@/component/ui/card";
+import { CopyLinkButton } from "@/component/ui/copy-link-button";
 import { ErrorBanner } from "@/component/ui/error-banner";
 import {
   Field,
@@ -130,12 +131,11 @@ function InviteForm({
           <p className="text-ink-2 text-sm">
             {t("dashboard.forms.invite.linkHint")}
           </p>
-          <a
-            href={`/${lng}/registry?token=${state.token}`}
-            className="text-green w-fit break-all text-sm underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
-          >
-            {`/${lng}/registry?token=${state.token}`}
-          </a>
+          <CopyLinkButton
+            path={`/${lng}/registry?token=${state.token}`}
+            label={t("dashboard.forms.copyLink")}
+            copiedLabel={t("dashboard.forms.copied")}
+          />
           <div>
             <Button
               type="button"
